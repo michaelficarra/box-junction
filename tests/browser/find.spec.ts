@@ -91,6 +91,17 @@ test.describe('without the catalogue', () => {
     await expect(count(game.page)).toHaveText('2,504,508');
   });
 
+  test('the first level can be asked for again', async ({ game }) => {
+    await game.page.route('**/data/**', route => route.abort());
+    await game.page.goto('');
+    await expect(game.message).toHaveText('That level could not be loaded. Check your connection, and then try again.');
+    await expect(game.moves).toBeEmpty();
+    await game.page.unroute('**/data/**');
+    await game.button('Try again').click();
+    await expect(game.moves).toHaveText('0 moves');
+    await expect(game.message).toBeEmpty();
+  });
+
   test('a level that cannot be loaded leaves the current one in place', async ({ game }) => {
     await game.open();
     await expect(count(game.page)).toHaveText('2,504,508');
@@ -107,6 +118,8 @@ test('About explains the game and credits its sources, and closes again', async 
   const dialog = game.page.getByRole('dialog', { name: 'About Box Junction' });
   await expect(dialog.getByRole('link', { name: 'research on sliding puzzles' })).toHaveAttribute('href', 'https://www.michaelfogleman.com/rush/');
   await expect(dialog.getByRole('link', { name: 'code that goes with it' })).toHaveAttribute('href', 'https://github.com/fogleman/rush');
+  const licences = await game.page.request.get(new URL((await dialog.getByRole('link', { name: 'open licences' }).getAttribute('href'))!, game.page.url()).href);
+  expect(await licences.text()).toContain('SIL Open Font License');
   await game.page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(game.button('About')).toBeFocused();

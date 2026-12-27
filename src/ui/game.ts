@@ -1,7 +1,6 @@
-import type { Vehicle } from '../engine/board.ts';
+import { GOAL, type Vehicle } from '../engine/board.ts';
 import { DRIVEN_OUT, Play, shownPositions } from '../game/play.ts';
 import { describeChoice, describeMove, movesText } from '../game/words.ts';
-import { GOAL } from '../engine/board.ts';
 import type { Level } from '../levels/library.ts';
 import { dress, type Look } from '../render/appearance.ts';
 import { listenToBoard, type Controls } from './board-input.ts';
@@ -55,7 +54,7 @@ export class Game implements Controls {
 
   get vehicles(): readonly Vehicle[] { return this.#level?.start.vehicles ?? []; }
   get playable(): boolean { return this.#play !== null && !this.#player.open; }
-  position(vehicle: number): number { return shownPositions(this.#play!.board)[vehicle]; }
+  get positions(): readonly number[] { return shownPositions(this.#play!.board); }
 
   range(vehicle: number): [low: number, high: number] {
     const [low, high] = this.#play!.range(vehicle);
@@ -66,7 +65,7 @@ export class Game implements Controls {
     const play = this.#play!;
     const from = play.board.positions[vehicle];
     // Nothing can stop the cabrio once it reaches the exit, so it drives the rest of the way out by itself.
-    play.slide(vehicle, Math.min(to, this.#play!.range(vehicle)[1]));
+    play.slide(vehicle, Math.min(to, play.range(vehicle)[1]));
     const reached = play.board.positions[vehicle];
     this.#settle();
     if (reached === from) return;
@@ -74,14 +73,14 @@ export class Game implements Controls {
   }
 
   choose(vehicle: number): void {
-    const { board } = this.#play!;
-    announce(describeChoice(this.#looks[vehicle].name, this.vehicles[vehicle], board.positions[vehicle], this.#play!.range(vehicle)));
+    const play = this.#play!;
+    announce(describeChoice(this.#looks[vehicle].name, this.vehicles[vehicle], play.board.positions[vehicle], play.range(vehicle)));
   }
 
   // --- The page -------------------------------------------------------------------------------------------------
 
   #settle(): void {
-    void this.#view.glide(shownPositions(this.#play!.board), SETTLE);
+    void this.#view.glide(this.positions, SETTLE);
     this.#update();
   }
 
@@ -95,7 +94,7 @@ export class Game implements Controls {
   /** Puts the player's own game back. */
   #closeSolution(): void {
     this.#player.finish();
-    this.#view.place(shownPositions(this.#play!.board));
+    this.#view.place(this.positions);
     this.#update();
     this.#solve.focus();
   }

@@ -1,0 +1,70 @@
+# Box Junction
+
+A sliding-vehicle traffic puzzle that runs entirely in the browser. Clear a way for the gold cabrio, and drive it out through the exit. There are 2,577,412 levels, and a search panel to find the ones that suit you.
+
+## How to play
+
+- **Slide a vehicle** by dragging it. Cars and trucks only move along their own length, and cones never move. A slide of any distance counts as 1 move.
+- **Tilt the view** by dragging the road up. Dragging it down returns to overhead.
+- **Find a level** by setting how many moves it should need, and how many trucks, cars, and cones it should have. Random opens one of the levels that match.
+- **Share a level** with Copy link. The ID at the end of the address holds the whole board, so a link never stops working.
+- **See how it is done** with Show solution, which plays a solution with the fewest possible moves. Closing it puts your own game back.
+
+On a keyboard, move the focus to the board. Space goes through the vehicles, Shift and Space goes back through them, and the arrow keys slide the chosen one. Escape lets go of it, after which the up and down arrow keys tilt the view.
+
+## Development
+
+You need [Node.js](https://nodejs.org/) 24 or later.
+
+```sh
+npm install
+npm run dev
+```
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Serves the game locally, and reloads it as files change |
+| `npm run build` | Writes the finished site to `dist/` |
+| `npm run check` | Checks types and code style, and runs the fast tests |
+| `npm run test:browser` | Tests the site in `dist/` in a browser, which `npx playwright install chromium-headless-shell` downloads |
+
+The code is in 4 layers, and each one only depends on those above it:
+
+| Directory | Role |
+|---|---|
+| `src/engine/` | The rules of the game, the solver, and the numbering behind level IDs |
+| `src/catalogue/`, `src/game/` | The files that hold the levels, how they are searched, and the state of a level in progress |
+| `src/levels/`, `src/render/` | The worker that finds and solves levels, and the 3D models, camera, and scenery |
+| `src/ui/`, `src/main.ts` | The page |
+
+`mockups/` holds the prototype that the design was approved from.
+
+### Publishing
+
+The workflow in `.github/workflows/pages.yml` tests every push to `main`, and then publishes it to GitHub Pages. To turn that on for a new repo, set Settings → Pages → Source to GitHub Actions. All paths within the site are relative, so the repo can have any name.
+
+## The catalogue
+
+The levels in `public/data/` are packed from Michael Fogleman's database. A level needs only about 2 bytes, because its file implies most of what there is to know about it, and the game works out the rest:
+
+- Levels that share a number of cones and a number of moves share a file, so the game only fetches the one that it needs. An index of a few kB holds the count for every combination of cones, moves, trucks, and cars, which is enough to search with.
+- A level is stored as a number: the place of its *lowest* arrangement, with every vehicle as far left or up as it can get, among all boards with the same parts. Exploring everything that can be reached from there finds the start, which is the arrangement that needs the most moves.
+
+`src/catalogue/format.ts` describes the files byte by byte.
+
+The packed files are kept in the repo, so building the site never needs the database. To pack them again:
+
+```sh
+curl -O https://www.michaelfogleman.com/static/rush/rush.txt.gz
+npm run pack -- rush.txt.gz
+npm run verify -- rush.txt.gz
+```
+
+Packing explores every level's cluster, which takes about an hour on half the cores of a laptop. An interrupted run carries on from where it stopped. Verifying works out every level's start again from the packed files, compares it with the database, and takes about as long.
+
+## Credits
+
+- The levels, and the research behind them, are by [Michael Fogleman](https://www.michaelfogleman.com/rush/). The rule that picks each level's start follows the [code that goes with the research](https://github.com/fogleman/rush), which has an MIT licence.
+- A 3D-printed set by Martin Kozak, and the traffic cones that pajonk85 added to it, inspired the cabrio and the cones. None of their models are used here: every model and all of the artwork in this game is original.
+- The typefaces are [Barlow](https://github.com/jpt/barlow) and Barlow Condensed, by Jeremy Tribby, under the SIL Open Font License.
+- [three.js](https://threejs.org/) does the drawing.

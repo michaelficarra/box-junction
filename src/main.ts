@@ -52,6 +52,8 @@ async function show(request: Promise<Level | LinkProblem>, address: 'push' | 're
   } finally {
     clearTimeout(slow);
   }
+  // Without a level, the status is still saying that 1 is on its way.
+  if (!game!.level) find('#moves').textContent = '';
   say(problem ?? '');
   return problem;
 }

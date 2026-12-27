@@ -3,7 +3,7 @@ import { SITE } from './tests/browser/site.ts';
 
 // A headless browser draws in software unless it is told otherwise, which makes every test several times slower. CI has no
 // graphics card to use instead.
-const args = process.platform === 'darwin' ? ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'] : [];
+const args = process.platform === 'darwin' && !process.env.CI ? ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'] : [];
 
 // Runs against the production build in `dist`, so run `npm run build` first.
 export default defineConfig({
@@ -12,6 +12,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   workers: process.env.CI ? 2 : 4,
+  // Drawing in software can take several seconds to start.
+  timeout: process.env.CI ? 120_000 : 30_000,
+  expect: { timeout: process.env.CI ? 20_000 : 5_000 },
   use: { baseURL: SITE, trace: 'retain-on-failure', launchOptions: { args } },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 860 } } },

@@ -55,6 +55,37 @@ test('the whole game can be played from the keyboard', async ({ game }) => {
   await expect(game.moves).toHaveText('Solved in 2 moves');
 });
 
+test('a vehicle that is still settling goes to its cells when another one is grabbed', async ({ game }) => {
+  await game.drag(CAR, [3.5, 5]);
+  await game.point(OTHER);
+  await game.page.mouse.down();
+  const settled = await game.picture();
+  await game.page.mouse.up();
+  await game.button('Reset').click();
+  await game.picture();
+
+  // With the clock stopped, the car is let go between 2 cells and stays there until something else moves it.
+  await game.page.clock.install();
+  await game.page.clock.pauseAt(Date.now() + 1000);
+  await game.drag(CAR, [3.5, 4.7]);
+  await game.point(OTHER);
+  await game.page.mouse.down();
+  expect((await game.board.screenshot()).equals(settled)).toBe(true);
+});
+
+test('the board comes back after the browser takes its graphics memory away', async ({ game }) => {
+  const before = await game.picture();
+  await game.board.evaluate(async (canvas: HTMLCanvasElement) => {
+    const extension = canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    const restored = new Promise(resolve => { canvas.addEventListener('webglcontextrestored', resolve); });
+    extension.loseContext();
+    await new Promise(resolve => { setTimeout(resolve, 100); });
+    extension.restoreContext();
+    await restored;
+  });
+  expect((await game.picture()).equals(before)).toBe(true);
+});
+
 test('dragging the road up tilts the view, and dragging it down returns to overhead', async ({ game }) => {
   const overhead = await game.picture();
   await game.drag(ROAD, [4.7, 2]);

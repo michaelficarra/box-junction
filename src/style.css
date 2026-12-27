@@ -81,5 +81,8 @@ dialog::backdrop { background: rgb(0 0 0 / 55%); overflow: hidden; overscroll-be
   .play { padding: 10px; }
   .play > * { max-width: none; }
   /* This is just narrow enough for all 4 buttons under the board to share a row on most phones. */
-  #actions button { padding-inline: 10px; }
+  #actions button, #player button { padding-inline: 10px; }
+  #player .row { gap: 6px; }
+  #toggle { min-width: 72px; }
+  #speed { min-width: 50px; }
 }

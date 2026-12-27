@@ -62,17 +62,22 @@ export class GamePage {
     return this.page.getByRole('button', { name, exact: true });
   }
 
-  /** Drags from 1 place to another. This is only accurate while the view is straight down. */
-  async drag(from: Place, to: Place): Promise<void> {
-    await this.board.scrollIntoViewIfNeeded();
+  /** Moves the pointer to a place on the board. This is only accurate while the view is straight down. */
+  async point([x, z]: Place, steps = 1): Promise<void> {
     const box = (await this.board.boundingBox())!;
-    const point = ([x, z]: Place): [number, number] => [
+    await this.page.mouse.move(
       box.x + (x - VISIBLE.left) / (VISIBLE.right - VISIBLE.left) * box.width,
       box.y + (z - VISIBLE.top) / (VISIBLE.bottom - VISIBLE.top) * box.height,
-    ];
-    await this.page.mouse.move(...point(from));
+      { steps },
+    );
+  }
+
+  /** Drags from 1 place to another. */
+  async drag(from: Place, to: Place): Promise<void> {
+    await this.board.scrollIntoViewIfNeeded();
+    await this.point(from);
     await this.page.mouse.down();
-    await this.page.mouse.move(...point(to), { steps: 8 });
+    await this.point(to, 8);
     await this.page.mouse.up();
   }
 

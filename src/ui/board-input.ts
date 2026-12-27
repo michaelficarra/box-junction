@@ -7,7 +7,8 @@ export interface Controls {
   readonly vehicles: readonly Vehicle[];
   /** Whether the vehicles can be moved at all. */
   readonly playable: boolean;
-  position(vehicle: number): number;
+  /** Where each vehicle belongs, even if it is still on its way there. */
+  readonly positions: readonly number[];
   range(vehicle: number): readonly [low: number, high: number];
   slide(vehicle: number, to: number): void;
   /** Called when a vehicle is chosen from the keyboard. */
@@ -48,9 +49,10 @@ export function listenToBoard(view: BoardView, controls: Controls): void {
     const start = vehicle === null ? null : along(vehicle, event);
     if (vehicle === null || start === null) drag = { pointer, vehicle: null, y: event.clientY, tilt: view.tilt };
     else {
-      const position = controls.position(vehicle);
+      const position = controls.positions[vehicle];
       drag = { pointer, vehicle, range: controls.range(vehicle), grab: start - position, position };
-      view.placeVehicle(vehicle, position);
+      // The drag takes over from any glide, so whatever was still gliding has to arrive now.
+      view.place(controls.positions);
       canvas.style.cursor = 'grabbing';
     }
     canvas.setPointerCapture(pointer);
@@ -109,7 +111,7 @@ export function listenToBoard(view: BoardView, controls: Controls): void {
       return;
     }
     if (controls.vehicles[vehicle].vertical !== vertical) return;
-    const to = controls.position(vehicle) + step;
+    const to = controls.positions[vehicle] + step;
     const [low, high] = controls.range(vehicle);
     if (to >= low && to <= high) controls.slide(vehicle, to);
   });
