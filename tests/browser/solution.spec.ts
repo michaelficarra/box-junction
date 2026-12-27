@@ -18,19 +18,22 @@ test('5.1, 5.6: the solution plays from the start to the exit, and then gives ev
 });
 
 test('5.2: the solution can be paused, carried on, and replayed', async ({ game }) => {
-  await game.page.clock.install();
+  await game.stopClock();
   await game.button('Show solution').click();
+  await expect(game.step).toHaveText('0 of 2');
+  // By now, the first move is under way.
+  await game.page.clock.runFor(400);
+  await expect(game.step).toHaveText('1 of 2');
   await game.button('Pause').click();
   await game.page.clock.runFor(5000);
-  await expect(game.step).toHaveText(/^[01] of 2$/);
+  await expect(game.step).toHaveText('1 of 2');
   await game.button('Play').click();
-  await expect(game.button('Replay')).toBeVisible();
+  await game.page.clock.runFor(5000);
   await expect(game.step).toHaveText('2 of 2');
 
-  await game.page.clock.pauseAt(Date.now() + 60_000);
   await game.button('Replay').click();
   await expect(game.step).toHaveText('0 of 2');
-  await game.page.clock.resume();
+  await game.page.clock.runFor(5000);
   await expect(game.step).toHaveText('2 of 2');
 });
 
@@ -56,8 +59,7 @@ test.describe('speed', () => {
 
   test('5.4: the solution can play at normal, double, or half speed', async ({ game }) => {
     await game.open(LONG);
-    await game.page.clock.install();
-    await game.page.clock.pauseAt(Date.now() + 1000);
+    await game.stopClock();
     const speed = game.page.locator('#speed');
     await game.button('Show solution').click();
     await game.button('Pause').click();
@@ -66,7 +68,8 @@ test.describe('speed', () => {
       await expect(speed).toHaveText(label);
       await game.slider('Position in the solution').fill('0');
       await game.button('Play').click();
-      await game.page.clock.runFor(10_000);
+      // This is long enough to tell the speeds apart. Without a graphics card, every extra move takes a while to draw.
+      await game.page.clock.runFor(5000);
       await game.button('Pause').click();
       steps.push(parseInt(await game.step.innerText()));
       await speed.click();

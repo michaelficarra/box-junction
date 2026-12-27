@@ -46,8 +46,7 @@ test.describe('with less motion', () => {
 
   test('9.8: vehicles go straight to where they belong', async ({ game }) => {
     // With the clock stopped, anything that slides stays where it began.
-    await game.page.clock.install();
-    await game.page.clock.pauseAt(Date.now() + 1000);
+    await game.stopClock();
     await game.board.press('Space');
     await game.board.press('ArrowRight');
     const moved = await game.board.screenshot();

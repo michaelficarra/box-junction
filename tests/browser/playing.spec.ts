@@ -79,8 +79,7 @@ test.describe('dragging', () => {
     await game.picture();
 
     // With the clock stopped, the car is let go between 2 cells and stays there until something else moves it.
-    await game.page.clock.install();
-    await game.page.clock.pauseAt(Date.now() + 1000);
+    await game.stopClock();
     await game.drag(CAR, [3.5, 4.7]);
     await game.point(OTHER);
     await game.page.mouse.down();

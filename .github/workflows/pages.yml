@@ -57,10 +57,14 @@ jobs:
       # A failure in 1 browser says nothing about the others, so let them all finish.
       fail-fast: false
       matrix:
+        # Drawing without a graphics card is slow, so each browser's tests are shared out between several machines.
+        project: [desktop, phone, firefox, iphone]
+        part: [1, 2, 3]
         include:
           - { project: desktop, browser: chromium-headless-shell }
           - { project: phone, browser: chromium-headless-shell }
-          - { project: firefox, browser: firefox }
+          # Firefox only draws in 3D where there is a display, even though it never shows a window.
+          - { project: firefox, browser: firefox, display: xvfb-run -a }
           - { project: iphone, browser: webkit }
     steps:
       - uses: actions/checkout@v7
@@ -74,11 +78,11 @@ jobs:
           name: dist
           path: dist
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: npm run test:browser -- --project=${{ matrix.project }}
+      - run: ${{ matrix.display }} npm run test:browser -- --project=${{ matrix.project }} --shard=${{ matrix.part }}/3
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: test-results-${{ matrix.project }}
+          name: test-results-${{ matrix.project }}-${{ matrix.part }}
           path: test-results
 
   deploy:

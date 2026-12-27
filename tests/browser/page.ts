@@ -93,6 +93,13 @@ export class GamePage {
     this.#tilt = MAX_TILT;
   }
 
+  /** Stops the page's clock, so that nothing moves by itself until the clock does. */
+  async stopClock(): Promise<void> {
+    await this.page.clock.install();
+    // The clock can only stop at a time that is still to come, and a slow computer can take several seconds to get this far.
+    await this.page.clock.pauseAt(Date.now() + 60_000);
+  }
+
   /** Moves the mouse to a place on the board. */
   async point(place: Place, steps = 1): Promise<void> {
     const { x, y } = await this.inWindow(place);
