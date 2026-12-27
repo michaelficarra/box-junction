@@ -5,7 +5,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Kind } from '../engine/board.ts';
 import { shades, type Paint } from './colours.ts';
-import { bonnet, hoop, loft, post, rod, surround, type Outline } from './shapes.ts';
+import { bonnet, loft, post, rod, surround, type Outline } from './shapes.ts';
 
 // Every model is built from code, in units of 1 cell, with its front towards +x and the road at y = 0.
 
@@ -21,6 +21,7 @@ const SHARED = {
   leather: { color: '#a02c44', roughness: 0.55, clearcoat: 0.2 },
   fabric: { color: '#4b2a33', roughness: 0.9, clearcoat: 0 },
   cone: { color: '#ff5c06', roughness: 0.5 },
+  handle: { color: '#dc4a00', roughness: 0.5 },
   band: { color: '#f4f4f0', roughness: 0.4 },
   battery: { color: '#ffd012', roughness: 0.5 },
   beacon: { color: '#e87400', emissive: '#e85a00', emissiveIntensity: 0.25, roughness: 0.2 },
@@ -296,7 +297,10 @@ function trafficCone(b: Builder): void {
   round('band', [[0.232, 0.384], [0.192, 0.49]]);
   round('cone', [[0.191, 0.484], [0.199, 0.488], [0.199, 0.496], [0.191, 0.502], [0.187, 0.565], [0.178, 0.579], [0.162, 0.585], [0, 0.585]]);
 
-  b.add('cone', hoop(0.13, 0.06, 0.019), 0.075, 0.585);
+  // The handle is a flat bar from edge to edge. It is the top half of a slab with a long hole, which stands sunk into the drum.
+  const handle = surround({ rear: -0.165, front: 0.165, half: 0.048, radius: 0.03 }, { rear: -0.138, front: 0.138, half: 0.037, radius: 0.02 }, -0.029, 0.058, 0.006);
+  b.add('handle', handle.rotateX(Math.PI / 2), 0, 0.585);
+  // The battery is clamped over 1 end of the handle.
   b.block('battery', [-0.185, -0.025], 0.058, [0.575, 0.645], 0.025);
   // The lamp stands upright on its battery, and its lens bulges on both sides.
   b.add('beacon', new SphereGeometry(1, 32, 16).scale(0.092, 0.092, 0.045), -0.105, 0.74);
