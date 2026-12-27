@@ -3,30 +3,28 @@
 <head>
   <meta charset="utf-8">
   <title>Box Junction drop indicators</title>
-  <meta name="claude:search" content="Ways to show where a dragged vehicle will land in Box Junction, a sliding-vehicle traffic puzzle. A gallery of small moving boards compares glows, road paint, ghost copies, and other marks, each on the real 3D game board. Watch them with a car, a truck, or the gold cabrio, from overhead or tilted. Shortlist the ones you like, or open one to play it.">
+  <meta name="claude:search" content="The last 8 ways to show where a dragged vehicle will land in Box Junction, a sliding-vehicle traffic puzzle. Small moving boards compare a glow, a rim light, corner brackets, and a glow with a rim light, in the vehicle's colour, each with a solid vehicle and with a wireframe one, on the real 3D game board. Watch them with a car, a truck, or the gold cabrio, from overhead or tilted, or open one to play it and switch between all 8.">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 </head>
 <body>
   <div id="all">
     <header>
       <h1>Where will it land?</h1>
-      <p>Each board shows a different mark as the same vehicle slides back and forth. Open one to drag vehicles yourself.</p>
+      <p>4 marks in the vehicle’s own colour, each with a solid vehicle and with a wireframe one. Open a board to drag vehicles yourself.</p>
     </header>
     <div id="bar">
       <div class="group" role="group" aria-label="Vehicle" id="vehicles"></div>
       <div class="group" role="group" aria-label="View" id="views"></div>
-      <div class="group" role="group" aria-label="Options to show">
-        <button type="button" id="pause" aria-pressed="false">Pause</button>
-        <button type="button" id="kept" aria-pressed="false">Shortlist only (<span id="count">0</span>)</button>
-      </div>
+      <div class="group"><button type="button" id="pause" aria-pressed="false">Pause</button></div>
     </div>
     <main id="options"></main>
   </div>
   <div id="one" hidden>
     <nav>
-      <a href="#" id="back">All options</a>
-      <div class="group"><a id="previous">Previous</a><a id="next">Next</a><button type="button" id="keep"></button></div>
-      <p><b id="title"></b> <span id="note"></span></p>
+      <a href="#" id="back">All 8</a>
+      <b id="title"></b>
+      <div class="group" role="group" aria-label="Mark" id="shapes"></div>
+      <div class="group" role="group" aria-label="Moving vehicle" id="drawn"></div>
       <div class="group" role="group" aria-label="Level" id="levels"></div>
     </nav>
     <div id="stage"></div>

@@ -9,60 +9,43 @@ import type { Board } from '../../src/engine/board.ts';
 import { LevelClient } from '../../src/levels/client.ts';
 import type { Look } from '../../src/render/appearance.ts';
 import { loadVehicles } from '../../src/render/models.ts';
-import type { Controls } from '../../src/ui/board-input.ts';
 import { BoardView } from '../../src/ui/board-view.ts';
 import { find } from '../../src/ui/dom.ts';
 import { Game } from '../../src/ui/game.ts';
-import { capture, jump, Marker } from './marker.ts';
-import { GROUPS, NOW } from './marks.ts';
+import { capture, Marker } from './marker.ts';
+import { OPTIONS } from './marks.ts';
 
 // The board of the real game, and nothing else, with another way to show where a vehicle would land. The address names the
-// option and the level, as in `#ghost-2`.
+// option and the level, as in `#rim-wire-2`. A different option takes over at once, without starting the level again.
 
 const LEVELS = ['5qDlCv3', 'VVmw6QW', 'W8YcMcC'];
-const [, id, level] = /^#(.*)-(\d+)$/.exec(location.hash) ?? ['', '', '0'];
-const option = GROUPS.flatMap(({ options }) => options).find(option => option.id === id) ?? NOW;
-addEventListener('hashchange', () => location.reload());
+const asked = () => {
+  const [, id, level] = /^#(.*)-(\d+)$/.exec(location.hash) ?? ['', '', '0'];
+  return { option: OPTIONS.find(option => option.id === id) ?? OPTIONS[0], level: Number(level) % LEVELS.length };
+};
+const { level } = asked();
 
-/** The game's board, with the option's mark in place of its own. */
+/** The game's board, with an option's mark in place of its own. */
 class MockView extends BoardView {
   #marker: Marker | null = null;
-  #controls: Controls | null = null;
-  #drag: { vehicle: number; position: number; landing: number; shown: number; before: number } | null = null;
+  #level: [Board, readonly Look[]] | null = null;
 
-  use(marker: Marker, controls: Controls): void {
-    [this.#marker, this.#controls] = [marker, controls];
+  use(marker: Marker): void {
+    this.#marker?.hide();
+    this.#marker = marker;
+    if (this.#level) marker.show(...this.#level);
   }
 
   override show(board: Board, looks: readonly Look[]): void {
+    this.#level = [board, looks];
     this.#marker!.show(board, looks);
     super.show(board, looks);
   }
 
-  override place(positions: readonly number[]): void {
-    this.#drag = null;
-    this.#marker?.hide();
+  override place(positions: readonly number[], landing: { vehicle: number; position: number } | null = null): void {
+    if (landing) this.#marker!.place(landing.vehicle, positions[landing.vehicle], landing.position);
+    else this.#marker?.hide();
     super.place(positions);
-  }
-
-  override drag(vehicle: number, position: number, landing: number): void {
-    if (this.#drag) Object.assign(this.#drag, { position, landing });
-    else {
-      this.#drag = { vehicle, position, landing, shown: landing, before: performance.now() };
-      this.#follow(this.#drag.before);
-    }
-  }
-
-  /** Draws the drag for as long as it lasts, because some of the marks move by themselves. */
-  #follow(now: number): void {
-    const drag = this.#drag;
-    if (!drag) return;
-    const { vehicle, position, landing } = drag;
-    drag.shown = jump(drag.shown, landing, Math.max(0, now - drag.before) / 1000);
-    drag.before = now;
-    this.#marker!.place(vehicle, position, landing, this.#controls!.range(vehicle), now / 1000);
-    super.place(this.#controls!.positions.with(vehicle, option.shows === 'landing' ? drag.shown : position));
-    requestAnimationFrame(now => { this.#follow(now); });
   }
 }
 
@@ -76,9 +59,13 @@ document.body.append(find('#board'), find('.board'));
 
 const { made: view, scene } = capture(() => new MockView(find<HTMLCanvasElement>('#board'), find('.board')));
 const game = new Game(view);
-view.use(new Marker(option, scene), game);
+view.use(new Marker(asked().option, scene));
+addEventListener('hashchange', () => {
+  if (asked().level === level) view.use(new Marker(asked().option, scene));
+  else location.reload();
+});
 const models = loadVehicles(async path => new Uint8Array(await (await fetch(new URL(`${import.meta.env.BASE_URL}${path}`, document.baseURI))).arrayBuffer()));
-const opened = await new LevelClient().open(LEVELS[Number(level) % LEVELS.length]);
+const opened = await new LevelClient().open(LEVELS[level]);
 await models;
 if (typeof opened !== 'string') game.open(opened);
 document.body.dataset.ready = '';

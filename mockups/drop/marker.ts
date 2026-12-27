@@ -1,9 +1,9 @@
-import { Color, Scene, SRGBColorSpace, type Object3D } from 'three';
+import { Color, Group, Scene, SRGBColorSpace, type Object3D } from 'three';
 import type { Board } from '../../src/engine/board.ts';
 import type { Look } from '../../src/render/appearance.ts';
 import { shades } from '../../src/render/colours.ts';
 import { buildVehicle, putOnBoard } from '../../src/render/models.ts';
-import type { Mark, Option } from './marks.ts';
+import { buildMark, buildWireframe, type Option } from './marks.ts';
 
 /** Finds the scene that something draws, which the game keeps to itself. It is the last one that anything was added to. */
 export function capture<Made>(make: () => Made): { made: Made; scene: Scene } {
@@ -30,15 +30,15 @@ function brighten(hex: string): string {
   return `#${new Color().setHSL(h, Math.min(1, s * 1.6), Math.max(l, 0.74), SRGBColorSpace).getHexString()}`;
 }
 
-/** Marks where 1 vehicle at a time would land, in the way that an option describes. */
+/** Shows a drag of 1 vehicle at a time in the way that an option describes: a mark where it would land, and maybe a wireframe. */
 export class Marker {
   readonly #option: Option;
   readonly #scene: Scene;
-  readonly #marks = new Map<number, Mark | undefined>();
+  readonly #made = new Map<number, { mark: Object3D; wireframe: Object3D | null }>();
+  readonly #shown = new Group();
   #board!: Board;
   #looks!: readonly Look[];
-  #shown: Object3D | null = null;
-  /** The vehicle that is out of sight, if the option hides it. */
+  /** The model of the vehicle that a wireframe has taken the place of. */
   #hidden: Object3D | null = null;
 
   constructor(option: Option, scene: Scene) {
@@ -48,40 +48,39 @@ export class Marker {
 
   show(board: Board, looks: readonly Look[]): void {
     this.hide();
-    this.#marks.clear();
+    this.#made.clear();
     [this.#board, this.#looks] = [board, looks];
   }
 
   hide(): void {
-    this.#shown?.removeFromParent();
-    this.#shown = null;
+    this.#shown.clear();
+    this.#shown.removeFromParent();
     if (this.#hidden) this.#hidden.visible = true;
     this.#hidden = null;
   }
 
-  /** Puts the mark where a vehicle would land, given where the pointer has dragged it and how far it can go. */
-  place(vehicle: number, position: number, landing: number, [low, high]: readonly [number, number], time: number): void {
-    const { kind, variant, colour, reversed } = { ...this.#board.vehicles[vehicle], ...this.#looks[vehicle] };
-    if (!this.#marks.has(vehicle)) {
-      const paint = colour === null ? { base: '#ebba30', light: '#ffe08a' } : shades(colour);
-      this.#marks.set(vehicle, this.#option.make?.({ length: this.#board.vehicles[vehicle].length, ...paint, bright: brighten(paint.base), model: () => buildVehicle(kind, variant, colour) }));
+  /** Shows a vehicle that has been dragged to `position`, and would land at `landing`. */
+  place(index: number, position: number, landing: number): void {
+    const vehicle = this.#board.vehicles[index];
+    const { variant, colour } = this.#looks[index];
+    let made = this.#made.get(index);
+    if (!made) {
+      const base = colour === null ? '#ebba30' : shades(colour).base;
+      const paints = { base, bright: brighten(base) };
+      made = { mark: buildMark(this.#option.shape, vehicle.length, paints), wireframe: this.#option.wire ? buildWireframe(buildVehicle(vehicle.kind, variant, colour), paints) : null };
+      this.#made.set(index, made);
     }
-    const mark = this.#marks.get(vehicle);
-    if (mark?.object !== this.#shown) this.hide();
-    if (!mark) return;
-    if (this.#option.shows === 'nothing') {
-      this.#hidden = vehiclesIn(this.#scene, this.#board)[vehicle];
-      this.#hidden.visible = false;
-    }
-    this.#shown = mark.object;
-    if (mark.object.parent !== this.#scene) this.#scene.add(mark.object);
-    putOnBoard(mark.object, this.#board.vehicles[vehicle], landing);
-    mark.object.rotation.y = (this.#board.vehicles[vehicle].vertical ? -Math.PI / 2 : 0) + (reversed ? Math.PI : 0);
-    // The mark faces the same way as the vehicle, so everything is the other way around for one that faces backwards.
-    const [from, to] = reversed ? [landing - high, landing - low] : [low - landing, high - landing];
-    mark.update?.({ time, vehicle: (position - landing) * (reversed ? -1 : 1), low: from, high: to });
+    this.hide();
+    const { mark, wireframe } = made;
+    const model = vehiclesIn(this.#scene, this.#board)[index];
+    this.#scene.add(this.#shown.add(mark));
+    putOnBoard(mark, vehicle, landing);
+    mark.rotation.copy(model.rotation);
+    if (!wireframe) return;
+    this.#shown.add(wireframe);
+    putOnBoard(wireframe, vehicle, position);
+    wireframe.rotation.copy(model.rotation);
+    this.#hidden = model;
+    model.visible = false;
   }
 }
-
-/** Moves a vehicle that jumps from cell to cell. It takes a moment to get there, so that the eye can follow it. */
-export const jump = (from: number, to: number, seconds: number) => to + (from - to) * Math.exp(-seconds / 0.04);

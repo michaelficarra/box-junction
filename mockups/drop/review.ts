@@ -11,16 +11,12 @@ import { BoardCamera } from '../../src/render/camera.ts';
 import { loadVehicles, putOnBoard } from '../../src/render/models.ts';
 import { Stage } from '../../src/render/stage.ts';
 import { find, reducedMotion } from '../../src/ui/dom.ts';
-import { capture, jump, Marker, vehiclesIn } from './marker.ts';
-import { GROUPS, NOW, type Option } from './marks.ts';
+import { capture, Marker, vehiclesIn } from './marker.ts';
+import { OPTIONS, SHAPES, VEHICLES as DRAWN, type Option } from './marks.ts';
 
 // The page that compares the marks. Every board on it is live, but they are all drawn by 1 renderer and then copied, because
 // a browser only allows a few renderers on a page. Any of them opens to play.
 
-const LISTED = GROUPS.flatMap(({ options }) => options);
-/** The options in the order of their numbers, which stay the same when more of them are added. */
-const NUMBERED = [...LISTED.filter(({ added }) => !added), ...LISTED.filter(({ added }) => added)];
-const OPTIONS: (Option & { title: string })[] = [{ ...NOW, title: 'White glow' }, ...LISTED.map(option => ({ ...option, title: `${NUMBERED.indexOf(option) + 1}. ${option.name}` }))];
 const all = <Type extends HTMLElement = HTMLElement>(selector: string) => document.querySelectorAll<Type>(selector);
 
 /** The level on the small boards, where a car, a truck, and the cabrio all have room to move. */
@@ -35,40 +31,22 @@ const VEHICLES = [
 const VIEWS = [{ name: 'Overhead', tilt: 0, turn: 0 }, { name: 'Tilted', tilt: 0.6, turn: 0.35 }];
 const LEVELS = [8, 10, 13];
 
-const shown = { vehicle: 0, view: 0, level: 1, short: false, paused: false };
+const shown = { vehicle: 0, view: 0, level: 1, paused: false };
 /** Where the list was scrolled to. */
 let scrolled = 0;
 
-// --- The shortlist ----------------------------------------------------------------------------------------------
-
-const STORE = 'box-junction-drop';
-const kept = new Set<string>();
-// A browser can refuse to store anything, and then the shortlist lasts for as long as the page is open.
-try {
-  for (const id of JSON.parse(localStorage.getItem(STORE) ?? '[]') as string[]) if (OPTIONS.some(option => option.id === id)) kept.add(id);
-} catch { /* It starts empty. */ }
-
-function toggle(id: string): void {
-  if (!kept.delete(id)) kept.add(id);
-  try { localStorage.setItem(STORE, JSON.stringify([...kept])); } catch { /* It is not stored. */ }
-  refresh();
-}
-
 // --- The list ---------------------------------------------------------------------------------------------------
 
-const card = ({ id, title, note }: Option & { title: string }) => `
-  <article data-id="${id}">
-    <a href="#${id}" aria-label="Play with ${title.replace(/^\d+\. /, '')}"><canvas></canvas></a>
-    <div><h3><a href="#${id}">${title}</a></h3><p>${note}</p></div>
-    <button type="button" class="keep"></button>
-  </article>`;
-const byId = (id: string) => OPTIONS.find(option => option.id === id)!;
-find('#options').innerHTML = GROUPS.map(({ name, options }, i) => `
+const titleOf = ({ number, shape, wire }: Option) => `${number}. ${shape.name}${wire ? ' with a wireframe' : ''}`;
+find('#options').innerHTML = DRAWN.map(({ id, name }) => `
   <section>
     <h2>${name}</h2>
-    <div class="cards">${[...(i ? [] : [NOW]), ...options].map(({ id }) => card(byId(id))).join('')}</div>
-  </section>`).join('') + '<p id="none">Nothing is on the shortlist yet. Press Shortlist beside any option to add it.</p>';
-for (const button of all('article .keep')) button.addEventListener('click', () => { toggle(button.closest('article')!.dataset.id!); });
+    <div class="cards">${OPTIONS.filter(({ wire }) => wire === (id === 'wire')).map(option => `
+      <article data-id="${option.id}">
+        <a href="#${option.id}" aria-label="Play with ${titleOf(option).slice(3).toLowerCase()}"><canvas></canvas></a>
+        <div><h3><a href="#${option.id}">${titleOf(option)}</a></h3><p>${option.shape.note}</p></div>
+      </article>`).join('')}</div>
+  </section>`).join('');
 
 /** Fills a group with buttons, of which 1 is on at a time. */
 function choices(selector: string, names: readonly string[], key: 'vehicle' | 'view' | 'level', changed: () => void): void {
@@ -83,58 +61,45 @@ function choices(selector: string, names: readonly string[], key: 'vehicle' | 'v
 choices('#vehicles', VEHICLES.map(({ name }) => name), 'vehicle', () => { stale = true; });
 choices('#views', VIEWS.map(({ name }) => name), 'view', () => { stale = true; });
 choices('#levels', LEVELS.map(count => `${count} vehicles`), 'level', () => { show(); });
-find('#kept').addEventListener('click', () => { shown.short = !shown.short; refresh(); });
 find('#pause').addEventListener('click', () => { shown.paused = !shown.paused; refresh(); });
-find('#keep').addEventListener('click', () => { toggle(open()!.id); });
 
-/** Brings the whole page into line with what was chosen. */
+/** Brings the buttons into line with what was chosen. */
 function refresh(): void {
-  const mark = (button: HTMLElement, id: string) => {
-    button.setAttribute('aria-pressed', String(kept.has(id)));
-    button.textContent = kept.has(id) ? 'Shortlisted' : 'Shortlist';
-  };
   for (const button of all('[data-key]')) button.setAttribute('aria-pressed', String(shown[button.dataset.key as 'level'] === Number(button.dataset.value)));
-  for (const article of all('article')) {
-    const id = article.dataset.id!;
-    article.hidden = shown.short && !kept.has(id);
-    mark(article.querySelector('.keep')!, id);
-  }
-  for (const section of all('section')) section.hidden = !section.querySelector('article:not([hidden])');
-  find('#none').hidden = !shown.short || kept.size > 0;
-  find('#count').textContent = String(kept.size);
-  find('#kept').setAttribute('aria-pressed', String(shown.short));
   find('#pause').setAttribute('aria-pressed', String(shown.paused));
-  const option = open();
-  if (option) mark(find('#keep'), option.id);
 }
 
 // --- 1 option ---------------------------------------------------------------------------------------------------
 
-/** The option that the address names, if any. */
-const open = () => OPTIONS.find(({ id }) => `#${id}` === location.hash);
+let frame: HTMLIFrameElement | null = null;
 
+/** Shows whatever the address names: 1 option, or all of them. */
 function show(): void {
-  const option = open();
+  const option = OPTIONS.find(({ id }) => `#${id}` === location.hash);
   if (option && !find('#all').hidden) scrolled = scrollY;
   find('#all').hidden = option !== undefined;
   find('#one').hidden = option === undefined;
   if (!option) {
-    find('#stage').replaceChildren();
+    frame?.remove();
+    frame = null;
     scrollTo(0, scrolled);
     return;
   }
-  // Previous and Next stay within the shortlist when that is what the list shows, as long as this option is on it.
-  const among = shown.short && kept.has(option.id) ? OPTIONS.filter(({ id }) => kept.has(id)) : OPTIONS;
-  const index = among.indexOf(option);
-  find('#title').textContent = option.title;
-  find('#note').textContent = option.note;
-  find<HTMLAnchorElement>('#previous').href = `#${among.at(index - 1)!.id}`;
-  find<HTMLAnchorElement>('#next').href = `#${among[(index + 1) % among.length].id}`;
-  const frame = document.createElement('iframe');
-  frame.src = `play.html#${option.id}-${shown.level}`;
-  frame.title = `A level to play with ${option.name}`;
-  find('#stage').replaceChildren(frame);
-  refresh();
+  find('#title').textContent = titleOf(option);
+  // Each of these links changes 1 half of the option, and keeps the other.
+  const links = (choices: readonly { id: string; name: string }[], at: (id: string) => string) => choices.map(({ id, name }) => `<a href="#${at(id)}"${at(id) === option.id ? ' aria-current="true"' : ''}>${name}</a>`).join('');
+  find('#shapes').innerHTML = links(SHAPES.map(({ id, short }) => ({ id, name: short })), id => `${id}-${option.wire ? 'wire' : 'solid'}`);
+  find('#drawn').innerHTML = links(DRAWN.map(({ id, name }) => ({ id, name: name.replace(' vehicle', '') })), id => `${option.shape.id}-${id}`);
+  const address = new URL(`play.html#${option.id}-${shown.level}`, document.baseURI).href;
+  if (frame) {
+    // The game in the frame only changes the mark, unless the level is different, and this keeps its history out of the page's.
+    frame.contentWindow!.location.replace(address);
+    return;
+  }
+  frame = document.createElement('iframe');
+  frame.title = 'A level to play';
+  frame.src = address;
+  find('#stage').append(frame);
 }
 
 // --- The boards -------------------------------------------------------------------------------------------------
@@ -170,12 +135,12 @@ async function run(): Promise<void> {
   const models = vehiclesIn(scene, BOARD);
 
   const cards = new Map([...all('article')].map(article => {
-    const option = byId(article.dataset.id!);
+    const option = OPTIONS.find(({ id }) => id === article.dataset.id)!;
     const marker = new Marker(option, scene);
     marker.show(BOARD, LOOKS);
     const canvas = article.querySelector('canvas')!;
     watcher.observe(canvas);
-    return [canvas as HTMLElement, { option, marker, canvas, pen: canvas.getContext('2d')!, jumped: 0 }];
+    return [canvas as HTMLElement, { option, marker, canvas, pen: canvas.getContext('2d')! }];
   }));
 
   const view = new BoardCamera();
@@ -214,17 +179,15 @@ async function run(): Promise<void> {
     const position = reducedMotion() ? low + 1.36 : low + (high - low) * dragged(time, high - low);
     const landing = shownPosition(vehicle, Math.min(last, Math.round(position)));
     BOARD.vehicles.forEach((other, i) => { putOnBoard(models[i], other, BOARD.positions[i]); });
+    putOnBoard(models[vehicle], BOARD.vehicles[vehicle], position);
     let casting: number | null = NaN;
     for (const canvas of visible) {
       const board = cards.get(canvas)!;
-      board.jumped = still ? landing : jump(board.jumped, landing, passed);
-      const at = board.option.shows === 'landing' ? board.jumped : position;
-      putOnBoard(models[vehicle], BOARD.vehicles[vehicle], at);
       // The shadows only have to be drawn again when the vehicle is somewhere else than on the last board, or out of sight.
-      const shadow = board.option.shows === 'nothing' ? null : at;
+      const shadow = board.option.wire ? null : position;
       shadowMap.needsUpdate = shadow !== casting;
       casting = shadow;
-      board.marker.place(vehicle, position, landing, [low, high], time);
+      board.marker.place(vehicle, position, landing);
       renderer!.render(scene, view.camera);
       board.marker.hide();
       if (board.canvas.width !== width || board.canvas.height !== height) Object.assign(board.canvas, { width, height });
