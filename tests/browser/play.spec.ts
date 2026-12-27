@@ -67,6 +67,45 @@ test('the whole game can be played from the keyboard', async ({ game }) => {
   await expect(game.moves).toHaveText('Solved in 2 moves');
 });
 
+test('a drag lights up the cells where the vehicle would land, until it is let go', async ({ game }) => {
+  // The keyboard takes the car to the same place without lighting anything up.
+  await game.board.press('Space');
+  await game.board.press('Space');
+  for (let i = 0; i < 3; i++) await game.board.press('ArrowDown');
+  await expect(game.moves).toHaveText('1 move');
+  await game.board.press('Escape');
+  // The mark around the board that has the keyboard's focus shows at its corners.
+  await game.board.blur();
+  const unlit = await game.picture();
+  await game.button('Reset').click();
+  await game.picture();
+
+  const [above, below] = [[3.5, 3.2], [3.5, 5.8]] as const;
+  await game.point(CAR);
+  await game.page.mouse.down();
+  // The car is just short of halfway between 2 cells, and then just past it.
+  await game.point([3.5, 4.4]);
+  const short = { above: await game.brightness(above), below: await game.brightness(below) };
+  await game.point([3.5, 4.6]);
+  const past = { above: await game.brightness(above), below: await game.brightness(below) };
+  expect(short.above).toBeGreaterThan(past.above + 20);
+  expect(past.below).toBeGreaterThan(short.below + 20);
+
+  await game.page.mouse.up();
+  expect(await game.alike(await game.picture(), unlit)).toBe(true);
+});
+
+test('a drag that would solve the level lights up the way out', async ({ game }) => {
+  const outside = [7.3, 2.88] as const;
+  await game.drag(CAR, [3.5, 5]);
+  await game.point(CABRIO);
+  await game.page.mouse.down();
+  await game.point([4.4, 2.5]);
+  const short = await game.brightness(outside);
+  await game.point([4.6, 2.5]);
+  expect(await game.brightness(outside)).toBeGreaterThan(short + 20);
+});
+
 test('a vehicle that is still settling goes to its cells when another one is grabbed', async ({ game }) => {
   await game.drag(CAR, [3.5, 5]);
   await game.point(OTHER);

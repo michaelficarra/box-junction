@@ -10,7 +10,10 @@ export interface Controls {
   /** Where each vehicle belongs, even if it is still on its way there. */
   readonly positions: readonly number[];
   range(vehicle: number): readonly [low: number, high: number];
-  slide(vehicle: number, to: number): void;
+  /** Returns where a vehicle would land if it were let go at a place that can be between 2 cells. */
+  landing(vehicle: number, at: number): number;
+  /** Slides a vehicle to where it lands if it is let go at a place. */
+  slide(vehicle: number, at: number): void;
   /** Called when a vehicle is chosen from the keyboard. */
   choose(vehicle: number): void;
 }
@@ -76,7 +79,7 @@ export function listenToBoard(view: BoardView, controls: Controls): () => void {
     const at = along(drag.vehicle, event);
     if (at === null) return;
     drag.position = Math.max(drag.range[0], Math.min(drag.range[1], at - drag.grab));
-    view.placeVehicle(drag.vehicle, drag.position);
+    view.drag(drag.vehicle, drag.position, controls.landing(drag.vehicle, drag.position));
   });
 
   // Capture is lost however a drag ends, including when the browser takes the pointer away.
@@ -84,7 +87,7 @@ export function listenToBoard(view: BoardView, controls: Controls): () => void {
     if (event.pointerId !== drag?.pointer) return;
     const { vehicle } = drag;
     if (vehicle !== null) {
-      controls.slide(vehicle, Math.round(drag.position));
+      controls.slide(vehicle, drag.position);
       canvas.style.cursor = 'grab';
     }
     drag = null;

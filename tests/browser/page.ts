@@ -122,24 +122,41 @@ export class GamePage {
     return last;
   }
 
+  /** Measures how bright a small patch of the board is, from 0 to 255. */
+  async brightness(place: Place): Promise<number> {
+    const { x, y } = await this.inWindow(place);
+    const patch = await this.page.screenshot({ clip: { x: x - 2, y: y - 2, width: 4, height: 4 } });
+    const [colours] = await this.#read([patch]);
+    // The fourth number of each pixel is how opaque it is, which is always the same.
+    const lights = colours.filter((_, i) => i % 4 < 3);
+    return lights.reduce((sum, light) => sum + light, 0) / lights.length;
+  }
+
   /**
    * Whether 2 pictures look the same. A busy graphics card can round a few colours differently from 1 picture to the next,
    * by 1 step out of 255, so this allows for differences that nobody could see.
    */
   async alike(one: Buffer, other: Buffer): Promise<boolean> {
     if (one.equals(other)) return true;
-    const pictures = [one, other].map(picture => `data:image/png;base64,${picture.toString('base64')}`);
-    return this.page.evaluate(async pictures => {
-      const [a, b] = await Promise.all(pictures.map(async url => {
-        const image = new Image();
-        image.src = url;
-        await image.decode();
-        const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!;
-        context.drawImage(image, 0, 0);
-        return context.getImageData(0, 0, image.width, image.height).data;
-      }));
-      return a.length === b.length && a.every((value, i) => Math.abs(value - b[i]) <= 2);
-    }, pictures);
+    const [a, b] = await this.#read([one, other]);
+    return a.length === b.length && a.every((value, i) => Math.abs(value - b[i]) <= 2);
+  }
+
+  /** Returns the red, green, blue, and opacity of every pixel in each picture, from 0 to 255. */
+  async #read(pictures: readonly Buffer[]): Promise<Buffer[]> {
+    const pixels = await this.page.evaluate(pictures => Promise.all(pictures.map(async picture => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${picture}`;
+      await image.decode();
+      const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!;
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, image.width, image.height);
+      // Text crosses from the page to the test far more quickly than a list of numbers.
+      let text = '';
+      for (let i = 0; i < data.length; i += 0x8000) text += String.fromCharCode(...data.subarray(i, i + 0x8000));
+      return btoa(text);
+    })), pictures.map(picture => picture.toString('base64')));
+    return pixels.map(text => Buffer.from(text, 'base64'));
   }
 }
 

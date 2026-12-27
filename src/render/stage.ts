@@ -1,5 +1,6 @@
 import {
-  DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, NeutralToneMapping, Path, PCFShadowMap, Scene, Shape, ShapeGeometry, WebGLRenderer,
+  type BufferGeometry, DirectionalLight, Group, HemisphereLight, type Material, Mesh, MeshBasicMaterial, NeutralToneMapping, type Object3D, Path, PCFShadowMap,
+  PlaneGeometry, Scene, ShaderMaterial, Shape, ShapeGeometry, Vector2, WebGLRenderer,
 } from 'three';
 import { SIZE, type Board } from '../engine/board.ts';
 import { turnCone, type Look } from './appearance.ts';
@@ -14,6 +15,8 @@ export interface View {
   positions: readonly number[];
   /** The vehicle to mark with an outline, if any. */
   chosen: number | null;
+  /** The cells to light up because a vehicle would land there, if it is being dragged. */
+  landing: { vehicle: number; position: number } | null;
   /** How far the view leans away from straight down, in radians. */
   tilt: number;
 }
@@ -26,7 +29,9 @@ export class Stage {
   readonly #view = new BoardCamera();
   /** The cones and vehicles of the current level. */
   readonly #models = new Group();
+  /** The marks on the road, by the length of the vehicle that they are for. */
   readonly #outlines = new Map([2, 3].map(length => [length, outline(length)]));
+  readonly #highlights = new Map([2, 3].map(length => [length, highlight(length)]));
   #vehicles: Group[] = [];
   #board: Board | null = null;
   #positions: readonly number[] = [];
@@ -51,7 +56,7 @@ export class Stage {
     Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
     sun.shadow.normalBias = 0.02;
     sun.shadow.radius = 5;
-    this.#scene.add(sun, sun.target, new HemisphereLight('#eaf3ff', '#8d8a80', 0.75), barriers(concrete()), asphalt(), markings(), this.#models, ...this.#outlines.values());
+    this.#scene.add(sun, sun.target, new HemisphereLight('#eaf3ff', '#8d8a80', 0.75), barriers(concrete()), asphalt(), markings(), this.#models, ...this.#outlines.values(), ...this.#highlights.values());
   }
 
   /** Prepares everything that is kept in graphics memory, which the browser can take away while the page is in the background. */
@@ -79,7 +84,7 @@ export class Stage {
     this.#models.add(...this.#vehicles);
   }
 
-  draw({ positions, chosen, tilt }: View): void {
+  draw({ positions, chosen, landing, tilt }: View): void {
     const { clientWidth: width, clientHeight: height } = this.#canvas;
     if (!width || !height || !this.#board) return;
     // More than 2 pixels to a point would cost a lot to draw, for a difference that is too small to see.
@@ -89,16 +94,23 @@ export class Stage {
     this.#view.frame(width / height, tilt);
 
     this.#positions = positions;
-    this.#board.vehicles.forEach(({ vertical, line, length }, i) => {
-      const [along, side] = [positions[i] + length / 2, line + 0.5];
-      this.#vehicles[i].position.set(vertical ? side : along, 0, vertical ? along : side);
-    });
-    for (const [length, mark] of this.#outlines) {
-      mark.visible = chosen !== null && this.#board.vehicles[chosen].length === length;
-      if (!mark.visible) continue;
-      mark.position.copy(this.#vehicles[chosen!].position);
-      mark.rotation.copy(this.#vehicles[chosen!].rotation);
-    }
+    const { vehicles } = this.#board;
+    const put = (thing: Object3D, vehicle: number, position: number) => {
+      const { vertical, line, length } = vehicles[vehicle];
+      const [along, side] = [position + length / 2, line + 0.5];
+      thing.position.set(vertical ? side : along, 0, vertical ? along : side);
+    };
+    const mark = (marks: ReadonlyMap<number, Mesh>, vehicle: number | null, position: number) => {
+      for (const [length, mesh] of marks) {
+        mesh.visible = vehicle !== null && vehicles[vehicle].length === length;
+        if (!mesh.visible) continue;
+        put(mesh, vehicle!, position);
+        mesh.rotation.copy(this.#vehicles[vehicle!].rotation);
+      }
+    };
+    this.#vehicles.forEach((model, i) => put(model, i, positions[i]));
+    mark(this.#outlines, chosen, positions[chosen ?? 0]);
+    mark(this.#highlights, landing?.vehicle ?? null, landing?.position ?? 0);
     this.#renderer.render(this.#scene, this.#view.camera);
   }
 
@@ -118,7 +130,10 @@ export class Stage {
   }
 }
 
-/** A white outline on the road, which marks the vehicle that was chosen from the keyboard. */
+/** Lays a flat mark on the road, just above the lines that are painted there. */
+const lay = (shape: BufferGeometry, material: Material) => new Mesh(shape.rotateX(-Math.PI / 2).translate(0, 0.004, 0), material);
+
+/** A white outline, which marks the vehicle that was chosen from the keyboard. */
 function outline(length: number): Mesh {
   const draw = <T extends Path>(path: T, inset: number, radius: number) => {
     const [x, y] = [length / 2 - inset - radius, 0.5 - inset - radius];
@@ -131,5 +146,24 @@ function outline(length: number): Mesh {
   };
   const shape = draw(new Shape(), 0.01, 0.14);
   shape.holes.push(draw(new Path(), 0.06, 0.1));
-  return new Mesh(new ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, 0.004, 0), new MeshBasicMaterial({ color: '#ffffff', toneMapped: false }));
+  return lay(new ShapeGeometry(shape), new MeshBasicMaterial({ color: '#ffffff', toneMapped: false }));
+}
+
+/** A see-through white patch that fades out towards its edges, which marks where a vehicle would land. */
+function highlight(length: number): Mesh {
+  const [inset, radius, fade, opacity] = [0.03, 0.18, 0.1, 0.32];
+  return lay(new PlaneGeometry(length, 1), new ShaderMaterial({
+    transparent: true,
+    uniforms: { core: { value: new Vector2(length / 2 - inset - radius, 0.5 - inset - radius) } },
+    vertexShader: 'varying vec2 place; void main() { place = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    // A rounded rectangle is everything within `radius` of the smaller, sharp one at its core. The fade stays within the radius,
+    // because distances are only right outside the core.
+    fragmentShader: `
+      uniform vec2 core;
+      varying vec2 place;
+      void main() {
+        float inside = ${radius} - length(max(abs(place) - core, 0.0));
+        gl_FragColor = vec4(1.0, 1.0, 1.0, ${opacity} * smoothstep(0.0, ${fade}, inside));
+      }`,
+  }));
 }

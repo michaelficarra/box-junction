@@ -1,7 +1,7 @@
 import type { Board } from '../engine/board.ts';
 import type { Look } from '../render/appearance.ts';
 import { MAX_TILT } from '../render/camera.ts';
-import { Stage } from '../render/stage.ts';
+import { Stage, type View } from '../render/stage.ts';
 import { reducedMotion } from './dom.ts';
 
 /** The board as it appears on the page, including anything that is on the move. It draws only when something changes. */
@@ -9,6 +9,7 @@ export class BoardView {
   readonly canvas: HTMLCanvasElement;
   readonly #stage: Stage;
   #positions: readonly number[] = [];
+  #landing: View['landing'] = null;
   #chosen: number | null = null;
   #tilt = 0;
   /** Counts the changes of position, so that a glide can tell when something else has taken over. */
@@ -45,15 +46,16 @@ export class BoardView {
   }
 
   /** Puts the vehicles somewhere at once. */
-  place(positions: readonly number[]): void {
+  place(positions: readonly number[], landing: View['landing'] = null): void {
     this.#changes++;
     this.#positions = positions;
+    this.#landing = landing;
     this.#draw();
   }
 
-  /** Puts 1 vehicle somewhere at once. */
-  placeVehicle(vehicle: number, position: number): void {
-    this.place(this.#positions.with(vehicle, position));
+  /** Puts 1 vehicle somewhere at once, and lights up the cells where it would land. They stay lit until anything else moves a vehicle. */
+  drag(vehicle: number, position: number, landing: number): void {
+    this.place(this.#positions.with(vehicle, position), { vehicle, position: landing });
   }
 
   /** Slides the vehicles to new positions. Resolves to whether they got there, or were interrupted by another change. */
@@ -62,7 +64,9 @@ export class BoardView {
       this.place(to);
       return true;
     }
-    const change = ++this.#changes;
+    // This also puts out any lit cells, even if the vehicles are already where they should be.
+    this.place(this.#positions);
+    const change = this.#changes;
     const from = this.#positions;
     if (from.every((position, i) => position === to[i])) return true;
     const begun = performance.now();
@@ -81,6 +85,6 @@ export class BoardView {
   placeAt(pointer: PointerEvent): { x: number; z: number } | null { return this.#stage.placeAt(pointer); }
 
   #draw(): void {
-    this.#stage.draw({ positions: this.#positions, chosen: this.#chosen, tilt: this.#tilt });
+    this.#stage.draw({ positions: this.#positions, chosen: this.#chosen, landing: this.#landing, tilt: this.#tilt });
   }
 }

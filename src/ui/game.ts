@@ -1,5 +1,5 @@
-import { GOAL, type Vehicle } from '../engine/board.ts';
-import { DRIVEN_OUT, Play, shownPositions } from '../game/play.ts';
+import type { Vehicle } from '../engine/board.ts';
+import { Play, shownPosition, shownPositions } from '../game/play.ts';
 import { describeChoice, describeMove, movesText } from '../game/words.ts';
 import type { Level } from '../levels/library.ts';
 import { dress, type Look } from '../render/appearance.ts';
@@ -66,14 +66,18 @@ export class Game implements Controls {
 
   range(vehicle: number): [low: number, high: number] {
     const [low, high] = this.#play!.range(vehicle);
-    return [low, vehicle === 0 && high === GOAL ? DRIVEN_OUT : high];
+    return [low, shownPosition(vehicle, high)];
   }
 
-  slide(vehicle: number, to: number): void {
+  landing(vehicle: number, at: number): number {
+    // Nothing can stop the cabrio once it reaches the exit, so it drives the rest of the way out by itself.
+    return shownPosition(vehicle, this.#play!.landing(vehicle, at));
+  }
+
+  slide(vehicle: number, at: number): void {
     const play = this.#play!;
     const from = play.board.positions[vehicle];
-    // Nothing can stop the cabrio once it reaches the exit, so it drives the rest of the way out by itself.
-    play.slide(vehicle, Math.min(to, play.range(vehicle)[1]));
+    play.slide(vehicle, play.landing(vehicle, at));
     const reached = play.board.positions[vehicle];
     this.#settle();
     if (reached === from) return;

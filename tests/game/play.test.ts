@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { formatBoard, parseBoard } from '../../src/engine/board.ts';
+import { formatBoard, GOAL, parseBoard } from '../../src/engine/board.ts';
 import { solve } from '../../src/engine/solver.ts';
 import { Play, shownPositions } from '../../src/game/play.ts';
 
@@ -47,6 +47,22 @@ describe('counting moves', () => {
     const play = new Play(start);
     play.slide(car, 1);
     expect(play.moves).toBe(0);
+  });
+});
+
+describe('letting go of a vehicle', () => {
+  test('between 2 cells takes it to the nearer one', () => {
+    const play = new Play(start);
+    expect(play.landing(car, 2.4)).toBe(2);
+    expect(play.landing(car, 2.6)).toBe(3);
+  });
+
+  test('past the end of its range takes it to the last place that it can reach', () => {
+    const play = new Play(start);
+    expect(play.landing(cabrio, 5.7)).toBe(1);
+    expect(play.landing(car, -0.6)).toBe(0);
+    play.slide(car, 4);
+    expect(play.landing(cabrio, 5.7)).toBe(GOAL);
   });
 });
 
