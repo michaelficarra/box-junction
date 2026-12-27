@@ -28,3 +28,9 @@ The ideas rearranged the page that the game had at the time, so they only run at
 The pastels gave way to one of 48 popular schemes for editors and terminals. The choice, on 27 December 2026, was number 7, Tomorrow Night, with 2 changes: white takes the place of a light purple that was made up to fill the sequence, and the yellow comes last.
 
 These also ran the game as it was at the time, so they only run at commit `30b1e5ec`, in `mockups/colours/`.
+
+## Where a vehicle will land
+
+A glow with a rim light, in the colour of the vehicle, took the place of a white patch. It began with 25 ideas, from glows and road paint to ghosts and holograms. Those came down to 5 marks, each with a solid vehicle and with a wireframe one. The choice, on 27 December 2026, was number 4, with a solid vehicle, and with both the glow and the rim a little more subtle.
+
+These also ran the game as it was at the time. All of the first ideas are in `mockups/drop/` at commit `e41c78f3`, and the last 10 are there at commit `5d58fb08`.

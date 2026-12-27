@@ -1,6 +1,0 @@
-/* Only the board is in view, on a road that fills the window. */
-html, body { height: 100%; }
-body { display: block; margin: 0; padding: 0; overflow: hidden; background: #4d5158; }
-body > .board { position: absolute; inset: 0; margin: 0; }
-/* There is no list of levels here to draw another one from. */
-#win-random { display: none; }

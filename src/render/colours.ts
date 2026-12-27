@@ -9,6 +9,9 @@ export const COLOURS: readonly (readonly [name: string, hex: string])[] = [
   ['Brick', '#9d4143'], ['Teal', '#598983'], ['Blush', '#d9b5ac'], ['Plum', '#7d6285'], ['Custard', '#fbd999'],
 ];
 
+/** The colour of the cabrio, which no level uses for anything else. */
+export const GOLD = '#ebba30';
+
 /** The shades that 1 vehicle is painted in. */
 export interface Paint {
   light: string;
@@ -24,6 +27,12 @@ export function shades(index: number): Paint {
     light: adjust(base, lightness => lightness + (0.985 - lightness) * 0.82, 0.42),
     dark: adjust(base, lightness => lightness - 0.33, 1.12),
   };
+}
+
+/** Returns the colour of the light that marks where a vehicle would land, given its colour from the sequence, or `null` for gold. */
+export function glow(colour: number | null): string {
+  // The deeper colours would hardly show on the road.
+  return adjust(colour === null ? GOLD : COLOURS[colour % COLOURS.length][1], lightness => Math.max(lightness, 0.8), 1);
 }
 
 /** Changes a colour's lightness and strength in the OKLab colour space, where its hue looks the same afterwards. */

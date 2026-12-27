@@ -1,10 +1,11 @@
 import {
-  type BufferGeometry, DirectionalLight, Group, HemisphereLight, type Material, Mesh, MeshBasicMaterial, NeutralToneMapping, Path, PCFShadowMap,
+  type BufferGeometry, Color, DirectionalLight, Group, HemisphereLight, type Material, Mesh, MeshBasicMaterial, NeutralToneMapping, Path, PCFShadowMap,
   PlaneGeometry, Scene, ShaderMaterial, Shape, ShapeGeometry, Vector2, WebGLRenderer,
 } from 'three';
 import { SIZE, type Board } from '../engine/board.ts';
 import { turnCone, type Look } from './appearance.ts';
 import { BoardCamera, type Area } from './camera.ts';
+import { glow } from './colours.ts';
 import { buildCone, cover } from './cone.ts';
 import { buildVehicle, gold, putOnBoard } from './models.ts';
 import { asphalt, barriers, concrete, markings, sheeting, sky, studio } from './scenery.ts';
@@ -35,8 +36,10 @@ export class Stage {
   readonly #models = new Group();
   /** The marks on the road, by the length of the vehicle that they are for. */
   readonly #outlines = new Map([2, 3].map(length => [length, outline(length)]));
-  readonly #highlights = new Map([2, 3].map(length => [length, highlight(length)]));
+  readonly #lights = new Map([2, 3].map(length => [length, landingLight(length)]));
   #vehicles: Group[] = [];
+  /** The colour of the light that marks where each vehicle would land. */
+  #glows: string[] = [];
   #board: Board | null = null;
   #positions: readonly number[] = [];
 
@@ -60,7 +63,7 @@ export class Stage {
     Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
     sun.shadow.normalBias = 0.02;
     sun.shadow.radius = 5;
-    this.#scene.add(sun, sun.target, new HemisphereLight('#eaf3ff', '#8d8a80', 0.75), barriers(concrete()), asphalt(), markings(), this.#models, ...this.#outlines.values(), ...this.#highlights.values());
+    this.#scene.add(sun, sun.target, new HemisphereLight('#eaf3ff', '#8d8a80', 0.75), barriers(concrete()), asphalt(), markings(), this.#models, ...this.#outlines.values(), ...this.#lights.values());
   }
 
   /** Prepares everything that is kept in graphics memory, which the browser can take away while the page is in the background. */
@@ -86,6 +89,7 @@ export class Stage {
       return model;
     });
     this.#models.add(...this.#vehicles);
+    this.#glows = looks.map(({ colour }) => glow(colour));
   }
 
   draw({ positions, chosen, landing, clear, tilt, turn }: View): void {
@@ -109,7 +113,8 @@ export class Stage {
     };
     this.#vehicles.forEach((model, i) => putOnBoard(model, vehicles[i], positions[i]));
     mark(this.#outlines, chosen, positions[chosen ?? 0]);
-    mark(this.#highlights, landing?.vehicle ?? null, landing?.position ?? 0);
+    mark(this.#lights, landing?.vehicle ?? null, landing?.position ?? 0);
+    if (landing) (this.#lights.get(vehicles[landing.vehicle].length)!.material.uniforms.colour.value as Color).set(this.#glows[landing.vehicle]);
     this.#renderer.render(this.#scene, this.#view.camera);
   }
 
@@ -130,7 +135,7 @@ export class Stage {
 }
 
 /** Lays a flat mark on the road, just above the lines that are painted there. */
-const lay = (shape: BufferGeometry, material: Material) => new Mesh(shape.rotateX(-Math.PI / 2).translate(0, 0.004, 0), material);
+const lay = <Surface extends Material>(shape: BufferGeometry, material: Surface) => new Mesh(shape.rotateX(-Math.PI / 2).translate(0, 0.004, 0), material);
 
 /** A white outline, which marks the vehicle that was chosen from the keyboard. */
 function outline(length: number): Mesh {
@@ -148,21 +153,26 @@ function outline(length: number): Mesh {
   return lay(new ShapeGeometry(shape), new MeshBasicMaterial({ color: '#ffffff', toneMapped: false }));
 }
 
-/** A see-through white patch that fades out towards its edges, which marks where a vehicle would land. */
-function highlight(length: number): Mesh {
-  const [inset, radius, fade, opacity] = [0.03, 0.18, 0.1, 0.32];
+/** The light on the road that marks where a vehicle would land: a bright rim, around a fainter glow. */
+function landingLight(length: number): Mesh<BufferGeometry, ShaderMaterial> {
+  // The inset leaves room for the light to fade out before it reaches the crosses and dashes along the edges of the cells.
+  const [inset, radius, rim, glow] = [0.09, 0.14, 0.52, 0.16];
   return lay(new PlaneGeometry(length, 1), new ShaderMaterial({
     transparent: true,
-    uniforms: { core: { value: new Vector2(length / 2 - inset - radius, 0.5 - inset - radius) } },
+    uniforms: { core: { value: new Vector2(length / 2 - inset - radius, 0.5 - inset - radius) }, colour: { value: new Color() } },
     vertexShader: 'varying vec2 place; void main() { place = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    // A rounded rectangle is everything within `radius` of the smaller, sharp one at its core. The fade stays within the radius,
-    // because distances are only right outside the core.
+    // A rounded rectangle is everything within `radius` of the smaller, sharp one at its core.
     fragmentShader: `
       uniform vec2 core;
+      uniform vec3 colour;
       varying vec2 place;
       void main() {
-        float inside = ${radius} - length(max(abs(place) - core, 0.0));
-        gl_FragColor = vec4(1.0, 1.0, 1.0, ${opacity} * smoothstep(0.0, ${fade}, inside));
+        vec2 beyond = abs(place) - core;
+        float inside = ${radius} - length(max(beyond, 0.0)) - min(max(beyond.x, beyond.y), 0.0);
+        float rim = ${rim} * min(1.0, 1.5 * exp(inside < 0.0 ? 30.0 * inside : -14.0 * inside));
+        float glow = ${glow} * smoothstep(0.0, 0.06, inside);
+        gl_FragColor = vec4(colour, rim + glow * (1.0 - rim));
+        #include <colorspace_fragment>
       }`,
   }));
 }

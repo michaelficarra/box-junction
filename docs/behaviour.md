@@ -25,7 +25,7 @@ These words have a particular meaning here:
 - **2.4** Vehicles can be dragged with a mouse or a finger. Dragging with a finger does not scroll the page.
 - **2.5** A drag moves whichever vehicle is in view under the pointer, even when the board is turned, or the view is tilted and one vehicle partly hides another.
 - **2.6** A drag that begins on the road moves the vehicle whose cells it begins in, if there is one.
-- **2.7** During a drag, the cells where the vehicle would land are marked. Once letting go would solve the level, the way out is marked instead.
+- **2.7** During a drag, the cells where the vehicle would land are marked in its colour. Once letting go would solve the level, the way out is marked instead.
 - **2.8** A vehicle that is let go between cells lands in the nearest ones that it can reach.
 - **2.9** A vehicle can be grabbed while the last one is still sliding into its cells, and the last one still ends up there.
 - **2.10** The whole game can be played from the keyboard. Space chooses the next vehicle, Shift and Space the one before, the arrow keys slide the chosen vehicle 1 cell at a time, and Escape lets go of it.

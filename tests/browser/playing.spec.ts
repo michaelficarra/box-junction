@@ -1,4 +1,4 @@
-import { CABRIO, CAR, expect, OTHER, ROAD, test } from './page.ts';
+import { CABRIO, CAR, expect, OTHER, type Place, ROAD, test } from './page.ts';
 
 test.beforeEach(({ game }) => game.open());
 
@@ -53,7 +53,8 @@ test.describe('dragging', () => {
     await game.button('Reset').click();
     await game.picture();
 
-    const [above, below] = [[3.5, 3.2], [3.5, 5.8]] as const;
+    // The mark is brightest along its edge.
+    const [above, below] = [[3.5, 3.09], [3.5, 5.91]] as const;
     await game.point(CAR);
     await game.page.mouse.down();
     // The car is just short of halfway between 2 cells, and then just past it.
@@ -69,7 +70,7 @@ test.describe('dragging', () => {
   });
 
   test('2.7: the way out is marked once letting go would solve the level', async ({ game }) => {
-    const outside = [7.3, 2.88] as const;
+    const outside = [7.3, 2.91] as const;
     await game.drag(CAR, [3.5, 5]);
     await game.point(CABRIO);
     await game.page.mouse.down();
@@ -77,6 +78,22 @@ test.describe('dragging', () => {
     const short = await game.brightness(outside);
     await game.point([4.6, 2.5]);
     expect(await game.brightness(outside)).toBeGreaterThan(short + 20);
+  });
+
+  test('2.7: the mark is in the colour of the vehicle', async ({ game }) => {
+    /** Drags a vehicle, and returns how much more red than blue that adds to a place on the road. */
+    const warmth = async (vehicle: Place, to: Place, place: Place) => {
+      const before = await game.colour(place);
+      await game.point(vehicle);
+      await game.page.mouse.down();
+      await game.point(to);
+      const after = await game.colour(place);
+      await game.page.mouse.up();
+      return (after.red - after.blue) - (before.red - before.blue);
+    };
+    // The car is a bluish green, and the cabrio is gold.
+    expect(await warmth(CAR, [3.5, 4.6], [3.5, 5.91])).toBeLessThan(-10);
+    expect(await warmth(CABRIO, [4.6, 2.5], [7.3, 2.91])).toBeGreaterThan(20);
   });
 
   test('2.9: a vehicle that is still sliding ends up in its cells when another one is grabbed', async ({ game }) => {

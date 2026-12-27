@@ -6,7 +6,7 @@ import { BoardCamera, MAX_TILT } from '../../src/render/camera.ts';
 import { SITE } from './site.ts';
 
 /** A place on the board, in cells from its top left corner. */
-type Place = readonly [x: number, z: number];
+export type Place = readonly [x: number, z: number];
 
 /**
  * A level that takes 2 moves. The car in the fourth column can go up by 1 cell or down by up to 3.
@@ -168,14 +168,19 @@ export class GamePage {
     return last;
   }
 
-  /** Measures how bright a small patch of the board is, from 0 to 255. */
-  async brightness(place: Place): Promise<number> {
+  /** Measures the average colour of a small patch of the board, with each part of it from 0 to 255. */
+  async colour(place: Place): Promise<{ red: number; green: number; blue: number }> {
     const { x, y } = await this.inWindow(place);
     const patch = await this.page.screenshot({ clip: { x: x - 2, y: y - 2, width: 4, height: 4 } });
-    const [colours] = await this.#read([patch]);
-    // The fourth number of each pixel is how opaque it is, which is always the same.
-    const lights = colours.filter((_, i) => i % 4 < 3);
-    return lights.reduce((sum, light) => sum + light, 0) / lights.length;
+    const [pixels] = await this.#read([patch]);
+    const average = (part: number) => pixels.reduce((sum, value, i) => sum + (i % 4 === part ? value : 0), 0) / (pixels.length / 4);
+    return { red: average(0), green: average(1), blue: average(2) };
+  }
+
+  /** Measures how bright a small patch of the board is, from 0 to 255. */
+  async brightness(place: Place): Promise<number> {
+    const { red, green, blue } = await this.colour(place);
+    return (red + green + blue) / 3;
   }
 
   /**
