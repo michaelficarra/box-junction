@@ -107,14 +107,17 @@ BoardCamera.prototype.frame = function (_ratio, tilt, turn) {
   frame.call(this, safe.width / safe.height, tilt, turn);
   // The camera sees the clear part of the window as its whole view, and this extends that out to the rest.
   this.camera.setViewOffset(safe.width, safe.height, -safe.left, -safe.top, innerWidth, innerHeight);
-  follow(this.camera);
+  follow(this.camera, turn);
 };
 
 /** Moves whatever is attached to the road along with it. */
-function follow(camera: PerspectiveCamera): void {
-  const down = (z: number) => (1 - new Vector3(8, 0, z).project(camera).y) / 2 * innerHeight;
-  ui.style.setProperty('--road-top', `${down(1.5)}px`);
-  ui.style.setProperty('--road-bottom', `${down(3.5)}px`);
+function follow(camera: PerspectiveCamera, turn: number): void {
+  // Controls beside the way out stay where they are once the board turns, because the road can lead off any edge of the page.
+  if (turn === 0) {
+    const down = (z: number) => (1 - new Vector3(8, 0, z).project(camera).y) / 2 * innerHeight;
+    ui.style.setProperty('--road-top', `${down(1.5)}px`);
+    ui.style.setProperty('--road-bottom', `${down(3.5)}px`);
+  }
   const ground = ui.querySelector<HTMLElement>('#ground');
   if (!ground) return;
   // This lays the element on the road, with 100 of its pixels to a cell, and its top left corner at that of the board.
