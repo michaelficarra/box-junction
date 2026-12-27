@@ -13,10 +13,12 @@ function dice(seed: number): () => number {
 
 // --- Barriers ---------------------------------------------------------------------------------------------------
 
-/** Half of the room for a barrier's width, which is also how far its middle is from the edge of the board. */
-const BARRIER = 0.21;
+/** How far the middle of a barrier is from the edge of the board, which leaves a strip of road between them. */
+const BARRIER = 0.31;
 /** How long every barrier is. */
 const LENGTH = 1.53;
+/** How far apart the barriers in a row are, which is close enough for the loops at their ends to meet. */
+const GAP = 0.08;
 /** 1 side of a barrier's outline, from the road up, as how far out it is and how high. The ends are slightly smaller, to round them off. */
 const OUTLINE = {
   middle: [[0.182, 0], [0.182, 0.0756], [0.1165, 0.1764], [0.0703, 0.484]],
@@ -53,12 +55,12 @@ export function barriers(map: Texture): Group {
   const reflector = new MeshStandardMaterial({ color: '#ffb300', emissive: '#ff9a00', emissiveIntensity: 0.4 });
 
   /**
-   * Adds a row of barriers, spread out evenly so that the first begins at `from` and the last ends at `to`. The row runs to
-   * the right at z = `at` if it is `across`, or otherwise down at x = `at`. `outward` is the direction away from the road.
+   * Adds a row of barriers, the first of which begins at `from`. The row runs to the right at z = `at` if it is `across`, or
+   * otherwise down at x = `at`. `outward` is the direction away from the road.
    */
-  const row = (across: boolean, at: number, outward: number, count: number, from: number, to: number) => {
+  const row = (across: boolean, at: number, outward: number, count: number, from: number) => {
     for (let i = 0; i < count; i++) {
-      const along = from + LENGTH / 2 + (count > 1 ? i * (to - from - LENGTH) / (count - 1) : 0);
+      const along = from + LENGTH / 2 + i * (LENGTH + GAP);
       const tone = new Color('#e9e5dc').offsetHSL((random() - 0.5) * 0.03, (random() - 0.5) * 0.08, (random() - 0.5) * 0.11);
       const piece = new Group();
       piece.add(new Mesh(wrap(cast.clone(), (group.children.length + 0.5) * LENGTH), new MeshStandardMaterial({ map, color: tone, roughness: 0.92 })));
@@ -81,17 +83,19 @@ export function barriers(map: Texture): Group {
   };
 
   const [near, far] = [-BARRIER, SIZE + BARRIER];
-  // Going clockwise, each side starts just clear of the side before it, and covers the corner at its other end.
-  const [inner, outer] = [0.02, 0.36];
-  row(true, near, -1, 4, inner, SIZE + outer);
-  row(true, far, 1, 4, -outer, SIZE - inner);
-  row(false, near, -1, 4, -outer, SIZE - inner);
+  // Going clockwise, each side starts just clear of the side before it, and reaches the corner at its other end.
+  const start = near + 0.23;
+  const end = start + 4 * LENGTH + 3 * GAP;
+  row(true, near, -1, 4, start);
+  row(true, far, 1, 4, SIZE - end);
+  row(false, near, -1, 4, SIZE - end);
   // The exit splits the last side. There is only room for 1 barrier above it, and the way out begins right at the edge of the
   // board there, so that it covers the end of that barrier.
-  row(false, far, 1, 1, inner, inner + LENGTH);
-  row(false, far, 1, 2, EXIT_ROW + 1.12, SIZE + outer);
-  row(true, EXIT_ROW - 0.22, -1, 2, SIZE + 0.08, SIZE + 3.22);
-  row(true, EXIT_ROW + 1.22, 1, 2, SIZE + 0.43, SIZE + 3.57);
+  const [above, below] = [EXIT_ROW - 0.01 - BARRIER, EXIT_ROW + 1.01 + BARRIER];
+  row(false, far, 1, 1, start);
+  row(false, far, 1, 2, below - 0.1);
+  row(true, above, -1, 2, far - 0.13);
+  row(true, below, 1, 2, far + 0.22);
   group.traverse(object => { object.castShadow = object.receiveShadow = true; });
   return group;
 }

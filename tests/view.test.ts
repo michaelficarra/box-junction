@@ -18,15 +18,16 @@ describe('the edge of the board', () => {
   group.updateMatrixWorld();
   const boxes = group.children.map(boxOf);
 
-  test('8.1: leaves every cell and the way out clear', () => {
-    const board = new Box3(new Vector3(0, -1, 0), new Vector3(SIZE, 1, SIZE));
-    const wayOut = new Box3(new Vector3(SIZE, -1, EXIT_ROW), new Vector3(SIZE + 3, 1, EXIT_ROW + 1));
+  test('8.1: leaves every cell and the way out clear, with a strip of road beside them', () => {
+    const strip = new Vector3(0.1, 0, 0.1);
+    const board = new Box3(new Vector3(0, -1, 0), new Vector3(SIZE, 1, SIZE)).expandByVector(strip);
+    const wayOut = new Box3(new Vector3(SIZE, -1, EXIT_ROW), new Vector3(SIZE + 3, 1, EXIT_ROW + 1)).expandByVector(strip);
     expect(boxes.filter(box => box.intersectsBox(board) || box.intersectsBox(wayOut))).toEqual([]);
   });
 
   test('8.1: has no gap that a car could fit through, apart from the exit', () => {
     // Look along the middle of the barriers on each side, from 1 corner to the next.
-    const [before, after] = [-0.21, SIZE + 0.21];
+    const [before, after] = [-0.31, SIZE + 0.31];
     const sides = [{ along: 'x', over: 'z', at: before }, { along: 'x', over: 'z', at: after }, { along: 'z', over: 'x', at: before }, { along: 'z', over: 'x', at: after }] as const;
     const gaps = sides.flatMap(({ along, over, at }) => {
       const spans = boxes.filter(box => box.min[over] < at && box.max[over] > at).map(box => [box.min[along], box.max[along]]).sort(([a], [b]) => a - b);
@@ -35,7 +36,13 @@ describe('the edge of the board', () => {
       return edges.slice(1).map(([from], i) => ({ along, at, from: edges[i][1], width: from - edges[i][1] }));
     });
     const wide = gaps.filter(({ width }) => width > 0.5);
-    expect(wide).toEqual([{ along: 'z', at: after, from: expect.closeTo(EXIT_ROW, 1) as number, width: expect.closeTo(1, 0) as number }]);
+    expect(wide).toHaveLength(1);
+    const [{ along, at, from, width }] = wide;
+    expect({ along, at }).toEqual({ along: 'z', at: after });
+    // It is wide enough for the cabrio's row, but not for 2 rows.
+    expect(from).toBeLessThan(EXIT_ROW);
+    expect(from + width).toBeGreaterThan(EXIT_ROW + 1);
+    expect(width).toBeLessThan(1.5);
   });
 });
 
