@@ -92,6 +92,8 @@ test.describe('on every size of screen', () => {
       await game.page.setViewportSize({ width, height });
       expect(await misplaced(game), `at ${width} × ${height}`).toEqual(NOTHING);
     }
+    // Without a graphics card, a large window takes far too long to draw for a solution to play in it.
+    await game.page.setViewportSize({ width: 320, height: 480 });
     await game.button('Show solution').click();
     await expect(game.button('Replay')).toBeVisible();
     for (const [width, height] of SIZES) {
