@@ -254,10 +254,10 @@ export function concrete(): Texture {
   return texture(context);
 }
 
-/** Reflective sheeting for the white bands around the cones, which is made up of small diamonds. */
+/** The reflective sheeting on the cones, which is made up of small diamonds. */
 export function sheeting(): Texture {
   // Each tile holds 2 x 2 diamonds, in 2 slightly different tones, and the seams between them.
-  const [size, around, up] = [128, 18, 1.5];
+  const size = 128;
   const context = drawing(size, size);
   context.fillStyle = '#ffffff';
   context.fillRect(0, 0, size, size);
@@ -275,9 +275,7 @@ export function sheeting(): Texture {
       context.stroke();
     }
   }
-  const map = texture(context);
-  map.repeat.set(around, up);
-  return map;
+  return texture(context);
 }
 
 // --- The road ---------------------------------------------------------------------------------------------------

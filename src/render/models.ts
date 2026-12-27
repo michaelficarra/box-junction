@@ -1,6 +1,6 @@
 import {
   CapsuleGeometry, CatmullRomCurve3, Group, IcosahedronGeometry, LatheGeometry, Mesh, MeshPhysicalMaterial, SphereGeometry, TorusGeometry, TubeGeometry,
-  Vector2, Vector3, BoxGeometry, type BufferGeometry, type MeshPhysicalMaterialParameters,
+  Vector2, Vector3, BoxGeometry, type BufferGeometry, type MeshPhysicalMaterialParameters, type Texture,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Kind } from '../engine/board.ts';
@@ -23,23 +23,30 @@ const SHARED = {
   cone: { color: '#ff5c06', roughness: 0.5 },
   handle: { color: '#dc4a00', roughness: 0.5 },
   battery: { color: '#ffd012', roughness: 0.5 },
-  beacon: { color: '#e87400', emissive: '#e85a00', emissiveIntensity: 0.25, roughness: 0.2 },
 } satisfies Record<string, MeshPhysicalMaterialParameters>;
 
 /** A material that every model shares, or 1 of the 3 shades that a vehicle is painted in. */
-type Finish = keyof typeof SHARED | keyof Paint | 'band';
+type Finish = keyof typeof SHARED | keyof typeof REFLECTIVE | keyof Paint;
 
 /** The cabrio's metallic gold. Bare metal has no colour beyond its reflections, so the scenery gives it surroundings to reflect. */
 export const gold = new MeshPhysicalMaterial({ color: '#ebba30', metalness: 1, roughness: 0.11, clearcoat: 0.3, clearcoatRoughness: 0.04 });
 
-/** The reflective white bands around a cone. This is the only finish with a texture, which can only be drawn once there is a page. */
-export const band = new MeshPhysicalMaterial({ roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.25 });
+/** The reflective parts of a cone: the white bands around it, and the lens of its lamp. */
+const REFLECTIVE = {
+  band: new MeshPhysicalMaterial({ roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.25 }),
+  beacon: new MeshPhysicalMaterial({ color: '#f08000', emissive: '#e85a00', emissiveIntensity: 0.2, roughness: 0.2, clearcoat: 0.5, clearcoatRoughness: 0.25 }),
+};
+
+/** Covers everything reflective in a texture. Nothing else has one, and it can only be drawn once there is a page. */
+export function cover(sheeting: Texture): void {
+  for (const material of Object.values(REFLECTIVE)) material.map = sheeting;
+}
 
 const materials = new Map<string, MeshPhysicalMaterial>();
 
 /** Finds the material for a finish. Without any paint, bodywork is gold and its trim is dark fabric. */
 function materialFor(finish: Finish, paint: Paint | null): MeshPhysicalMaterial {
-  if (finish === 'band') return band;
+  if (finish in REFLECTIVE) return REFLECTIVE[finish as keyof typeof REFLECTIVE];
   if (!paint && (finish === 'base' || finish === 'light')) return gold;
   const name = !paint && finish === 'dark' ? 'fabric' : finish;
   const options: MeshPhysicalMaterialParameters = name in SHARED ? SHARED[name as keyof typeof SHARED] : { color: paint![name as keyof Paint] };
@@ -63,8 +70,8 @@ class Builder {
 
   add(finish: Finish, geometry: BufferGeometry, x = 0, y = 0, z = 0): void {
     const part = (geometry.index ? geometry.toNonIndexed() : geometry).translate(x, y, z);
-    // Joining needs every part to hold the same kinds of data, and only the bands have a texture.
-    if (finish !== 'band') part.deleteAttribute('uv');
+    // Joining needs every part to hold the same kinds of data, and only reflective parts have a texture.
+    if (!(finish in REFLECTIVE)) part.deleteAttribute('uv');
     this.#parts.set(finish, [...this.#parts.get(finish) ?? [], part]);
   }
 
@@ -289,16 +296,20 @@ function tipper(b: Builder): void {
 
 /** A cone in the style of a traffic drum: striped, on a rubber base, with a handle and a warning lamp on top. */
 function trafficCone(b: Builder): void {
-  /** Adds a surface that is round when seen from above, from its bottom edge to its top. */
-  const round = (finish: Finish, edge: readonly (readonly [radius: number, y: number])[]) => {
-    b.add(finish, new LatheGeometry(edge.map(([radius, y]) => new Vector2(radius, y)), 56));
+  /** Adds a surface that is round when seen from above, from its bottom edge to its top. Its texture repeats `tiles` times around it and up it. */
+  const round = (finish: Finish, edge: readonly (readonly [radius: number, y: number])[], tiles: readonly [number, number] = [1, 1]) => {
+    const surface = new LatheGeometry(edge.map(([radius, y]) => new Vector2(radius, y)), 56);
+    const { uv } = surface.attributes;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * tiles[0], uv.getY(i) * tiles[1]);
+    b.add(finish, surface);
   };
   round('tyre', [[0.41, 0], [0.42, 0.012], [0.415, 0.03], [0.33, 0.05], [0.3, 0.055]]);
   round('cone', [[0.315, 0.05], [0.32, 0.065], [0.312, 0.085], [0.302, 0.095], [0.297, 0.18], [0.29, 0.186]]);
   // The white bands do most of the narrowing, so that they also show from straight above.
-  round('band', [[0.287, 0.184], [0.247, 0.29]]);
+  const band = (edge: Parameters<typeof round>[1]) => round('band', edge, [18, 1.5]);
+  band([[0.287, 0.184], [0.247, 0.29]]);
   round('cone', [[0.246, 0.284], [0.254, 0.288], [0.254, 0.296], [0.246, 0.302], [0.242, 0.38], [0.236, 0.386]]);
-  round('band', [[0.232, 0.384], [0.192, 0.49]]);
+  band([[0.232, 0.384], [0.192, 0.49]]);
   round('cone', [[0.191, 0.484], [0.199, 0.488], [0.199, 0.496], [0.191, 0.502], [0.187, 0.565], [0.178, 0.579], [0.162, 0.585], [0, 0.585]]);
 
   // The handle is a flat bar from edge to edge. It is the top half of a slab with a long hole, which stands sunk into the drum.
@@ -307,7 +318,11 @@ function trafficCone(b: Builder): void {
   // The lamp stands upright on its battery, just clear of the handle, and its lens bulges on both sides.
   const [along, beside] = [-0.055, 0.074];
   b.block('battery', [along - 0.065, along + 0.065], 0.036, [0.575, 0.645], 0.025, beside);
-  b.add('beacon', new SphereGeometry(1, 32, 16).scale(0.092, 0.092, 0.04), along, 0.74, beside);
+  const lens = new SphereGeometry(1, 32, 16).scale(0.092, 0.092, 0.04);
+  // The texture goes straight through the lens from front to back, with its diamonds as large as those on the bands.
+  const { position, uv } = lens.attributes;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, position.getX(i) / 0.09, position.getY(i) / 0.075);
+  b.add('beacon', lens, along, 0.74, beside);
   b.add('battery', new TorusGeometry(0.09, 0.013, 10, 40), along, 0.74, beside);
 }
 
