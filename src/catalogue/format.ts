@@ -7,6 +7,8 @@ import { FILTER_LIMITS, type Bucket } from './search.ts';
  * parts (see `Numbering`). Everything else follows from where the number is, or from exploring its cluster.
  */
 export const INDEX_PATH = 'index.bin';
+/** Where the catalogue is, within the site. Its version goes up whenever the format changes, so that no page mixes old files with new ones. */
+export const CATALOGUE_PATH = 'data/v1';
 export const groupPath = (cones: number, moves: number) => `${cones}-${String(moves).padStart(2, '0')}.bin`;
 
 /** Thrown when a file is damaged, incomplete, or not part of the catalogue at all. */

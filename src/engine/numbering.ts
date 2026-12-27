@@ -7,6 +7,11 @@ export interface Parts {
   cars: number;
 }
 
+export function partsOf({ vehicles, cones }: Board): Parts {
+  const trucks = vehicles.filter(vehicle => vehicle.kind === 'truck').length;
+  return { cones: cones.length, trucks, cars: vehicles.length - trucks - 1 };
+}
+
 /** What can begin in a cell, in the order that decides which boards are numbered first. */
 const PIECES = [
   { kind: 'empty', length: 1, vertical: false },
