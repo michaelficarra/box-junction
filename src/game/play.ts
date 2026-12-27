@@ -1,5 +1,13 @@
 import { GOAL, moveVehicle, slideRange, type Board } from '../engine/board.ts';
 
+/** Where the cabrio is shown once it reaches the exit: 1 cell further on, with its front half through the gap. */
+export const DRIVEN_OUT = GOAL + 1;
+
+/** Returns where to show each vehicle. This only differs from where the vehicles are in a solved level, where the cabrio drives out. */
+export function shownPositions({ positions }: Board): number[] {
+  return positions.map((position, i) => (i === 0 && position === GOAL ? DRIVEN_OUT : position));
+}
+
 /** A level in progress: where the vehicles are now, and how they got there. */
 export class Play {
   readonly start: Board;
