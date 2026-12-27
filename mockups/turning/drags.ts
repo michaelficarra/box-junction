@@ -3,7 +3,7 @@ import { BoardCamera, cellSize, MAX_TILT } from '../../src/render/camera.ts';
 import type { BoardView } from '../../src/ui/board-view.ts';
 import { reducedMotion } from '../../src/ui/dom.ts';
 import type { Game } from '../../src/ui/game.ts';
-import type { Motion, Scheme } from './schemes.ts';
+import type { Scheme } from './schemes.ts';
 
 /** The place on the board that it turns around. */
 const PIVOT = { x: 3.1, z: 3 };
@@ -71,7 +71,8 @@ interface Drag {
   around: number;
   low: boolean;
   outside: boolean;
-  course: Pick<Motion, 'sideways' | 'circling'> | null;
+  /** Whether the drag set off to the side, once that is clear. */
+  sideways: boolean | null;
   key: boolean;
 }
 
@@ -124,7 +125,7 @@ export function takeOver(view: BoardView, game: Game, scheme: () => Scheme): () 
     return {
       pointers: new Map([[event.pointerId, at(event)]]), from: at(event), tilt: view.tilt, dragged: scheme().grips ? gripFrom(view.turn) : dragFor(view.turn),
       polar: polar(at(event)), around: 0, low: event.offsetY > top + height / 2,
-      outside: !place || Math.min(place.x, place.z) < 0 || Math.max(place.x, place.z) > 6, course: null, key: event.shiftKey,
+      outside: !place || Math.min(place.x, place.z) < 0 || Math.max(place.x, place.z) > 6, sideways: null, key: event.shiftKey,
     };
   };
 
@@ -166,17 +167,20 @@ export function takeOver(view: BoardView, game: Game, scheme: () => Scheme): () 
       view.look(there ? asked : asked - left, view.turn);
       if (there) asked = null;
       // Tilting moves the road under a pointer that is holding it.
-      if (drag?.pointers.size === 1) grip(drag, [...drag.pointers.values()][0]);
+      if (drag?.pointers.size !== 1) continue;
+      const [point] = drag.pointers.values();
+      if (scheme().grips) grip(drag, point);
+      else drag.polar = polar(point);
     }
   };
   canvas.addEventListener('wheel', event => {
     // Browsers report a pinch on a trackpad as scrolling with Ctrl held, which is for the page to handle.
-    if (!scheme().grips || event.ctrlKey) return;
+    if (!scheme().scrolls || event.ctrlKey) return;
     event.preventDefault();
     const pixels = event.deltaY * [1, 16, 400][event.deltaMode];
     const idle = asked === null;
-    // Scrolling moves a page the same way as dragging it does, so scrolling it upwards tilts the view, as dragging up would.
-    asked = Math.max(0, Math.min(MAX_TILT, (asked ?? view.tilt) + pixels / SCROLL * MAX_TILT));
+    // Scrolling up tilts the view, and scrolling down goes back to overhead.
+    asked = Math.max(0, Math.min(MAX_TILT, (asked ?? view.tilt) - pixels / SCROLL * MAX_TILT));
     if (idle) void lean();
   }, { passive: false });
 
@@ -187,7 +191,7 @@ export function takeOver(view: BoardView, game: Game, scheme: () => Scheme): () 
 
   ahead('pointerdown', event => {
     if (event.button) return false;
-    if (event.pointerType === 'touch' && (scheme().id === 'twist' || scheme().grips) && (drag || held) && event.pointerId !== held?.id) {
+    if (event.pointerType === 'touch' && (scheme().id === 'twist' || scheme().scrolls) && (drag || held) && event.pointerId !== held?.id) {
       if (held) {
         // The first finger lets go of its vehicle, which has hardly moved.
         drag = begin(event);
@@ -224,9 +228,12 @@ export function takeOver(view: BoardView, game: Game, scheme: () => Scheme): () 
     drag.pointers.set(event.pointerId, at(event));
 
     const cell = cellSize(view.clear);
+    if (scheme().scrolls && twisting) {
+      view.look(drag.tilt + (drag.from.y - centre(drag.pointers).y) / cell / TILT_DRAG * MAX_TILT, view.turn);
+      return true;
+    }
     if (scheme().grips) {
-      if (twisting) view.look(drag.tilt + (drag.from.y - centre(drag.pointers).y) / cell / TILT_DRAG * MAX_TILT, view.turn);
-      else grip(drag, at(event));
+      grip(drag, at(event));
       return true;
     }
     const [right, down] = [event.clientX - drag.from.x, event.clientY - drag.from.y];
@@ -234,20 +241,18 @@ export function takeOver(view: BoardView, game: Game, scheme: () => Scheme): () 
     if (twisting) {
       drag.around += between(slant, slope(drag.pointers));
     } else {
-      if (!drag.course) {
+      if (drag.sideways === null) {
         if (Math.hypot(right, down) < SET_OFF) return true;
-        const turned = drag.polar && now ? between(drag.polar.angle, now.angle) * Math.PI / 2 * drag.polar.radius : 0;
-        const outwards = drag.polar && now ? now.radius - drag.polar.radius : 0;
-        drag.course = { sideways: Math.abs(right) > Math.abs(down), circling: Math.abs(turned) > Math.abs(outwards) };
+        drag.sideways = Math.abs(right) > Math.abs(down);
       }
       if (drag.polar && now) drag.around += between(drag.polar.angle, now.angle) * Math.min(1, now.radius / HUB);
       drag.polar = now;
     }
     const { turn, tilt } = scheme().move({
       right: right / cell, up: -down / cell, around: drag.around, low: drag.low, outside: drag.outside,
-      ...drag.course ?? { sideways: false, circling: false }, second: twisting ? 'finger' : drag.key && 'key',
+      sideways: drag.sideways ?? false, second: twisting ? 'finger' : drag.key && 'key',
     });
-    view.look(twisting ? view.tilt : drag.tilt + tilt / TILT_DRAG * MAX_TILT, turnFor(drag.dragged + turn));
+    view.look(twisting || scheme().scrolls ? view.tilt : drag.tilt + tilt / TILT_DRAG * MAX_TILT, turnFor(drag.dragged + turn));
     return true;
   });
 

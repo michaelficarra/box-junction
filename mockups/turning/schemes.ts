@@ -10,8 +10,6 @@ export interface Motion {
   outside: boolean;
   /** Whether the drag set off more to the left or right than up or down. */
   sideways: boolean;
-  /** Whether the drag set off more around the middle of the board than towards or away from it. */
-  circling: boolean;
   /** Whether 2 fingers are down, or the Shift key is. */
   second: false | 'finger' | 'key';
 }
@@ -25,7 +23,9 @@ export interface Scheme {
   move(motion: Motion): { turn: number; tilt: number };
   /** Whether the board always comes to rest where it is straight. */
   settles?: boolean;
-  /** Whether the grabbed point stays exactly between the middle and the pointer, which leaves tilting to the scroll wheel. */
+  /** Whether the scroll wheel tilts the view, or 2 fingers on a touch screen, in place of a drag. */
+  scrolls?: boolean;
+  /** Whether the grabbed point stays exactly between the middle and the pointer. */
   grips?: boolean;
 }
 
@@ -55,8 +55,9 @@ export const SCHEMES: readonly Scheme[] = [
   },
   {
     id: 'wheel', name: 'Steering wheel',
-    how: 'The spot you grab goes around the middle with the pointer, from any side. To tilt, begin above or below the middle, and drag straight up or down.',
-    move: ({ around, up, circling, sideways }) => (circling || sideways ? { turn: around, tilt: 0 } : { turn: 0, tilt: up }),
+    how: 'The spot you grab goes around with the pointer, but more slowly near the middle. To tilt, use the scroll wheel, or move 2 fingers up or down.',
+    move: ({ around }) => ({ turn: around, tilt: 0 }),
+    scrolls: true,
   },
   {
     id: 'rim', name: 'Rim turns, road tilts',
@@ -81,6 +82,7 @@ export const SCHEMES: readonly Scheme[] = [
     id: 'grabbed-point', name: 'Grabbed point follows',
     how: 'The point you grab stays between the pointer and the middle of the board. To tilt, use the scroll wheel, or move 2 fingers up or down.',
     move: ({ around }) => ({ turn: around, tilt: 0 }),
+    scrolls: true,
     grips: true,
   },
 ];
