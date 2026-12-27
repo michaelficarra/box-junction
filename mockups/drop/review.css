@@ -1,0 +1,54 @@
+/* The page around the boards. It is neutral, so that the only strong colours near a board are its own. */
+:root { color-scheme: light dark; --page: light-dark(#fff, #1f2227); --ink: light-dark(#1b2027, #f2f1ed); --quiet: light-dark(#535a64, #b9bec6); --line: light-dark(#c9ccd1, #4a5059); --sign: #0f57a8; }
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.5 Barlow, "Helvetica Neue", Arial, sans-serif; }
+h1, h2 { margin: 0; font: 800 44px/1.05 "Barlow Condensed", "Arial Narrow", sans-serif; text-wrap: balance; }
+h2 { font-size: 32px; }
+h3 { margin: 0; font-size: 19px; line-height: 1.25; }
+p { margin: 0; max-width: 68ch; text-wrap: pretty; }
+header, #bar, main { padding: 28px max(16px, (100% - 1480px) / 2); }
+header { display: grid; gap: 10px; background: var(--sign); color: #fff; }
+button { font: 600 16px/1 Barlow, sans-serif; color: inherit; cursor: pointer; }
+
+#bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 0 28px; padding-block: 6px; background: var(--page); border-bottom: 1px solid var(--line); }
+#bar .group:last-child { margin-left: auto; }
+.group { display: flex; align-items: center; }
+.group button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 6px; background: none; white-space: nowrap; }
+#bar button[aria-pressed=true] { background: var(--sign); color: #fff; }
+
+main { display: grid; gap: 48px; padding-block: 28px 56px; }
+section { display: grid; gap: 16px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 32px 24px; }
+article { display: grid; grid-template: "board board" auto "name keep" auto / 1fr auto; gap: 8px 12px; align-content: start; align-items: start; }
+article > a { grid-area: board; display: block; border-radius: 6px; }
+article > a:hover canvas { outline: 3px solid var(--sign); }
+article canvas { display: block; width: 100%; aspect-ratio: 3 / 2; border-radius: 6px; background: #4d5158; }
+article h3 a { color: inherit; text-decoration: none; }
+article h3 a:hover { text-decoration: underline; }
+article p { color: var(--quiet); font-size: 16px; line-height: 1.35; }
+.keep { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: none; }
+.keep[aria-pressed=true] { background: var(--sign); border-color: var(--sign); color: #fff; }
+:focus-visible { outline: 3px solid light-dark(var(--sign), #8fc0f5); outline-offset: 2px; }
+/* All of the boards are drawn here, and then copied to where they are shown. */
+#source { position: fixed; top: 0; left: -999px; width: 60px; height: 40px; }
+
+#one { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; padding: 4px 12px; background: var(--sign); color: #fff; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: #fff; font-weight: 600; font-size: 16px; }
+nav p { flex: 1 1 300px; padding: 4px 10px; line-height: 1.3; }
+nav b { font-size: 18px; }
+nav button[aria-pressed=true] { background: #fff; color: var(--sign); }
+nav :focus-visible { outline-color: #fff; outline-offset: -3px; }
+#stage { background: #4d5158; }
+iframe { display: block; width: 100%; height: 100%; border: 0; }
+@media (max-width: 640px) {
+  h1 { font-size: 38px; }
+  #bar { padding-inline: 8px; gap: 0; }
+  #bar .group:last-child { margin-left: 0; }
+  .group button { padding-inline: 10px; }
+  nav { padding-inline: 4px; }
+}

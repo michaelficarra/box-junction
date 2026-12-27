@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <title>Box Junction drop indicators</title>
+  <meta name="claude:search" content="Ways to show where a dragged vehicle will land in Box Junction, a sliding-vehicle traffic puzzle. A gallery of small moving boards compares glows, road paint, ghost copies, and other marks, each on the real 3D game board. Watch them with a car, a truck, or the gold cabrio, from overhead or tilted. Shortlist the ones you like, or open one to play it.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+  <div id="all">
+    <header>
+      <h1>Where will it land?</h1>
+      <p>Each board shows a different mark as the same vehicle slides back and forth. Open one to drag vehicles yourself.</p>
+    </header>
+    <div id="bar">
+      <div class="group" role="group" aria-label="Vehicle" id="vehicles"></div>
+      <div class="group" role="group" aria-label="View" id="views"></div>
+      <div class="group" role="group" aria-label="Options to show">
+        <button type="button" id="pause" aria-pressed="false">Pause</button>
+        <button type="button" id="kept" aria-pressed="false">Shortlist only (<span id="count">0</span>)</button>
+      </div>
+    </div>
+    <main id="options"></main>
+  </div>
+  <div id="one" hidden>
+    <nav>
+      <a href="#" id="back">All options</a>
+      <div class="group"><a id="previous">Previous</a><a id="next">Next</a><button type="button" id="keep"></button></div>
+      <p><b id="title"></b> <span id="note"></span></p>
+      <div class="group" role="group" aria-label="Level" id="levels"></div>
+    </nav>
+    <div id="stage"></div>
+  </div>
+  <canvas id="source" aria-hidden="true"></canvas>
+  <script type="module" src="./review.ts"></script>
+</body>
+</html>
