@@ -1,7 +1,25 @@
-import { countMatches, DEFAULT_FILTERS, FILTER_LIMITS, histogram, type Bucket, type Filter, type Filters } from '../catalogue/search.ts';
+import { countMatches, DEFAULT_FILTERS, FILTER_LIMITS, histogram, readFilters, type Bucket, type Filter, type Filters } from '../catalogue/search.ts';
 import { announce, find } from './dom.ts';
 
 const LABELS: readonly (readonly [name: Filter, label: string])[] = [['moves', 'Required moves'], ['trucks', 'Trucks'], ['cars', 'Cars'], ['cones', 'Cones']];
+
+/** Where the browser keeps the filters. Every site on the same domain shares its storage, so the name says which game this is. */
+const STORE = 'box-junction-filters';
+
+/** Loads the filters from the last time that they were changed. Even looking at the storage fails if the browser does not allow it. */
+function load(): Filters {
+  try {
+    return readFilters(localStorage.getItem(STORE));
+  } catch {
+    return DEFAULT_FILTERS;
+  }
+}
+
+function save(filters: Filters): void {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(filters));
+  } catch { /* They last for as long as the page is open. */ }
+}
 
 const number = (value: number) => value.toLocaleString('en-GB');
 
@@ -11,16 +29,14 @@ export class SearchPanel {
   /** The button that is always on the page, and the one in the message for a win. */
   readonly #randoms = [find<HTMLButtonElement>('#random'), find<HTMLButtonElement>('#win-random')];
   #buckets: readonly Bucket[] | null = null;
-  #filters = DEFAULT_FILTERS;
+  #filters = load();
 
   /** `random` is called with the current filters, and only when at least 1 level matches them. */
   constructor(random: (buckets: readonly Bucket[], filters: Filters) => void) {
     for (const [name, label] of LABELS) {
       this.#controls.set(name, new FilterControl(name, label, range => {
-        this.#filters = { ...this.#filters, [name]: range };
-        this.#update();
         // A slider reports every value that it passes, so wait until it has settled.
-        if (this.#buckets) announce(`${find('#count').textContent} levels match`, 700);
+        this.#set({ ...this.#filters, [name]: range }, 700);
       }));
     }
     find('#default').addEventListener('click', () => this.#set(DEFAULT_FILTERS));
@@ -35,10 +51,12 @@ export class SearchPanel {
     this.#update();
   }
 
-  #set(filters: Filters): void {
+  /** Changes the filters, and saves them. Announces how many levels match after a delay, in milliseconds. */
+  #set(filters: Filters, delay?: number): void {
     this.#filters = filters;
+    save(filters);
     this.#update();
-    if (this.#buckets) announce(`${find('#count').textContent} levels match`);
+    if (this.#buckets) announce(`${find('#count').textContent} levels match`, delay);
   }
 
   #update(): void {

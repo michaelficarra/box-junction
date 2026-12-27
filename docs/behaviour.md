@@ -69,7 +69,7 @@ These words have a particular meaning here:
 - **6.2** The lowest and the highest value of a filter can meet, but not cross.
 - **6.3** The filters show how many levels match them.
 - **6.4** Each filter has a chart of how many levels there are for each of its values, among those that match the other filters.
-- **6.5** The filters start at up to 4 trucks and 11 cars, with no other limits. Default goes back to that, and Clear filters removes every limit.
+- **6.5** The first time that someone plays, the filters start at up to 4 trucks and 11 cars, with no other limits. Default goes back to that, and Clear filters removes every limit.
 - **6.6** Random opens a level that matches the filters.
 - **6.7** Random gives every level that matches the same chance.
 - **6.8** Random never picks the same level twice in a row, unless it is the only one that matches.
@@ -79,6 +79,7 @@ These words have a particular meaning here:
 - **6.12** A level opens untouched, even if a vehicle was being dragged when it arrived.
 - **6.13** The handles of a filter mark the 2 edges of the values that it allows. They never cover each other, so each one can always be told apart and dragged, even when both are on the same value.
 - **6.14** Filters opens the filters over the board. The same button, the Escape key, or a click anywhere else closes them. They leave Random in reach.
+- **6.15** The browser remembers the filters, however they were changed, so they are still the same when the game is next opened. If it has none that make sense, or does not let the game store anything, they start as they do the first time.
 
 ## 7. Links
 

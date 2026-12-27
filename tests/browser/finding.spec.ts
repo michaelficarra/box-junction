@@ -33,6 +33,32 @@ test.describe('filters', () => {
     await expect(game.slider('Most trucks')).toHaveValue('4');
   });
 
+  test('6.15: are the same after the page is opened again, however they were changed', async ({ game }) => {
+    for (const [change, moves, trucks] of [
+      [() => game.filter('Fewest required moves', 20), '20', '4'],
+      [() => game.button('Clear filters').click(), '1', '7'],
+      [() => game.button('Default').click(), '1', '4'],
+    ] as const) {
+      await game.openFilters();
+      await change();
+      const count = await game.count.textContent();
+      await game.page.reload();
+      await expect(game.count).toHaveText(count!);
+      await game.openFilters();
+      await expect(game.slider('Fewest required moves')).toHaveValue(moves);
+      await expect(game.slider('Most trucks')).toHaveValue(trucks);
+    }
+  });
+
+  test('6.15: still work when the browser does not let the game store anything', async ({ game }) => {
+    await game.page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get: () => { throw new DOMException('Not allowed', 'SecurityError'); } }));
+    await game.page.reload();
+    await expect(game.count).toHaveText('2,504,508');
+    await game.openFilters();
+    await game.button('Clear filters').click();
+    await expect(game.count).toHaveText('2,577,412');
+  });
+
   test('6.2: have a lowest and a highest value that can meet, but not cross', async ({ game }) => {
     await game.filter('Fewest cones', 1);
     await game.filter('Most cones', 1);

@@ -16,12 +16,26 @@ export type Filters = Readonly<Record<Filter, readonly [low: number, high: numbe
 
 /** The full range of each filter across the whole catalogue. */
 export const FILTER_LIMITS: Filters = { moves: [1, 60], trucks: [0, 7], cars: [0, 15], cones: [0, 2] };
-/** The ranges that a search starts with. */
+/** The ranges that a search starts with, the first time. */
 export const DEFAULT_FILTERS: Filters = { ...FILTER_LIMITS, trucks: [0, 4], cars: [0, 11] };
 
 const FILTERS = Object.keys(FILTER_LIMITS) as Filter[];
 const matches = (bucket: Bucket, filters: Filters, except?: Filter) =>
   FILTERS.every(name => name === except || (bucket[name] >= filters[name][0] && bucket[name] <= filters[name][1]));
+
+/** Reads filters that were saved as JSON. Anything that does not make sense counts as if nothing had been saved. */
+export function readFilters(saved: string | null): Filters {
+  const usable = (range: unknown, [min, max]: readonly [number, number]) => (
+    Array.isArray(range) && range.length === 2 && range.every(Number.isInteger) && min <= range[0] && range[0] <= range[1] && range[1] <= max
+  );
+  try {
+    const { moves, trucks, cars, cones } = JSON.parse(saved ?? '') as Filters;
+    const filters: Filters = { moves, trucks, cars, cones };
+    return FILTERS.every(name => usable(filters[name], FILTER_LIMITS[name])) ? filters : DEFAULT_FILTERS;
+  } catch {
+    return DEFAULT_FILTERS;
+  }
+}
 
 export function countMatches(buckets: readonly Bucket[], filters: Filters): number {
   return buckets.reduce((sum, bucket) => sum + (matches(bucket, filters) ? bucket.count : 0), 0);

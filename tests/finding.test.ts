@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { CATALOGUE_PATH } from '../src/catalogue/format.ts';
-import { countMatches, FILTER_LIMITS, histogram, pickLevel, type Bucket, type Filters } from '../src/catalogue/search.ts';
+import { countMatches, DEFAULT_FILTERS, FILTER_LIMITS, histogram, pickLevel, readFilters, type Bucket, type Filters } from '../src/catalogue/search.ts';
 import { partsOf } from '../src/engine/numbering.ts';
 import { Library } from '../src/levels/library.ts';
 import { readPublic } from './fixtures.ts';
@@ -25,6 +25,30 @@ describe('filters', () => {
     ['limits that no level is within', { trucks: [7, 7], cars: [5, 15] }, 0],
   ])('6.1: %s', (_, change, count) => {
     expect(countMatches(buckets, only(change))).toBe(count);
+  });
+});
+
+describe('filters that were saved', () => {
+  test('6.15: are the same when they are read back', () => {
+    const filters: Filters = { moves: [12, 40], trucks: [0, 7], cars: [3, 3], cones: [1, 2] };
+    expect(readFilters(JSON.stringify(filters))).toEqual(filters);
+  });
+
+  const good = { moves: [1, 60], trucks: [0, 7], cars: [0, 15], cones: [0, 2] };
+  test.each([
+    ['nothing', null],
+    ['an empty text', ''],
+    ['something other than JSON', '{"moves":'],
+    ['something other than filters', 'null'],
+    ['too few filters', JSON.stringify({ ...good, cones: undefined })],
+    ['a filter with 1 end', JSON.stringify({ ...good, cars: [4] })],
+    ['a filter with ends that cross', JSON.stringify({ ...good, cars: [5, 4] })],
+    ['a value that is too low', JSON.stringify({ ...good, moves: [0, 60] })],
+    ['a value that is too high', JSON.stringify({ ...good, trucks: [0, 8] })],
+    ['a value between 2 whole numbers', JSON.stringify({ ...good, trucks: [0, 2.5] })],
+    ['a value that is not a number', JSON.stringify({ ...good, trucks: ['0', '4'] })],
+  ])('6.15: start as they do the first time if there is only %s', (_, saved) => {
+    expect(readFilters(saved)).toEqual(DEFAULT_FILTERS);
   });
 });
 
