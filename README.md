@@ -91,6 +91,6 @@ Only the trucks have amber lights, so OpenSCAD reports that there is nothing to 
 ## Credits
 
 - The levels, and the research behind them, are by [Michael Fogleman](https://www.michaelfogleman.com/rush/). The rule that picks each level's start follows the [code that goes with the research](https://github.com/fogleman/rush), which has an MIT licence.
-- A 3D-printed set by Martin Kozak, and the traffic cones that pajonk85 added to it, inspired the cabrio and the cones. None of their models are used here: every model and all of the artwork in this game is original.
+- Every model and all of the artwork in this game is original.
 - The typefaces are [Barlow](https://github.com/jpt/barlow) and Barlow Condensed, by Jeremy Tribby, under the SIL Open Font License.
 - [three.js](https://threejs.org/) does the drawing.

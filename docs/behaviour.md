@@ -119,6 +119,6 @@ These words have a particular meaning here:
 
 ## 11. The page
 
-- **11.1** About explains the rules and the keys, and credits the sources of the levels, the ideas, and the open-source work in the game, with links.
+- **11.1** About explains the rules and the keys, and credits the sources of the levels and the open-source work in the game, with links.
 - **11.2** About closes with its Close button, the Escape key, or a click outside it, and then gives back the focus.
 - **11.3** The game asks for nothing from any other site.
