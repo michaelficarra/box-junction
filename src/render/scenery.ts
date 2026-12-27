@@ -239,7 +239,10 @@ export function asphalt(): Mesh {
   return ground(extent, extent, new MeshStandardMaterial({ map: texture(context, extent / 5), roughness: 0.95 }));
 }
 
-/** The painted markings: a dashed line on each side of the cabrio's lane, a cross at each cell corner, and EXIT. */
+/**
+ * The painted markings: a dashed line on each side of the cabrio's lane, a cross wherever 4 cells meet, a short line where 2
+ * cells meet at the edge of the board, and EXIT.
+ */
 export function markings(): Mesh {
   const [width, height, margin, detail] = [SIZE + 7, SIZE + 0.8, 0.4, 200];
   const context = drawing(width * detail, height * detail);
@@ -272,12 +275,20 @@ export function markings(): Mesh {
   context.strokeStyle = 'rgb(255 255 255 / 42%)';
   context.lineWidth = 0.035;
   context.beginPath();
-  for (let x = 0; x <= SIZE; x++) {
-    for (let z = 0; z <= SIZE; z++) {
+  for (let x = 1; x < SIZE; x++) {
+    for (let z = 1; z < SIZE; z++) {
       context.moveTo(x - 0.09, z);
       context.lineTo(x + 0.09, z);
       context.moveTo(x, z - 0.09);
       context.lineTo(x, z + 0.09);
+    }
+  }
+  for (let line = 1; line < SIZE; line++) {
+    for (const [edge, inward] of [[0, 0.13], [SIZE, -0.13]]) {
+      context.moveTo(line, edge);
+      context.lineTo(line, edge + inward);
+      context.moveTo(edge, line);
+      context.lineTo(edge + inward, line);
     }
   }
   context.stroke();
