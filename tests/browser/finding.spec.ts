@@ -26,6 +26,42 @@ test.describe('filters', () => {
     await game.slider('Fewest cones').fill('2');
     await expect(game.slider('Fewest cones')).toHaveValue('1');
   });
+
+  // These have the fewest values and the most, so their bars are the widest and the narrowest.
+  for (const [name, most] of [['cones', 2], ['required moves', 60]] as const) {
+    test(`6.13: have handles on either side of the only number of ${name} that is left`, async ({ game }) => {
+      const [low, high] = [game.slider(`Fewest ${name}`), game.slider(`Most ${name}`)];
+      const least = Number(await low.getAttribute('min'));
+      const filter = game.page.getByRole('group', { name: new RegExp(`^${name}`, 'i') });
+      const { mouse } = game.page;
+      for (const value of [least, least + 1, most]) {
+        await low.fill(String(least));
+        await high.fill(String(value));
+        await low.fill(String(value));
+        const [bar, track] = [(await filter.locator('.bars i').nth(value - least).boundingBox())!, (await low.boundingBox())!];
+        const y = track.y + track.height / 2;
+        /** Drags the middle of a handle, and returns the values that this leaves. */
+        const drag = async (from: number, by: number) => {
+          await mouse.move(from, y);
+          await mouse.down();
+          await mouse.move(from + by, y, { steps: 5 });
+          await mouse.up();
+          return [Number(await low.inputValue()), Number(await high.inputValue())];
+        };
+        if (value > least) {
+          const [fewest, unmoved] = await drag(bar.x - 11, -bar.width * 1.2);
+          expect(fewest).toBeLessThan(value);
+          expect(unmoved).toBe(value);
+          await low.fill(String(value));
+        }
+        if (value < most) {
+          const [unmoved, highest] = await drag(bar.x + bar.width + 11, bar.width * 1.2);
+          expect(highest).toBeGreaterThan(value);
+          expect(unmoved).toBe(value);
+        }
+      }
+    });
+  }
 });
 
 test.describe('Random', () => {

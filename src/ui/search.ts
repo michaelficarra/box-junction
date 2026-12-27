@@ -2,8 +2,6 @@ import { countMatches, DEFAULT_FILTERS, FILTER_LIMITS, histogram, type Bucket, t
 import { announce, find } from './dom.ts';
 
 const LABELS: readonly (readonly [name: Filter, label: string])[] = [['moves', 'Required moves'], ['trucks', 'Trucks'], ['cars', 'Cars'], ['cones', 'Cones']];
-/** The width of a slider's thumb in the stylesheet, which its middle can only come within half of from either end. */
-const THUMB = 24;
 
 const number = (value: number) => value.toLocaleString('en-GB');
 
@@ -68,7 +66,7 @@ class FilterControl {
     field.innerHTML = `
       <legend>${label}<span></span></legend>
       <div class="bars" aria-hidden="true">${'<i></i>'.repeat(max - min + 1)}</div>
-      <div class="dual">${slider('Fewest', min)}${slider('Most', max)}</div>`;
+      <div class="dual" style="--values: ${max - min + 1}">${slider('Fewest', min)}${slider('Most', max)}</div>`;
     find('#filters').append(field);
     this.#range = find('legend span', field);
     this.#bars = [...field.querySelectorAll<HTMLElement>('.bars i')];
@@ -81,7 +79,7 @@ class FilterControl {
   }
 
   show([low, high]: readonly [number, number], bars: readonly number[]): void {
-    const [min, max] = this.#limits;
+    const [min] = this.#limits;
     this.#range.textContent = low === high ? String(low) : `${low} to ${high}`;
     // Heights follow the square root of the counts, so that rare levels can still be seen beside common ones.
     const tallest = Math.sqrt(Math.max(1, ...bars));
@@ -89,12 +87,9 @@ class FilterControl {
       bar.style.height = `${Math.sqrt(bars[i]) / tallest * 100}%`;
       bar.classList.toggle('in', i + min >= low && i + min <= high);
     });
-    const place = (value: number) => `calc(${THUMB / 2}px + (100% - ${THUMB}px) * ${(value - min) / (max - min)})`;
-    this.#sliders.style.setProperty('--from', place(low));
-    this.#sliders.style.setProperty('--to', place(high));
+    this.#sliders.style.setProperty('--from', String((low - min) / bars.length));
+    this.#sliders.style.setProperty('--to', String((high - min + 1) / bars.length));
     this.#low.valueAsNumber = low;
     this.#high.valueAsNumber = high;
-    // Where both ends meet at the top, the lower one has to be in front, because it is the only one that can move away.
-    this.#low.style.zIndex = low === max ? '1' : '0';
   }
 }

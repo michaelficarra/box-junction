@@ -75,6 +75,7 @@ These words have a particular meaning here:
 - **6.10** If someone asks for a level before the last one has arrived, only the newer one opens.
 - **6.11** The page says so when a level is taking a while to load.
 - **6.12** A level opens untouched, even if a vehicle was being dragged when it arrived.
+- **6.13** The handles of a filter mark the 2 edges of the values that it allows. They never cover each other, so each one can always be told apart and dragged, even when both are on the same value.
 
 ## 7. Links
 
