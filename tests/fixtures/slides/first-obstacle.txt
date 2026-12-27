@@ -1,0 +1,10 @@
+# Only the nearest obstacle counts, so a vehicle cannot jump over one to reach free cells beyond
+oooooo
+oooooo
+AAoBoo
+oooBoo
+oooooo
+oooooo
+
+A 0-1
+B 0-4

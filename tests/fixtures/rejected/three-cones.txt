@@ -1,0 +1,9 @@
+# A board has at most 2 cones
+xooooo
+xooooo
+AAoooo
+xooooo
+oooooo
+oooooo
+
+error: cones

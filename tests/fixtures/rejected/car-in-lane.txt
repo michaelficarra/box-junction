@@ -1,0 +1,9 @@
+# No other vehicle can point along the lane, because it could never leave it
+oooooo
+oooooo
+AAooBB
+oooooo
+oooooo
+oooooo
+
+error: lane

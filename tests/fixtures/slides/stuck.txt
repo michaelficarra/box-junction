@@ -1,0 +1,11 @@
+# A vehicle with no free cell on either side cannot move
+oooooo
+ooBooo
+AABooo
+xDDDxo
+oooooo
+oooooo
+
+A 0-0
+B 0-1
+C 1-1

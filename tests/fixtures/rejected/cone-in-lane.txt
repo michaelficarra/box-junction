@@ -1,0 +1,9 @@
+# A cone between the cabrio and the exit can never be passed
+oooooo
+oooooo
+AAoxoo
+oooooo
+oooooo
+oooooo
+
+error: lane

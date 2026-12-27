@@ -1,0 +1,9 @@
+# A diagram has to cover all 36 cells
+oooooo
+oooooo
+AAoooo
+oooooo
+oooooo
+ooooo
+
+error: size

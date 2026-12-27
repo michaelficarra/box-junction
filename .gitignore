@@ -1,6 +1,9 @@
 node_modules/
 dist/
+test-results/
 .DS_Store
 # Source material that is downloaded or supplied locally, and never republished
 rush.txt.gz
 *.3mf
+# Progress and working files from packing the catalogue
+.pack/

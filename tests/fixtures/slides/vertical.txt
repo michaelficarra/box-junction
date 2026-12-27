@@ -1,0 +1,11 @@
+# Vertical vehicles slide up and down
+oooBoo
+oooBoo
+AAoooo
+oooooC
+oooooC
+oooooC
+
+A 0-4
+B 0-4
+C 0-3

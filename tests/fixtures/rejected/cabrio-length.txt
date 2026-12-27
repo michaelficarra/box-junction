@@ -1,0 +1,9 @@
+# The cabrio takes up exactly 2 cells
+oooooo
+oooooo
+AAAooo
+oooooo
+oooooo
+oooooo
+
+error: cabrio

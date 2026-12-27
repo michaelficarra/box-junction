@@ -1,0 +1,10 @@
+# Vehicles slide as far as the walls when nothing is in the way
+oooooo
+oooooo
+AAoooo
+oooooo
+oBBBoo
+oooooo
+
+A 0-4
+B 0-3
