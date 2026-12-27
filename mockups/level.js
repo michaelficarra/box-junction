@@ -22,10 +22,10 @@ function adjust(hex, lightness, strength) {
     .map(v => Math.round(255 * Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))).toString(16).padStart(2, '0')).join('');
 }
 
-/** Returns a colour with its light and dark variants. H3 spreads the variants further apart than H1. */
-export function shades(index, palette) {
-  const base = SEQUENCE[index % SEQUENCE.length][1], [lift, wash, drop, depth] = palette === 'H3' ? [0.82, 0.42, 0.33, 1.12] : [0.6, 0.55, 0.24, 1.05];
-  return { base, light: adjust(base, L => L + (0.985 - L) * lift, wash), dark: adjust(base, L => L - drop, depth) };
+/** Returns a colour with its light and dark variants. */
+export function shades(index) {
+  const base = SEQUENCE[index % SEQUENCE.length][1];
+  return { base, light: adjust(base, L => L + (0.985 - L) * 0.82, 0.42), dark: adjust(base, L => L - 0.33, 1.12) };
 }
 
 /** Reads a 36-character board: `o` empty, `x` cone, `A` the cabrio, and other letters for other vehicles. */

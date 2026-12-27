@@ -1,7 +1,7 @@
 // The road, the barriers, and the camera, plus drawing and picking. The vehicles themselves are in models.js.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js';
 import { N } from './level.js';
-import { model } from './models.js';
+import { VARIANTS, gold, model } from './models.js';
 
 const LANE = 2;
 /** The furthest the view can tilt away from straight down, in radians. */
@@ -29,39 +29,29 @@ function barriers() {
   return group;
 }
 
-/** Paving slabs that reach far enough to fill the view when it is tilted. */
-const paving = (() => {
-  const canvas = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), c = canvas.getContext('2d');
-  c.fillStyle = '#c9c5ba'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#b0aca0'; c.fillRect(0, 0, 128, 4); c.fillRect(0, 0, 4, 128);
-  const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(120, 120);
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2).translate(3, -0.004, 3), new THREE.MeshStandardMaterial({ map, roughness: 0.95 })); mesh.receiveShadow = true; return mesh;
+const texture = (canvas, repeat = 1) => { const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(repeat, repeat); return map; };
+const ground = (w, h, map, y, more) => { const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map, roughness: 0.95, ...more })); mesh.position.y = y; mesh.receiveShadow = true; return mesh; };
+
+/** Asphalt that reaches far enough to fill the view when it is tilted. It repeats every 5 cells, without a visible seam. */
+const asphalt = (() => {
+  const size = 1000, canvas = Object.assign(document.createElement('canvas'), { width: size, height: size }), c = canvas.getContext('2d');
+  let seed = 7; const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  c.fillStyle = '#4d5158'; c.fillRect(0, 0, size, size);
+  // Specks near an edge are drawn again on the opposite side, which hides the seam.
+  for (let i = 0; i < 6000; i++) { c.fillStyle = ['#8d939c', '#2c2f34', '#6b7079'][i % 3]; c.globalAlpha = 0.1 + random() * 0.3; const d = 2.4 + random() * 5.2, x = random() * size, y = random() * size; for (const dx of [0, -size]) for (const dy of [0, -size]) c.fillRect(x + dx, y + dy, d, d); }
+  return ground(60, 60, texture(canvas, 12), 0);
 })();
 
-const roads = new Map();
-/** The painted road. K1 hatches the cabrio's lane, and K2 marks each side of it with a dashed line. */
-function road(lane) {
-  if (roads.has(lane)) return roads.get(lane);
-  const x = -0.4, z = -0.4, w = N + 7, h = N + 0.8, s = 200, canvas = Object.assign(document.createElement('canvas'), { width: w * s, height: h * s }), c = canvas.getContext('2d');
-  c.scale(s, s); c.translate(-x, -z);
-  let seed = 7; const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const speckle = (n, x0, z0, sw, sh) => { for (let i = 0; i < n; i++) { c.fillStyle = ['#8d939c', '#2c2f34', '#6b7079'][i % 3]; c.globalAlpha = 0.1 + random() * 0.3; const d = 0.012 + random() * 0.026; c.fillRect(x0 + random() * sw, z0 + random() * sh, d, d); } c.globalAlpha = 1; };
-  c.fillStyle = '#4d5158'; c.fillRect(-0.38, -0.38, N + 0.76, N + 0.76); c.fillRect(N, LANE - 0.4, 9, 1.8);
-  speckle(9000, -0.38, -0.38, N + 0.76, N + 0.76); speckle(2600, N + 0.38, LANE - 0.38, 6, 1.76);
-  c.strokeStyle = '#ffc91f';
-  if (lane === 'K1') {
-    c.lineWidth = 0.055; c.save(); c.beginPath(); c.rect(0, LANE, N, 1); c.clip(); c.beginPath();
-    for (let i = -1; i <= N; i++) { c.moveTo(i, LANE); c.lineTo(i + 1, LANE + 1); c.moveTo(i + 1, LANE); c.lineTo(i, LANE + 1); } c.stroke(); c.restore();
-    c.lineWidth = 0.09; c.beginPath(); c.moveTo(N + 0.4, LANE + 0.045); c.lineTo(0.045, LANE + 0.045); c.lineTo(0.045, LANE + 0.955); c.lineTo(N + 0.4, LANE + 0.955); c.stroke();
-  }
-  // 1 dash is centred on each cell, so that the gaps line up with the white crosses.
-  c.lineWidth = 0.085; c.setLineDash([0.56, 0.44]); c.beginPath(); for (const at of lane === 'K1' ? [0.045, 0.955] : [0, 1]) { c.moveTo(lane === 'K1' ? N + 0.6 : 0.22, LANE + at); c.lineTo(N + 6.5, LANE + at); } c.stroke(); c.setLineDash([]);
-  c.strokeStyle = 'rgba(255,255,255,.42)'; c.lineWidth = 0.035; c.beginPath();
-  for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) if (lane === 'K2' || (j !== LANE && j !== LANE + 1)) { c.moveTo(i - 0.09, j); c.lineTo(i + 0.09, j); c.moveTo(i, j - 0.09); c.lineTo(i, j + 0.09); } c.stroke();
-  c.fillStyle = '#ffc91f'; c.font = '800 0.7px "Barlow Condensed", "Arial Narrow", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.save(); c.translate(N + 0.95, LANE + 0.54); c.scale(0.82, 1.05); c.fillText('EXIT', 0, 0); c.restore();
-  const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2).translate(x + w / 2, 0, z + h / 2), new THREE.MeshStandardMaterial({ map, roughness: 0.95, transparent: true })); mesh.receiveShadow = true;
-  roads.set(lane, mesh); return mesh;
-}
+/** The painted markings: a dashed line on each side of the cabrio's lane, a cross at each cell corner, and EXIT. */
+const markings = (() => {
+  const w = N + 7, h = N + 0.8, s = 200, canvas = Object.assign(document.createElement('canvas'), { width: w * s, height: h * s }), c = canvas.getContext('2d');
+  c.scale(s, s); c.translate(0.4, 0.4);
+  // 1 dash is centred on each cell, so that the gaps line up with the crosses.
+  c.strokeStyle = '#ffc91f'; c.lineWidth = 0.085; c.setLineDash([0.56, 0.44]); c.beginPath(); for (const z of [LANE, LANE + 1]) { c.moveTo(0.22, z); c.lineTo(N + 6.5, z); } c.stroke(); c.setLineDash([]);
+  c.strokeStyle = 'rgba(255,255,255,.42)'; c.lineWidth = 0.035; c.beginPath(); for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) { c.moveTo(i - 0.09, j); c.lineTo(i + 0.09, j); c.moveTo(i, j - 0.09); c.lineTo(i, j + 0.09); } c.stroke();
+  c.fillStyle = '#ffc91f'; c.font = '800 0.7px "Barlow Condensed", "Arial Narrow", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.translate(N + 0.95, LANE + 0.54); c.scale(0.82, 1.05); c.fillText('EXIT', 0, 0);
+  const mesh = ground(w, h, texture(canvas), 0.002, { transparent: true, depthWrite: false }); mesh.position.x = w / 2 - 0.4; mesh.position.z = h / 2 - 0.4; return mesh;
+})();
 
 // 1 hidden WebGL canvas draws every picture on the page, and each result is copied to an ordinary canvas. Browsers
 // limit how many WebGL canvases can exist at once, so this lets the page show as many pictures as it needs.
@@ -69,13 +59,18 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-// Bright parallel strips with darker gaps between them, so that curved gold and chrome show streaks of light. The panels
-// round the horizon are what they reflect when the view is tilted.
-const sky = (() => {
-  const s = new THREE.Scene(); s.background = new THREE.Color('#7f8ea0');
-  for (const [x, y, z, w, h, d, power] of [[0, 9, 0, 1.3, 0.2, 14, 1.5], [-1.9, 9, 0, 0.8, 0.2, 14, 9], [2.3, 9, 0, 0.9, 0.2, 14, 7], [-5.5, 7, -3, 1.6, 0.2, 7, 8], [7, 8, 2, 1.6, 0.2, 8, 5], [0, 7, 7, 8, 0.2, 1.2, 5], [0, 7, -8, 9, 0.2, 1.4, 4], [0, 2.5, 11, 16, 3, 0.2, 2.4], [0, 2.5, -11, 16, 3, 0.2, 2.4], [12, 2.5, 0, 0.2, 3, 16, 2.4], [-12, 2.5, 0, 0.2, 3, 16, 2.4], [0, -4, 0, 20, 0.2, 20, 0.25]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(power, power, power * 0.95) })); m.position.set(x, y, z); s.add(m); }
-  return new THREE.PMREMGenerator(renderer).fromScene(s, 0.02).texture;
-})();
+/** Builds surroundings for shiny surfaces to reflect, from panels of [x, y, z, width, height, depth, brightness, turn]. */
+function surroundings(background, panels) {
+  const s = new THREE.Scene(); s.background = new THREE.Color(background);
+  for (const [x, y, z, w, h, d, power, turn = 0] of panels) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(power, power, power * 0.95) })); m.position.set(x, y, z); m.rotation.y = turn; s.add(m); }
+  return new THREE.PMREMGenerator(renderer).fromScene(s, 0.01).texture;
+}
+// Paint, glass, and chrome reflect a bright sky, with panels round the horizon for when the view is tilted.
+const sky = surroundings('#7f8ea0', [[0, 9, 0, 1.3, 0.2, 14, 1.5], [-1.9, 9, 0, 0.8, 0.2, 14, 9], [2.3, 9, 0, 0.9, 0.2, 14, 7], [-5.5, 7, -3, 1.6, 0.2, 7, 8], [7, 8, 2, 1.6, 0.2, 8, 5], [0, 7, 7, 8, 0.2, 1.2, 5], [0, 7, -8, 9, 0.2, 1.4, 4], [0, 2.5, 11, 16, 3, 0.2, 2.4], [0, 2.5, -11, 16, 3, 0.2, 2.4], [12, 2.5, 0, 0.2, 3, 16, 2.4], [-12, 2.5, 0, 0.2, 3, 16, 2.4], [0, -4, 0, 20, 0.2, 20, 0.25]]);
+// The gold has a warm, dim studio to itself, under a soft light crossed by slanted glints. Each glint has a dark edge,
+// which is what makes metal look polished. Reflections depend on where the cabrio is, so the glints sweep across it as it drives.
+const glints = Array.from({ length: 13 }, (_, i) => (i - 6) * 0.72).flatMap((x, i) => [[x, 9, 0, 0.16 + (i % 3) * 0.05, 0.2, 18, 4 + (i % 2) * 3, 0.6], [x + 0.24, 9, 0, 0.17, 0.2, 18, 0.16, 0.6]]);
+gold.envMap = surroundings('#a5997f', [[0, 9.4, 0, 9, 0.2, 14, 0.7], ...glints, [0, 3.2, 11, 18, 1.8, 0.2, 5], [0, 3.2, -11, 18, 1.8, 0.2, 5], [12, 3, 0, 0.2, 1.6, 16, 4], [-12, 3, 0, 0.2, 1.6, 16, 4]]);
 
 /** A lit scene. When `single`, it shows a single model on bare tarmac; otherwise it shows a whole level. */
 export class Stage {
@@ -87,19 +82,18 @@ export class Stage {
     Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 30 }); sun.shadow.normalBias = 0.02; sun.shadow.radius = 5;
     this.scene.add(sun, sun.target, new THREE.HemisphereLight('#eaf3ff', '#8d8a80', 0.75), this.models);
     if (single) { const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#5a5f67', roughness: 0.95 })); floor.receiveShadow = true; this.scene.add(floor); }
-    else this.scene.add(barriers(), paving.clone());
+    else this.scene.add(barriers(), asphalt.clone(), markings.clone());
   }
 
-  show(kind, style, color, palette) {
-    const half = kind === 'truck' ? 1.42 : 0.95; this.models.clear(); this.models.add(model(kind, style, color, palette)); this.area = { x0: -half, x1: half, z0: -0.46, z1: 0.46, h: 0.62 };
+  show(kind, variant, color) {
+    const half = kind === 'truck' ? 1.42 : 0.95; this.models.clear(); this.models.add(model(kind, variant, color)); this.area = { x0: -half, x1: half, z0: -0.46, z1: 0.46, h: 0.62 };
   }
 
-  /** `look` holds the palette, the lane markings, and the styles to use for each kind of vehicle. `shift` varies which style comes first. */
-  set(level, look) {
-    this.models.clear(); this.movable.clear(); if (this.road) this.scene.remove(this.road);
-    this.road = road(look.lane).clone(); this.scene.add(this.road);
-    for (const i of level.cones) { const m = model('cone', '', 0, look.palette); m.position.set(i % N + 0.5, 0, Math.floor(i / N) + 0.5); this.models.add(m); }
-    for (const v of level.vehicles) { const styles = look.styles[v.kind], m = model(v.kind, styles[(v.order + (look.shift ?? 0)) % styles.length], v.color, look.palette); m.rotation.y = (v.vertical ? -Math.PI / 2 : 0) + (v.flip ? Math.PI : 0); this.models.add(m); this.movable.set(v.id, { v, m }); }
+  /** Places a level's cones and vehicles. `shift` varies which variant comes first, so that levels differ. */
+  set(level, shift = 0) {
+    this.models.clear(); this.movable.clear();
+    for (const i of level.cones) { const m = model('cone', 0, 0); m.position.set(i % N + 0.5, 0, Math.floor(i / N) + 0.5); this.models.add(m); }
+    for (const v of level.vehicles) { const m = model(v.kind, (v.order + shift) % VARIANTS[v.kind].length, v.color); m.rotation.y = (v.vertical ? -Math.PI / 2 : 0) + (v.flip ? Math.PI : 0); this.models.add(m); this.movable.set(v.id, { v, m }); }
   }
 
   /** Points the camera from `tilt` radians away from vertical, `turn` radians round, at just the distance that fits. */

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Box Junction mockups</title>
-<meta name="claude:search" content="Design options for Box Junction, a sliding-vehicle traffic puzzle. Review 18 original 3D vehicles in 6 styles, from vintage to futuristic, compare pastel shades and lane markings, try them on a playable board that tilts, and copy your choices. Blue road-sign styling, with a gold convertible among pastel cars and trucks.">
+<meta name="claude:search" content="Playable mockup of Box Junction, a sliding-vehicle traffic puzzle. Slide 3D cars and trucks to free a metallic gold cabrio, tilt the view, filter 2.5 million levels, and play back solutions. Also shows each original vehicle up close: saloon, estate, pickup, coupé, tanker, semi truck, cement mixer, and tipper.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600;700&display=swap">
@@ -12,34 +12,20 @@
 <body>
 <header class="band sign">
   <h1>Box Junction mockups</h1>
-  <p>Third round. Drag a vehicle to slide it, or drag the road up to tilt the view. There are 3 things left to choose: which vehicles to include, how strong the light and dark shades are, and how the cabrio lane is marked.</p>
+  <p>Fourth round, and close to final. Drag a vehicle to slide it, or drag the road up to tilt the view. Random moves on to another sample level.</p>
 </header>
 
 <section class="band" aria-labelledby="try-title">
-  <h2 id="try-title" class="hidden">Your combination</h2>
-  <form id="picker"></form>
-  <pre id="summary" hidden></pre>
+  <h2 id="try-title" class="hidden">The game</h2>
   <p id="problem" hidden>The 3D view could not start. It needs WebGL, and access to cdn.jsdelivr.net for the 3D library.</p>
   <div id="hero" class="frame"></div>
 </section>
 
 <section class="band tint" id="vehicles" aria-labelledby="v-title">
   <h2 id="v-title">Vehicles</h2>
-  <p>There are 6 styles, each with a cabrio, a car, and a truck. Untick anything you don't want, and the board above updates. Drag a vehicle to turn it round.</p>
-  <form id="view"><fieldset><legend class="hidden">Show the vehicles</legend><div class="segments"><label><input type="radio" name="view" id="view-angle" value="angle" checked><span>At an angle</span></label><label><input type="radio" name="view" id="view-above" value="above"><span>From above</span></label></div></fieldset><b id="tally" role="status"></b></form>
+  <p>Each level works through the 4 cars and the 4 trucks in turn, and every vehicle gets its own colour. Drag a vehicle to turn it round.</p>
+  <form id="view"><fieldset><legend class="hidden">Show the vehicles</legend><div class="segments"><label><input type="radio" name="view" id="view-angle" value="angle" checked><span>At an angle</span></label><label><input type="radio" name="view" id="view-above" value="above"><span>From above</span></label></div></fieldset></form>
   <div id="cards"></div>
-</section>
-
-<section class="band" id="colours" aria-labelledby="h-title">
-  <h2 id="h-title">H. Colours</h2>
-  <p>Each vehicle uses 3 shades of its colour: light, the colour itself, and dark.</p>
-  <div id="palette-options" class="options"></div>
-</section>
-
-<section class="band tint" id="lane" aria-labelledby="k-title">
-  <h2 id="k-title">K. Cabrio lane</h2>
-  <p>Both show the cabrio at the end of a level, with its front half through the exit.</p>
-  <div id="lane-options" class="options"></div>
 </section>
 
 <footer class="band sign">
