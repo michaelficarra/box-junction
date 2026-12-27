@@ -1,7 +1,7 @@
 import { GOAL, moveVehicle, slideRange, type Board } from '../engine/board.ts';
 
 /** Where the cabrio is shown once it reaches the exit: 2 cells further on, with all of it through the gap. */
-export const DRIVEN_OUT = GOAL + 2;
+const DRIVEN_OUT = GOAL + 2;
 
 /** Returns where to show a vehicle. This only differs from where it is when the cabrio reaches the exit, because it then drives out. */
 export function shownPosition(vehicle: number, position: number): number {

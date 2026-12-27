@@ -1,9 +1,0 @@
-# A vehicle is a straight line
-oooooo
-oooooo
-AAoooo
-BBoooo
-Booooo
-oooooo
-
-error: shape

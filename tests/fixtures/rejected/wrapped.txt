@@ -1,9 +1,0 @@
-# A vehicle cannot run off 1 row and onto the next
-oooooo
-oooooo
-AAoooo
-oooooB
-Booooo
-oooooo
-
-error: shape

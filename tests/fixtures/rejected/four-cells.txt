@@ -1,9 +1,0 @@
-# A vehicle takes up at most 3 cells
-oooooo
-oooooo
-AAoooo
-oooooo
-BBBBoo
-oooooo
-
-error: shape

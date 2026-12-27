@@ -1,4 +1,4 @@
-# The truck can only leave by going down, which the car below prevents until it moves
+# 1.3: The truck can only leave by going down, which the car below prevents until it moves
 oooxoo
 oooBoo
 AAoBoo

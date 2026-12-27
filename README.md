@@ -25,7 +25,7 @@ npm run dev
 |---|---|
 | `npm run dev` | Serves the game locally, and reloads it as files change |
 | `npm run build` | Writes the finished site to `dist/` |
-| `npm run check` | Checks types and code style, and runs the fast tests |
+| `npm run check` | Checks types, code style, and that the tests match [what the game promises](docs/behaviour.md), and runs the fast tests |
 | `npm run test:browser` | Tests the site in `dist/` in Chromium, Firefox, and WebKit, which `npx playwright install` downloads |
 
 The code is in 4 layers, and each one only depends on those above it:
@@ -38,6 +38,12 @@ The code is in 4 layers, and each one only depends on those above it:
 | `src/ui/`, `src/main.ts` | The page |
 
 `mockups/` holds the prototype that the design was approved from.
+
+### Tests
+
+[docs/behaviour.md](docs/behaviour.md) lists everything that the game promises to its players, as numbered claims. The tests cover exactly that. Each one begins with the numbers of the claims that it checks, and `npm run claims` fails if a claim has no test, or if a test has no claim. To change what the game does, start with the document, and then the tests.
+
+The tests in `tests/` run the game's own code directly, and those in `tests/browser/` play the finished site.
 
 ### Publishing
 

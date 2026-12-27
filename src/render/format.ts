@@ -12,7 +12,7 @@ export interface Mesh {
 }
 
 /** Where the vehicles' files are, within the site. Its version goes up whenever the format or a model changes, so that no page mixes old files with new code. */
-export const MODELS_PATH = 'models/v1';
+const MODELS_PATH = 'models/v1';
 export const modelPath = (name: string) => `${MODELS_PATH}/${name}.bin`;
 
 /** How many steps a position has in each cell, which are far smaller than a pixel. */

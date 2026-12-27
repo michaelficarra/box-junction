@@ -1,0 +1,61 @@
+import { describe, expect, test } from 'vitest';
+import { CATALOGUE_PATH } from '../src/catalogue/format.ts';
+import { countMatches, FILTER_LIMITS, histogram, pickLevel, type Bucket, type Filters } from '../src/catalogue/search.ts';
+import { partsOf } from '../src/engine/numbering.ts';
+import { Library } from '../src/levels/library.ts';
+import { readPublic } from './fixtures.ts';
+
+const buckets: Bucket[] = [
+  { cones: 0, moves: 1, trucks: 0, cars: 3, count: 5 },
+  { cones: 0, moves: 9, trucks: 2, cars: 7, count: 40 },
+  { cones: 1, moves: 9, trucks: 4, cars: 11, count: 300 },
+  { cones: 1, moves: 30, trucks: 5, cars: 2, count: 2000 },
+  { cones: 2, moves: 60, trucks: 7, cars: 0, count: 1 },
+];
+const only = (change: Partial<Filters>): Filters => ({ ...FILTER_LIMITS, ...change });
+
+describe('filters', () => {
+  test.each<[string, Partial<Filters>, number]>([
+    ['no limits', {}, 2346],
+    ['a number of moves, with levels at both ends of the range', { moves: [9, 30] }, 2340],
+    ['a number of trucks', { trucks: [2, 4] }, 340],
+    ['a number of cars', { cars: [3, 7] }, 45],
+    ['a single number of cones', { cones: [1, 1] }, 2300],
+    ['several limits at once', { moves: [5, 60], trucks: [2, 5], cars: [3, 11] }, 340],
+    ['limits that no level is within', { trucks: [7, 7], cars: [5, 15] }, 0],
+  ])('6.1: %s', (_, change, count) => {
+    expect(countMatches(buckets, only(change))).toBe(count);
+  });
+});
+
+describe('charts', () => {
+  test('6.4: count the levels for each value of a filter, among those that match the others', () => {
+    expect(histogram(buckets, only({ moves: [9, 60] }), 'cones')).toEqual([40, 2300, 1]);
+    const moves = histogram(buckets, FILTER_LIMITS, 'moves');
+    expect(moves).toHaveLength(60);
+    expect([moves[0], moves[8], moves[59]]).toEqual([5, 340, 1]);
+  });
+
+  test('6.4: still count the levels that their own filter leaves out', () => {
+    expect(histogram(buckets, only({ cones: [0, 0] }), 'cones')).toEqual([45, 2300, 1]);
+  });
+});
+
+describe('Random', () => {
+  test('6.6: levels from all over the catalogue have the parts that they were picked for, and need as many moves', async () => {
+    const library = new Library(path => readPublic(`${CATALOGUE_PATH}/${path}`));
+    const all = await library.buckets();
+    for (let i = 0; i < 6; i++) {
+      const { bucket, offset } = pickLevel(all, FILTER_LIMITS, () => (i + 0.5) / 6)!;
+      const { start, solution } = await library.pick(bucket, offset);
+      expect({ ...partsOf(start), moves: solution.length, count: bucket.count }).toEqual(bucket);
+    }
+  });
+
+  test('6.7: gives every level that matches the same chance, and no others', () => {
+    const picks = Array.from({ length: 340 }, (_, i) => pickLevel(buckets, only({ trucks: [2, 4] }), () => (i + 0.5) / 340)!);
+    const places = picks.map(({ bucket, offset }) => `${buckets.indexOf(bucket)}, ${offset}`);
+    const matching = [1, 2].flatMap(i => Array.from({ length: buckets[i].count }, (_, offset) => `${i}, ${offset}`));
+    expect(places.sort()).toEqual(matching.sort());
+  });
+});

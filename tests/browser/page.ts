@@ -1,7 +1,8 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { Vector3 } from 'three';
 import { parseBoard } from '../../src/engine/board.ts';
 import { boardId } from '../../src/engine/id.ts';
-import { VISIBLE } from '../../src/render/camera.ts';
+import { BoardCamera, MAX_TILT } from '../../src/render/camera.ts';
 import { SITE } from './site.ts';
 
 /** A place on the board, in cells from its top left corner. */
@@ -40,12 +41,16 @@ export class GamePage {
   readonly moves: Locator;
   readonly best: Locator;
   readonly message: Locator;
+  /** How many levels match the filters. */
+  readonly count: Locator;
   /** The message over the board once the level is solved. */
   readonly win: Locator;
   /** How far the playback of a solution has got. */
   readonly step: Locator;
   /** What a screen reader was last told. */
   readonly announced: Locator;
+  /** How far the view is tilted, in radians. */
+  #tilt = 0;
 
   constructor(page: Page) {
     this.page = page;
@@ -53,6 +58,7 @@ export class GamePage {
     this.moves = page.locator('#moves');
     this.best = page.locator('#best');
     this.message = page.locator('#message');
+    this.count = page.locator('#count');
     this.win = page.locator('#win');
     this.step = page.locator('#step');
     this.announced = page.locator('#announce');
@@ -68,13 +74,23 @@ export class GamePage {
     return this.page.getByRole('button', { name, exact: true });
   }
 
-  /** Finds where a place on the board is in the window. This is only accurate while the view is straight down. */
+  slider(name: string): Locator {
+    return this.page.getByRole('slider', { name, exact: true });
+  }
+
+  /** Finds where a place on the board is in the window. */
   async inWindow([x, z]: Place): Promise<{ x: number; y: number }> {
     const box = (await this.board.boundingBox())!;
-    return {
-      x: box.x + (x - VISIBLE.left) / (VISIBLE.right - VISIBLE.left) * box.width,
-      y: box.y + (z - VISIBLE.top) / (VISIBLE.bottom - VISIBLE.top) * box.height,
-    };
+    const view = new BoardCamera();
+    view.frame(box.width / box.height, this.#tilt);
+    const { x: across, y: up } = new Vector3(x, 0, z).project(view.camera);
+    return { x: box.x + (1 + across) / 2 * box.width, y: box.y + (1 - up) / 2 * box.height };
+  }
+
+  /** Tilts the view as far as it goes. */
+  async tilt(): Promise<void> {
+    await this.drag(ROAD, [4.7, 0.5]);
+    this.#tilt = MAX_TILT;
   }
 
   /** Moves the mouse to a place on the board. */

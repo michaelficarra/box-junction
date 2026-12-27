@@ -1,9 +1,0 @@
-# The cabrio has to be in the row that leads to the exit
-oooooo
-AAoooo
-oooooo
-oooooo
-oooooo
-oooooo
-
-error: cabrio

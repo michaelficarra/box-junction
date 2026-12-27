@@ -1,0 +1,123 @@
+# How Box Junction behaves
+
+This describes everything that the game promises to the people who play it. It leaves out how the game looks, except where someone could not play without it, and how the game is built.
+
+Each claim has a number, and the name of every test begins with the numbers of the claims that it checks. `npm run claims` makes sure that every claim has a test, and that every test has a claim. A number always stands for the same claim, so a new claim goes at the end of its section, and the number of one that is removed is not used again.
+
+These words have a particular meaning here:
+
+- The **board** has 6 rows and 6 columns of cells, and an **exit** at the right-hand end of the third row.
+- The **vehicles** are the cabrio, cars, and trucks. The **cabrio** is the 1 that has to get out. It takes up 2 cells of the third row. A **car** is any other vehicle that takes up 2 cells, and a **truck** takes up 3.
+- A **cone** takes up 1 cell.
+- A **level** is a board with its vehicles and cones in their starting places.
+
+## 1. Levels
+
+- **1.1** The game has all 2,577,412 levels of Michael Fogleman's database, with every vehicle and cone in the same place.
+- **1.2** A level starts from the hardest arrangement that its vehicles can reach. However they are moved around, getting the cabrio out never takes more moves than it did from the start.
+- **1.3** The game knows the fewest moves that each level can be solved in.
+
+## 2. Moving vehicles
+
+- **2.1** A vehicle slides forwards and backwards along its own length, and never sideways.
+- **2.2** A vehicle cannot leave the board, apart from the cabrio through the exit.
+- **2.3** A vehicle cannot pass through another vehicle or a cone.
+- **2.4** Vehicles can be dragged with a mouse or a finger. Dragging with a finger does not scroll the page.
+- **2.5** A drag moves whichever vehicle is in view under the pointer, even when the view is tilted and one vehicle partly hides another.
+- **2.6** A drag that begins on the road moves the vehicle whose cells it begins in, if there is one.
+- **2.7** During a drag, the cells where the vehicle would land are marked. Once letting go would solve the level, the way out is marked instead.
+- **2.8** A vehicle that is let go between cells lands in the nearest ones that it can reach.
+- **2.9** A vehicle can be grabbed while the last one is still sliding into its cells, and the last one still ends up there.
+- **2.10** The whole game can be played from the keyboard. Space chooses the next vehicle, Shift and Space the one before, the arrow keys slide the chosen vehicle 1 cell at a time, and Escape lets go of it.
+- **2.11** The vehicle that was chosen from the keyboard is marked on the board until it is let go.
+
+## 3. Counting moves
+
+- **3.1** A slide counts as 1 move, however far it goes.
+- **3.2** Sliding the same vehicle again is part of the same move.
+- **3.3** Sliding a vehicle back to where its move began takes the move away.
+- **3.4** The page shows the number of moves so far, and the fewest that the level can be solved in.
+- **3.5** Undo takes back 1 whole move at a time. It is off when there is nothing to take back.
+- **3.6** Reset takes back every move. It is off when there is nothing to take back.
+
+## 4. Solving a level
+
+- **4.1** A level is solved once the cabrio reaches the exit. The cabrio then drives the rest of the way out by itself.
+- **4.2** A message over the board says that the level is solved, how many moves that took, and the fewest that it could have taken.
+- **4.3** Solving a level in the fewest possible moves gets a different message.
+- **4.4** The vehicles cannot be moved while the message is there.
+- **4.5** Reset in the message starts the level again.
+- **4.6** Random in the message opens another level that matches the filters. It is off when no level matches them.
+- **4.7** Undo takes away the message along with the last move.
+- **4.8** For someone playing from the keyboard, the message takes over the focus, and gives it back to the board afterwards.
+
+## 5. Watching the solution
+
+- **5.1** Show solution plays a solution with the fewest possible moves, from the start of the level to the exit, whatever has been moved already.
+- **5.2** The solution can be paused, carried on, and replayed.
+- **5.3** The solution can be stepped through 1 move at a time in both directions, and a slider goes straight to any point.
+- **5.4** The solution can play at normal, double, or half speed.
+- **5.5** The vehicles cannot be moved while the solution is open.
+- **5.6** Closing the solution puts the board, the number of moves, and the focus back as they were.
+- **5.7** Watching the solution does not count as solving the level. If the level was solved already, closing the solution brings the message back.
+
+## 6. Finding a level
+
+- **6.1** Levels can be filtered by how many moves they need, and by how many trucks, cars, and cones they have. Each filter has a lowest and a highest value, and includes both. The cabrio does not count as a car.
+- **6.2** The lowest and the highest value of a filter can meet, but not cross.
+- **6.3** The page shows how many levels match the filters.
+- **6.4** Each filter has a chart of how many levels there are for each of its values, among those that match the other filters.
+- **6.5** The filters start at up to 4 trucks and 11 cars, with no other limits. Default goes back to that, and Clear filters removes every limit.
+- **6.6** Random opens a level that matches the filters.
+- **6.7** Random gives every level that matches the same chance.
+- **6.8** Random never picks the same level twice in a row, unless it is the only one that matches.
+- **6.9** Random is off when no level matches.
+- **6.10** If someone asks for a level before the last one has arrived, only the newer one opens.
+- **6.11** The page says so when a level is taking a while to load.
+- **6.12** A level opens untouched, even if a vehicle was being dragged when it arrived.
+
+## 7. Links
+
+- **7.1** Every level has a link of its own, which ends in an ID of 7 letters and digits.
+- **7.2** The address of the page is always the link to the current level. Back and Forward go through the levels that were opened.
+- **7.3** A link goes on leading to the same level for good.
+- **7.4** A link needs nothing from the list of levels, so it works even when that cannot be loaded.
+- **7.5** Copy link copies the link to the current level. If the browser does not allow that, the page says where else to find it.
+- **7.6** Without a link, the game opens a random level that needs 6 to 12 moves.
+- **7.7** If a link does not lead to a level, or its board cannot be solved, the page says which, and opens a random level instead.
+
+## 8. The view
+
+- **8.1** The edge of the board is closed all the way around, apart from an opening at the exit.
+- **8.2** Every vehicle and cone is drawn within the cells that it takes up, and fills most of them.
+- **8.3** The cabrio can be told apart from every other vehicle.
+- **8.4** Dragging the road up tilts the view, and dragging it down returns to overhead. The up and down arrow keys do the same when no vehicle is chosen.
+- **8.5** The whole board and its exit stay in view, however far the view is tilted.
+- **8.6** A hint explains how to tilt the view, until someone does.
+- **8.7** Everything fits on a screen that is 320 pixels wide, without scrolling sideways.
+
+## 9. Accessibility
+
+- **9.1** Every vehicle in a level has a name of its own, for use in announcements.
+- **9.2** A screen reader announces each new level, along with the fewest moves that it can be solved in.
+- **9.3** A screen reader announces each move, with the vehicle, the direction, and the distance, and says when that solves the level.
+- **9.4** A screen reader announces each vehicle that is chosen from the keyboard, with its place and how far it can go each way.
+- **9.5** A screen reader announces Undo and Reset.
+- **9.6** A screen reader announces how many levels match whenever the filters change.
+- **9.7** A screen reader announces each step that someone goes to in the solution, and the end of the solution.
+- **9.8** For someone who has asked their device for less motion, vehicles go straight to where they belong instead of sliding there.
+
+## 10. When something goes wrong
+
+- **10.1** If a level's files are missing or damaged, the page says that the level could not be loaded, and leaves the current level in place.
+- **10.2** If the first level could not be loaded, Try again has another go at the same one.
+- **10.3** If the list of levels could not be loaded, the page says so, and Try again has another go. Random is off until then.
+- **10.4** If the browser cannot draw in 3D, the page explains that, and hides everything that needs a board.
+- **10.5** The board comes back by itself after the browser takes its graphics memory away.
+- **10.6** Without JavaScript, the page says that the game needs it.
+
+## 11. The page
+
+- **11.1** About explains the rules and the keys, and credits the sources of the levels, the ideas, and the open-source work in the game, with links.
+- **11.2** About closes with its Close button, the Escape key, or a click outside it, and then gives back the focus.
+- **11.3** The game asks for nothing from any other site.

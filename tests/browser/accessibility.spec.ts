@@ -1,0 +1,58 @@
+import { CABRIO, CAR, EASIER, expect, test } from './page.ts';
+
+test.beforeEach(({ game }) => game.open());
+
+test.describe('a screen reader announces', () => {
+  test('9.2: each new level', async ({ game }) => {
+    await expect(game.announced).toHaveText('New level. The best possible is 2 moves.');
+    await game.page.evaluate(id => { location.hash = id; }, EASIER);
+    await expect(game.announced).toHaveText('New level. The best possible is 1 move.');
+  });
+
+  test('9.3, 9.5: each move, whether that solves the level, and moves that are taken back', async ({ game }) => {
+    await game.drag(CAR, [3.5, 5]);
+    await expect(game.announced).toHaveText(/moved down 3\.$/);
+    await game.drag(CABRIO, [2, 2.5]);
+    await expect(game.announced).toHaveText('Gold cabrio moved right 1.');
+    await game.button('Undo').click();
+    await expect(game.announced).toHaveText('Took back a move. 1 move so far.');
+    await game.picture();
+    await game.drag(CABRIO, [5, 2.5]);
+    await expect(game.announced).toHaveText('Gold cabrio moved right 4. Solved in 2 moves.');
+    await game.win.getByRole('button', { name: 'Reset' }).click();
+    await expect(game.announced).toHaveText('Back to the start.');
+  });
+
+  test('9.6: how many levels match, whenever the filters change', async ({ game }) => {
+    await expect(game.count).toHaveText('2,504,508');
+    await game.button('Clear filters').click();
+    await expect(game.announced).toHaveText('2,577,412 levels match');
+    await game.slider('Most cones').fill('0');
+    await expect(game.announced).toHaveText('476,118 levels match');
+  });
+
+  test('9.7: each step that someone goes to in the solution, and its end', async ({ game }) => {
+    await game.button('Show solution').click();
+    await expect(game.announced).toHaveText('The solution has finished.');
+    await game.button('Previous move').click();
+    await expect(game.announced).toHaveText('Move 1 of 2. Gold cabrio moved left 4.');
+    await game.button('Next move').click();
+    await expect(game.announced).toHaveText('Move 2 of 2. Gold cabrio moved right 4.');
+  });
+});
+
+test.describe('with less motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+  test('9.8: vehicles go straight to where they belong', async ({ game }) => {
+    // With the clock stopped, anything that slides stays where it began.
+    await game.page.clock.install();
+    await game.page.clock.pauseAt(Date.now() + 1000);
+    await game.board.press('Space');
+    await game.board.press('ArrowRight');
+    const moved = await game.board.screenshot();
+    await game.page.clock.resume();
+    await expect(game.announced).toHaveText('Gold cabrio moved right 1.');
+    expect(await game.alike(await game.picture(), moved)).toBe(true);
+  });
+});

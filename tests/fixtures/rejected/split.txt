@@ -1,9 +1,0 @@
-# A vehicle has no gaps
-oooooo
-oooooo
-AAoooo
-BoBooo
-oooooo
-oooooo
-
-error: shape

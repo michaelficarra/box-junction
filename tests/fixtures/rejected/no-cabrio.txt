@@ -1,9 +1,0 @@
-# A board needs a cabrio
-oooooo
-oooooo
-oooooo
-BBoooo
-oooooo
-oooooo
-
-error: cabrio

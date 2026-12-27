@@ -1,4 +1,4 @@
-# Vehicles slide as far as the walls when nothing is in the way
+# 2.2: Vehicles slide as far as the walls when nothing is in the way
 oooooo
 oooooo
 AAoooo

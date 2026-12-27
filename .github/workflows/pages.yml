@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        script: [types, lint, test]
+        script: [types, lint, claims, test]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -54,6 +54,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     strategy:
+      # A failure in 1 browser says nothing about the others, so let them all finish.
+      fail-fast: false
       matrix:
         include:
           - { project: desktop, browser: chromium-headless-shell }

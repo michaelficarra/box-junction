@@ -1,9 +1,0 @@
-# A board whose cabrio already touches the exit needs no moves
-oooooo
-oooooo
-ooooAA
-oooooo
-oooooo
-oooooo
-
-moves: 0

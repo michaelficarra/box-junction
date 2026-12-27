@@ -1,0 +1,108 @@
+import { expect, LONG, OTHER, test } from './page.ts';
+
+test.beforeEach(({ game }) => game.open());
+
+test('5.1, 5.6: the solution plays from the start to the exit, and then gives everything back as it was', async ({ game }) => {
+  const start = await game.picture();
+  await game.drag(OTHER, [3, 5.5]);
+  const before = await game.picture();
+  await game.button('Show solution').click();
+  await expect(game.step).toHaveText('2 of 2');
+  await expect(game.button('Replay')).toBeVisible();
+  await game.slider('Position in the solution').fill('0');
+  expect(await game.alike(await game.picture(), start)).toBe(true);
+  await game.button('Close').click();
+  await expect(game.moves).toHaveText('1 move');
+  await expect(game.button('Show solution')).toBeFocused();
+  expect(await game.alike(await game.picture(), before)).toBe(true);
+});
+
+test('5.2: the solution can be paused, carried on, and replayed', async ({ game }) => {
+  await game.page.clock.install();
+  await game.button('Show solution').click();
+  await game.button('Pause').click();
+  await game.page.clock.runFor(5000);
+  await expect(game.step).toHaveText(/^[01] of 2$/);
+  await game.button('Play').click();
+  await expect(game.button('Replay')).toBeVisible();
+  await expect(game.step).toHaveText('2 of 2');
+
+  await game.page.clock.pauseAt(Date.now() + 60_000);
+  await game.button('Replay').click();
+  await expect(game.step).toHaveText('0 of 2');
+  await game.page.clock.resume();
+  await expect(game.step).toHaveText('2 of 2');
+});
+
+test('5.3: the solution can be stepped through both ways, and scrubbed', async ({ game }) => {
+  await game.open(LONG);
+  await game.button('Show solution').click();
+  await game.button('Pause').click();
+  const scrubber = game.slider('Position in the solution');
+  await scrubber.fill('0');
+  await expect(game.step).toHaveText('0 of 60');
+  await expect(game.button('Previous move')).toBeDisabled();
+  await game.button('Next move').click();
+  await expect(game.step).toHaveText('1 of 60');
+  await scrubber.fill('60');
+  await expect(game.button('Next move')).toBeDisabled();
+  await game.button('Previous move').click();
+  await expect(game.step).toHaveText('59 of 60');
+});
+
+test.describe('speed', () => {
+  // Without any sliding, only the time between moves is left, which is quick to run through.
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+  test('5.4: the solution can play at normal, double, or half speed', async ({ game }) => {
+    await game.open(LONG);
+    await game.page.clock.install();
+    await game.page.clock.pauseAt(Date.now() + 1000);
+    const speed = game.page.locator('#speed');
+    await game.button('Show solution').click();
+    await game.button('Pause').click();
+    const steps: number[] = [];
+    for (const label of ['1×', '2×', '0.5×']) {
+      await expect(speed).toHaveText(label);
+      await game.slider('Position in the solution').fill('0');
+      await game.button('Play').click();
+      await game.page.clock.runFor(10_000);
+      await game.button('Pause').click();
+      steps.push(parseInt(await game.step.innerText()));
+      await speed.click();
+    }
+    await expect(speed).toHaveText('1×');
+    const [normal, double, half] = steps;
+    expect(double / normal).toBeCloseTo(2, 0);
+    expect(half / normal).toBeCloseTo(0.5, 0);
+    expect(half).toBeLessThan(normal);
+  });
+});
+
+test('5.5: the vehicles cannot be moved while the solution is open', async ({ game }) => {
+  await game.button('Show solution').click();
+  await expect(game.button('Replay')).toBeVisible();
+  await game.slider('Position in the solution').fill('0');
+  const start = await game.picture();
+  await game.drag(OTHER, [3, 5.5]);
+  await game.board.press('Space');
+  await game.board.press('ArrowRight');
+  await game.board.blur();
+  expect(await game.alike(await game.picture(), start)).toBe(true);
+  await game.button('Close').click();
+  await expect(game.moves).toHaveText('0 moves');
+});
+
+test('5.7: watching the solution does not count as solving the level, but closing it brings back a message that was there before', async ({ game }) => {
+  await game.button('Show solution').click();
+  await expect(game.button('Replay')).toBeVisible();
+  await expect(game.win).toBeHidden();
+  await game.button('Close').click();
+  await expect(game.win).toBeHidden();
+  await game.solve();
+  await expect(game.win).toBeVisible();
+  await game.button('Show solution').click();
+  await expect(game.win).toBeHidden();
+  await game.button('Close').click();
+  await expect(game.win).toBeVisible();
+});

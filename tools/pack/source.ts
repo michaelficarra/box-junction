@@ -4,7 +4,7 @@ import { gunzipSync } from 'node:zlib';
 import { parseBoard, type Board } from '../../src/engine/board.ts';
 
 /** The checksum of `rush.txt.gz`, as downloaded from https://www.michaelfogleman.com/static/rush/rush.txt.gz in December 2026. */
-export const SOURCE_SHA256 = '844e00940a9dc8f8a68a332f447d1cccbbc239cf42e04ea49cbda4bb2e5fdf44';
+const SOURCE_SHA256 = '844e00940a9dc8f8a68a332f447d1cccbbc239cf42e04ea49cbda4bb2e5fdf44';
 
 /** 1 level in the source database. */
 export interface Row {

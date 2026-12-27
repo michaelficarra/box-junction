@@ -1,0 +1,7 @@
+# 7.7: A truck cannot clear the lane when it has only 5 cells to move in
+oooooo
+ooooBo
+AAooBo
+ooooBo
+oooooo
+ooooxo

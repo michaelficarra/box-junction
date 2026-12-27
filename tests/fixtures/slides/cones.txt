@@ -1,4 +1,4 @@
-# A vehicle cannot pass through a cone, and cones do not slide
+# 2.3: A vehicle cannot pass through a cone, and cones do not slide
 oooxoo
 BBoooo
 oAAooo

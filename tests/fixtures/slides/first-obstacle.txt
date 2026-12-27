@@ -1,4 +1,4 @@
-# Only the nearest obstacle counts, so a vehicle cannot jump over one to reach free cells beyond
+# 2.3: Only the nearest obstacle counts, so a vehicle cannot jump over one to reach free cells beyond
 oooooo
 oooooo
 AAoBoo

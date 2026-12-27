@@ -1,9 +1,0 @@
-# Cells hold only a letter for a vehicle, x for a cone, or o for empty road
-oooooo
-oo?ooo
-AAoooo
-oooooo
-oooooo
-oooooo
-
-error: character

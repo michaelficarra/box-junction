@@ -1,4 +1,4 @@
-# A vehicle with no free cell on either side cannot move
+# 2.3: A vehicle with no free cell on either side cannot move
 oooooo
 ooBooo
 AABooo
