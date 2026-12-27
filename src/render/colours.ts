@@ -1,11 +1,12 @@
 /**
- * The name and body colour of each vehicle, in the order that a level uses them. The set was spread as far apart as the
- * pastel range allows, and then ordered so that neighbours contrast.
+ * The name and body colour of each vehicle, in the order that a level uses them. The first 7 are accents of the Tomorrow
+ * Night colour scheme, ordered so that each one contrasts with those before it, and most of the rest are lighter or deeper
+ * shades of them. The yellow comes last, because it is the closest to the cabrio's gold.
  */
 export const COLOURS: readonly (readonly [name: string, hex: string])[] = [
-  ['Lagoon', '#62c3e8'], ['Lemon', '#feda77'], ['Coral', '#e88575'], ['Ice', '#a4ebfe'], ['Fern', '#66ba7a'],
-  ['Periwinkle', '#989af1'], ['Apricot', '#fcad6a'], ['Mint', '#a0f6b2'], ['Candyfloss', '#feabea'], ['Aqua', '#74dccf'],
-  ['Latte', '#d9b99b'], ['Orchid', '#d585c2'], ['Blush', '#fed2ce'], ['Mist', '#b8bfe2'], ['Pistachio', '#b9ca89'],
+  ['Seafoam', '#8abeb7'], ['Coral', '#cc6666'], ['Lilac', '#b294bb'], ['Apricot', '#de935f'], ['Pistachio', '#b5bd68'],
+  ['Cinnamon', '#a3685a'], ['Sky', '#81a2be'], ['White', '#f3f4f2'], ['Olive', '#818838'], ['Denim', '#516f88'],
+  ['Brick', '#9d4143'], ['Teal', '#598983'], ['Blush', '#d9b5ac'], ['Plum', '#7d6285'], ['Custard', '#fbd999'],
 ];
 
 /** The shades that 1 vehicle is painted in. */

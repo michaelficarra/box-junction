@@ -93,5 +93,6 @@ Only the trucks have amber lights, so OpenSCAD reports that there is nothing to 
 
 - The levels, and the research behind them, are by [Michael Fogleman](https://www.michaelfogleman.com/rush/). The rule that picks each level's start follows the [code that goes with the research](https://github.com/fogleman/rush), which has an MIT licence.
 - Every model and all of the artwork in this game is original.
+- Most of the vehicles' colours come from Chris Kempson's [Tomorrow Night](https://github.com/chriskempson/tomorrow-theme), or are shades of its colours.
 - The typefaces are [Barlow](https://github.com/jpt/barlow) and Barlow Condensed, by Jeremy Tribby, under the SIL Open Font License.
 - [three.js](https://threejs.org/) does the drawing.

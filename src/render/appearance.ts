@@ -4,7 +4,7 @@ import { VEHICLES } from './models.ts';
 
 /** How 1 vehicle of a level looks. */
 export interface Look {
-  /** What to call the vehicle, such as "Lagoon saloon". */
+  /** What to call the vehicle, such as "Coral saloon". */
   name: string;
   /** An index into the variants of the vehicle's kind. */
   variant: number;

@@ -27,6 +27,6 @@ To open them, run `npm run dev`, and go to `/mockups/full-page/`. To build them 
 
 ## Vehicle colours
 
-`colours/` shows the board with its vehicles in the colours of 48 popular schemes for editors and terminals, on 3 levels. The accents in `schemes.ts` are the published ones, and `palette.ts` puts them in order and makes up the rest of the 15. None has been chosen yet.
+The pastels gave way to one of 48 popular schemes for editors and terminals. The choice, on 27 December 2026, was number 7, Tomorrow Night, with 2 changes: white takes the place of a light purple that was made up to fill the sequence, and the yellow comes last.
 
-To open them, run `npm run dev`, and go to `/mockups/colours/`. To build them into a site of their own, run `npx vite build mockups/colours --outDir <folder>`.
+These also ran the game as it was at the time, so they only run at commit `30b1e5ec`, in `mockups/colours/`.
