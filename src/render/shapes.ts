@@ -66,7 +66,8 @@ export function surround(outer: Outline, hole: Outline, y: number, height: numbe
 
 /**
  * A round bar that is bent into a U and stands upside down, `width` across and `height` tall between the middles of the bar.
- * Its legs carry on for a little way below y = 0, so that they can be sunk into something.
+ * Its legs carry on for a little way below y = 0, so that they can be sunk into something. A texture goes around the bar once,
+ * and repeats along it without being stretched.
  */
 export function hoop(width: number, height: number, radius: number): BufferGeometry {
   const bend = width / 2;
@@ -75,5 +76,10 @@ export function hoop(width: number, height: number, radius: number): BufferGeome
     return new Vector3(Math.cos(angle) * bend, height + (Math.sin(angle) - 1) * bend, 0);
   });
   const legs = Math.min(0, height - bend) - 0.03;
-  return new TubeGeometry(new CatmullRomCurve3([new Vector3(-bend, legs, 0), ...arc, new Vector3(bend, legs, 0)]), 28, radius, 8);
+  const middle = new CatmullRomCurve3([new Vector3(-bend, legs, 0), ...arc, new Vector3(bend, legs, 0)]);
+  const bar = new TubeGeometry(middle, 28, radius, 8);
+  const { uv } = bar.attributes;
+  const repeats = middle.getLength() / (2 * Math.PI * radius);
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * repeats);
+  return bar;
 }

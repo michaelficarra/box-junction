@@ -8,7 +8,7 @@ import { BoardCamera, type Area } from './camera.ts';
 import { lightFor } from './colours.ts';
 import { buildCone, cover } from './cone.ts';
 import { buildVehicle, gold, putOnBoard } from './models.ts';
-import { asphalt, barriers, concrete, markings, sheeting, sky, studio } from './scenery.ts';
+import { asphalt, barriers, concrete, markings, ribs, sheeting, sky, studio } from './scenery.ts';
 
 /** What to draw, apart from the level itself. */
 export interface View {
@@ -52,7 +52,9 @@ export class Stage {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFShadowMap;
 
-    cover(sheeting());
+    const diamonds = sheeting();
+    cover(diamonds);
+    const edge = barriers({ concrete: concrete(), steel: ribs(), sheeting: diamonds });
     this.#scene.environmentIntensity = 0.62;
     this.restore();
     const sun = new DirectionalLight('#fff4e2', 2.5);
@@ -63,7 +65,7 @@ export class Stage {
     Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
     sun.shadow.normalBias = 0.02;
     sun.shadow.radius = 5;
-    this.#scene.add(sun, sun.target, new HemisphereLight('#eaf3ff', '#8d8a80', 0.75), barriers(concrete()), asphalt(), markings(), this.#models, ...this.#outlines.values(), ...this.#lights.values());
+    this.#scene.add(sun, sun.target, new HemisphereLight('#eaf3ff', '#8d8a80', 0.75), edge, asphalt(), markings(), this.#models, ...this.#outlines.values(), ...this.#lights.values());
   }
 
   /** Prepares everything that is kept in graphics memory, which the browser can take away while the page is in the background. */

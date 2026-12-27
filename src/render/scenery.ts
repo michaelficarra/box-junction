@@ -5,7 +5,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EXIT_ROW, SIZE } from '../engine/board.ts';
 import { WAY_OUT } from './camera.ts';
-import { hoop } from './shapes.ts';
+import { hoop, loft } from './shapes.ts';
 
 /** Returns a source of numbers from 0 to 1 that look random, but that are the same every time. */
 function dice(seed: number): () => number {
@@ -41,19 +41,19 @@ const SHEET = [24, 1.4] as const;
  * Concrete barriers around the board, with a gap at the end of the cabrio's lane and a short road leading away from it.
  * Each has a slightly different tone, and stands very slightly out of line, but always clear of the road.
  */
-export function barriers(map: Texture): Group {
+export function barriers(textures: Readonly<Record<'concrete' | 'steel' | 'sheeting', Texture>>): Group {
   const group = new Group();
   const random = dice(11);
   const cast = castBarrier();
-  const stud = new BoxGeometry(0.06, 0.03, 0.1);
   // The loops at each end lie flat, at heights that let them interlock with the next barrier's, so that a pin could hold
   // them together. The loop on top is for lifting.
   const joints = mergeGeometries([[1, 0.21], [1, 0.33], [-1, 0.27], [-1, 0.39]].map(([end, height]) => (
     hoop(0.09, 0.045, BAR).rotateX(end * Math.PI / 2).translate(0, height, end * LENGTH / 2)
   )));
   const handle = hoop(0.17, 0.08, BAR).rotateY(Math.PI / 2);
-  const rust = new MeshStandardMaterial({ color: '#8a5538', roughness: 0.7, metalness: 0.2 });
-  const reflector = new MeshStandardMaterial({ color: '#ffb300', emissive: '#ff9a00', emissiveIntensity: 0.4 });
+  const plates = reflectors();
+  const rust = new MeshStandardMaterial({ map: textures.steel, bumpMap: textures.steel, color: '#8c5839', roughness: 0.7, metalness: 0.2 });
+  const reflective = new MeshStandardMaterial({ map: textures.sheeting, color: '#ff9d00', emissive: '#ff8a00', emissiveIntensity: 0.4, roughness: 0.3 });
 
   /**
    * Adds a row of barriers, the first of which begins at `from`. The row runs to the right at z = `at` if it is `across`, or
@@ -64,18 +64,13 @@ export function barriers(map: Texture): Group {
       const along = from + LENGTH / 2 + i * (LENGTH + GAP);
       const tone = new Color('#e9e5dc').offsetHSL((random() - 0.5) * 0.03, (random() - 0.5) * 0.08, (random() - 0.5) * 0.11);
       const piece = new Group();
-      piece.add(new Mesh(wrap(cast.clone(), (group.children.length + 0.5) * LENGTH), new MeshStandardMaterial({ map, color: tone, roughness: 0.92 })));
+      piece.add(new Mesh(wrap(cast.clone(), (group.children.length + 0.5) * LENGTH), new MeshStandardMaterial({ map: textures.concrete, color: tone, roughness: 0.92 })));
       const [joint, lift] = [new Mesh(joints, rust), new Mesh(handle, rust)];
       joint.name = lift.name = 'steel';
       lift.position.y = TOP;
       // Lifting bends the loop over to 1 side.
       lift.rotation.z = random() - 0.5;
-      piece.add(joint, lift);
-      for (const side of [-0.42, 0.42]) {
-        const mesh = new Mesh(stud, reflector);
-        mesh.position.set(0, TOP, side);
-        piece.add(mesh);
-      }
+      piece.add(joint, lift, new Mesh(plates, reflective));
       const nudge = random() * 0.02 * outward;
       piece.position.set(across ? along : at + nudge, 0, across ? at + nudge : along);
       piece.rotation.y = (across ? Math.PI / 2 : 0) + (random() - 0.5) * 0.04;
@@ -152,6 +147,22 @@ function castBarrier(): BufferGeometry {
   body.computeVertexNormals();
   body.setAttribute('uv', new Float32BufferAttribute(points.length * 2, 2));
   return body;
+}
+
+/** The reflectors on a barrier: 2 thin plates on each side, which lie flat against the steep part above the slope. */
+function reflectors(): BufferGeometry {
+  const [bottom, top] = OUTLINE.middle.slice(2).map(([x, y]) => new Vector2(x, y));
+  const lean = Math.atan2(bottom.x - top.x, top.y - bottom.y);
+  const middle = bottom.lerp(top, 0.6);
+  // Each plate begins flat on its back, with its height along x.
+  const plate = { rear: -0.045, front: 0.045, half: 0.0675, radius: 0.014 };
+  return mergeGeometries([-0.42, 0.42].flatMap(along => [0, Math.PI].map(side => {
+    const body = loft([{ y: -0.005, ...plate }, { y: 0.01, ...plate }, { y: 0.014, ...plate, rear: -0.041, front: 0.041, half: 0.0635 }]);
+    // The diamonds are as large as those on the cones.
+    const { position } = body.attributes;
+    body.setAttribute('uv', new Float32BufferAttribute(Array.from({ length: position.count }, (_, i) => [position.getZ(i) / 0.09, position.getX(i) / 0.075]).flat(), 2));
+    return body.rotateZ(lean - Math.PI / 2).translate(middle.x, middle.y, along).rotateY(side);
+  })));
 }
 
 /** Wraps a barrier in the sheet of concrete, with the middle of the barrier at `middle` cells along the sheet. */
@@ -259,7 +270,30 @@ export function concrete(): Texture {
   return texture(context);
 }
 
-/** The reflective sheeting on the cones, which is made up of small diamonds. */
+/** The surface of a steel reinforcing bar, unrolled: slanting ribs across it, and a straight one along each side. The gaps are dark. */
+export function ribs(): Texture {
+  const size = 128;
+  const context = drawing(size, size);
+  context.fillStyle = '#c6c6c6';
+  context.fillRect(0, 0, size, size);
+  context.strokeStyle = '#ffffff';
+  context.lineWidth = 15;
+  context.beginPath();
+  // Going around the bar takes each rib to where the next one begins, which hides the seam.
+  const apart = size / 3;
+  for (let along = -apart; along <= size; along += apart) {
+    context.moveTo(along, 0);
+    context.lineTo(along + apart, size);
+  }
+  for (const around of [size / 4, size * 3 / 4]) {
+    context.moveTo(0, around);
+    context.lineTo(size, around);
+  }
+  context.stroke();
+  return texture(context);
+}
+
+/** The reflective sheeting on the cones and barriers, which is made up of small diamonds. */
 export function sheeting(): Texture {
   // Each tile holds 2 x 2 diamonds, in 2 slightly different tones, and the seams between them.
   const size = 128;
