@@ -152,13 +152,14 @@ class Game {
       if (event.button || drag) return;
       const v = under(event); canvas.setPointerCapture(event.pointerId);
       if (v) { this.glide = null; drag = { v, from: this.at[v.id], grab: along(v, event) - this.at[v.id], reach: this.reach(v) }; canvas.style.cursor = 'grabbing'; } else drag = { y: event.clientY, tilt: this.tilt };
-      this.active = v?.id ?? null; this.draw();
+      // Only the keyboard needs its choice marked on the board. A pointer is already on the vehicle.
+      this.active = null; this.draw();
     };
     canvas.onpointermove = event => {
       if (!drag) canvas.style.cursor = under(event) ? 'grab' : 'ns-resize';
       else if (drag.v) { this.at[drag.v.id] = clamp(along(drag.v, event) - drag.grab, ...drag.reach); this.draw(); } else this.lean(drag.tilt + (drag.y - event.clientY) / (canvas.clientHeight * 0.45) * MAX_TILT);
     };
-    canvas.onlostpointercapture = () => { const done = drag; drag = null; this.active = null; if (done?.v) this.commit(done.v, done.from, Math.round(this.at[done.v.id])); else this.draw(); };
+    canvas.onlostpointercapture = () => { const done = drag; drag = null; if (done?.v) this.commit(done.v, done.from, Math.round(this.at[done.v.id])); else this.draw(); };
     canvas.onkeydown = event => {
       const all = this.level.vehicles, i = all.findIndex(v => v.id === this.active), v = all[i];
       if (event.key === ' ' && !this.solution) { event.preventDefault(); const next = all[(i + 1) % all.length]; this.active = next.id; $('#announce').textContent = `${next.name} ${next.kind} chosen.`; return this.draw(); }

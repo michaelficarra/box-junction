@@ -59,18 +59,25 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-/** Builds surroundings for shiny surfaces to reflect, from panels of [x, y, z, width, height, depth, brightness, turn]. */
-function surroundings(background, panels) {
+/** Builds surroundings for shiny surfaces to reflect, from panels of [x, y, z, width, height, depth, brightness, turn]. `blur` is in radians. */
+function surroundings(background, panels, blur = 0.01) {
   const s = new THREE.Scene(); s.background = new THREE.Color(background);
   for (const [x, y, z, w, h, d, power, turn = 0] of panels) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(power, power, power * 0.95) })); m.position.set(x, y, z); m.rotation.y = turn; s.add(m); }
-  return new THREE.PMREMGenerator(renderer).fromScene(s, 0.01).texture;
+  return new THREE.PMREMGenerator(renderer).fromScene(s, blur).texture;
 }
 // Paint, glass, and chrome reflect a bright sky, with panels round the horizon for when the view is tilted.
 const sky = surroundings('#7f8ea0', [[0, 9, 0, 1.3, 0.2, 14, 1.5], [-1.9, 9, 0, 0.8, 0.2, 14, 9], [2.3, 9, 0, 0.9, 0.2, 14, 7], [-5.5, 7, -3, 1.6, 0.2, 7, 8], [7, 8, 2, 1.6, 0.2, 8, 5], [0, 7, 7, 8, 0.2, 1.2, 5], [0, 7, -8, 9, 0.2, 1.4, 4], [0, 2.5, 11, 16, 3, 0.2, 2.4], [0, 2.5, -11, 16, 3, 0.2, 2.4], [12, 2.5, 0, 0.2, 3, 16, 2.4], [-12, 2.5, 0, 0.2, 3, 16, 2.4], [0, -4, 0, 20, 0.2, 20, 0.25]]);
-// The gold has a warm, dim studio to itself, under a soft light crossed by slanted glints. Each glint has a dark edge,
-// which is what makes metal look polished. Reflections depend on where the cabrio is, so the glints sweep across it as it drives.
-const glints = Array.from({ length: 13 }, (_, i) => (i - 6) * 0.72).flatMap((x, i) => [[x, 9, 0, 0.16 + (i % 3) * 0.05, 0.2, 18, 4 + (i % 2) * 3, 0.6], [x + 0.24, 9, 0, 0.17, 0.2, 18, 0.16, 0.6]]);
-gold.envMap = surroundings('#a5997f', [[0, 9.4, 0, 9, 0.2, 14, 0.7], ...glints, [0, 3.2, 11, 18, 1.8, 0.2, 5], [0, 3.2, -11, 18, 1.8, 0.2, 5], [12, 3, 0, 0.2, 1.6, 16, 4], [-12, 3, 0, 0.2, 1.6, 16, 4]]);
+// The gold has a warm, dim studio to itself, with 1 broad and 1 narrow light slanting overhead. A smooth panel gathers in a
+// wide sweep of its surroundings, so more lights than this would look like wood grain. Reflections depend on where the
+// cabrio is, so the highlights slide across it as it drives.
+gold.envMap = surroundings('#a5997f', [[0, 9.4, 0, 12, 0.2, 14, 0.62], [-2.3, 9, 0, 1.7, 0.2, 18, 2.6, 0.6], [2.6, 9, 0, 0.6, 0.2, 18, 4.5, 0.6], [0, 3.2, 11, 18, 1.8, 0.2, 5], [0, 3.2, -11, 18, 1.8, 0.2, 5], [12, 3, 0, 0.2, 1.6, 16, 4], [-12, 3, 0, 0.2, 1.6, 16, 4]], 0.05);
+
+/** A white outline on the road, which marks the vehicle that was chosen from the keyboard. */
+const outlines = Object.fromEntries([2, 3].map(length => {
+  const path = (Type, inset, r) => { const x = length / 2 - inset, y = 0.5 - inset, p = new Type(); p.moveTo(-x + r, -y); for (const [cx, cy, from] of [[x - r, r - y, -0.5], [x - r, y - r, 0], [r - x, y - r, 0.5], [r - x, r - y, 1]]) p.absarc(cx, cy, r, from * Math.PI, (from + 0.5) * Math.PI); return p; };
+  const shape = path(THREE.Shape, 0.01, 0.14); shape.holes.push(path(THREE.Path, 0.06, 0.1));
+  return [length, new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, 0.004, 0), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }))];
+}));
 
 /** A lit scene. When `single`, it shows a single model on bare tarmac; otherwise it shows a whole level. */
 export class Stage {
@@ -118,8 +125,10 @@ export class Stage {
     if (canvas.width !== pixels || canvas.height !== height) { canvas.width = pixels; canvas.height = height; }
     const size = renderer.getSize(new THREE.Vector2()); if (size.x !== pixels || size.y !== height) renderer.setSize(pixels, height, false);
     this.frame(ratio, tilt, turn);
-    for (const [id, { v, m }] of this.movable) { const along = (at[id] ?? v.pos) + v.len / 2, across = v.line + 0.5; m.position.set(v.vertical ? across : along, id === active ? 0.14 : 0, v.vertical ? along : across); }
-    renderer.render(this.scene, this.camera); canvas.getContext('2d').drawImage(renderer.domElement, 0, 0);
+    for (const [id, { v, m }] of this.movable) { const along = (at[id] ?? v.pos) + v.len / 2, across = v.line + 0.5; m.position.set(v.vertical ? across : along, 0, v.vertical ? along : across); }
+    const chosen = this.movable.get(active), outline = chosen && outlines[chosen.v.len].clone();
+    if (outline) { outline.position.copy(chosen.m.position); outline.rotation.copy(chosen.m.rotation); this.scene.add(outline); }
+    renderer.render(this.scene, this.camera); if (outline) this.scene.remove(outline); canvas.getContext('2d').drawImage(renderer.domElement, 0, 0);
   }
 
   ray(canvas, event) {

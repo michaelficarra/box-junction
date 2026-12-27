@@ -34,6 +34,21 @@ function surround(outer, hole, y, height, bevel = 0.015) {
   const shape = path(THREE.Shape, outer); shape.holes.push(path(THREE.Path, hole));
   return new THREE.ExtrudeGeometry(shape, { depth: height - bevel * 2, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 5 }).rotateX(-Math.PI / 2).translate(0, y + bevel, 0);
 }
+/**
+ * A smooth bonnet over the front of a cockpit surround, from x = `from` to the nose. It is highest in the middle at the
+ * windscreen, and levels out into the surround at every edge, so that reflections run across the join without a break.
+ */
+function bonnet({ x0, x1, w, nose, r }, from, y, rise) {
+  const half = x => (x < x1 - r ? w + (nose - w) * (x - x0 - r) / (x1 - x0 - 2 * r) : nose - r + Math.sqrt(Math.max(0, r * r - (x - x1 + r) ** 2)));
+  const height = (u, v) => y + rise * Math.cos(Math.PI / 2 * u ** 1.4) ** 2 * Math.cos(Math.PI / 2 * v) ** 2 * Math.min(1, u / 0.06), at = (u, v) => { const x = from + (x1 - from) * u; return [x, height(u, v), v * half(x)]; };
+  const n = 32, position = [], index = [];
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) position.push(...at(i / n, j / n * 2 - 1));
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j, b = a + n + 1; index.push(a, a + 1, b, b, a + 1, b + 1); }
+  const panel = new THREE.BufferGeometry(); panel.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); panel.setIndex(index); panel.computeVertexNormals();
+  // The gap round the panel, as [u, v] points: along 1 side, across the nose, and back along the other side.
+  const gap = [[0.04, -0.8], [0.4, -0.78], [0.72, -0.73], [0.84, -0.6], [0.88, -0.3], [0.89, 0], [0.88, 0.3], [0.84, 0.6], [0.72, 0.73], [0.4, 0.78], [0.04, 0.8]].map(([u, v]) => new THREE.Vector3(...at(u, v)));
+  return { panel, gap: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gap), 90, 0.0055, 6) };
+}
 /** A cylinder that lies along the vehicle. */
 const rod = (r, length) => new THREE.CylinderGeometry(r, r, length, 32).rotateZ(Math.PI / 2);
 
@@ -69,8 +84,6 @@ function kit(paint) {
     solid('glass', [[y, x0, x1, w, r], [y + height, x0 + rear, x1 - rake, w - 0.05, r * 0.85]]);
     solid(roof, [[y + height - 0.01, x0 + rear - 0.02, x1 - rake + 0.02, w - 0.035, r], [y + height + 0.025, x0 + rear - 0.01, x1 - rake + 0.01, w - 0.04, r], [y + height + 0.045, x0 + rear + 0.03, x1 - rake - 0.03, w - 0.075, r * 0.75]]);
   };
-  /** A gently domed panel. On gold, it bends the reflections into streaks, which is what makes it look like metal. */
-  const crown = (name, x0, x1, w, nose, rise, y = 0.345) => solid(name, Array.from({ length: 9 }, (_, i) => { const t = i / 8 * 0.86, inset = 1 - Math.sqrt(1 - t * t); return [y + rise * t, x0 + inset * (x1 - x0) * 0.55, x1 - inset * (x1 - x0) * 0.35, w * (1 - inset * 1.25), Math.min(0.1, w * 0.45) * (1 - inset), nose * (1 - inset * 1.25)]; }));
   /** A cockpit that opens into the body, with seats at each given x. */
   const cockpit = (outer, hole, y, height, seats, trim = 'leather') => {
     add(surround(outer, hole, y, height, 0.04), 'base'); block('hood', hole.x0 - 0.02, hole.x1 + 0.02, hole.w + 0.02, y - 0.01, y + 0.015, 0.05);
@@ -82,7 +95,7 @@ function kit(paint) {
     add(new THREE.TorusGeometry(0.065, 0.013, 8, 24).rotateY(Math.PI / 2).rotateZ(0.5), 'hood', x - 0.08, y + 0.03, width * 0.24);
   };
   const lights = (front, rear, y, z, size = 1) => pair(side => { ball('lamp', front, y, side * z, 0.055 * size, 0.05 * size, 0.07 * size); block('tail', rear, rear + 0.06, 0.06 * size, y - 0.05, y + 0.05, 0.015, side * z); });
-  return { group, add, solid, block, pair, ball, wheels, cabin, crown, cockpit, windscreen, lights };
+  return { group, add, solid, block, pair, ball, wheels, cabin, cockpit, windscreen, lights };
 }
 
 // --- The cabrio and the cars ------------------------------------------------------------------------------------
@@ -96,8 +109,9 @@ function body(k, top = true) {
 const bonnetPanel = k => k.block('light', 0.42, 0.72, 0.13, 0.34, 0.362, 0.05), bootPanel = k => k.block('light', -0.8, -0.62, 0.2, 0.34, 0.362, 0.05);
 
 function roadster(k) {
-  body(k, false); k.cockpit({ x0: -0.82, x1: 0.81, w: 0.33, nose: 0.295, r: 0.19 }, { x0: -0.52, x1: 0.26, w: 0.285, r: 0.08 }, 0.21, 0.16, [-0.2]);
-  k.crown('base', 0.27, 0.8, 0.29, 0.25, 0.085, 0.352); k.crown('base', -0.82, -0.67, 0.28, 0.28, 0.035, 0.352); k.block('leather', -0.47, -0.34, 0.22, 0.22, 0.33, 0.04); k.block('hood', -0.68, -0.49, 0.27, 0.35, 0.43, 0.06); k.windscreen(0.21, 0.352, 0.2, 0.56, 'chrome');
+  const outer = { x0: -0.82, x1: 0.81, w: 0.33, nose: 0.295, r: 0.19 }, front = bonnet(outer, 0.26, 0.3705, 0.045);
+  body(k, false); k.add(front.panel, 'base'); k.add(front.gap, 'hood'); k.cockpit(outer, { x0: -0.52, x1: 0.26, w: 0.285, r: 0.08 }, 0.21, 0.16, [-0.2]);
+  k.block('leather', -0.47, -0.34, 0.22, 0.22, 0.33, 0.04); k.block('hood', -0.68, -0.49, 0.27, 0.35, 0.43, 0.06); k.windscreen(0.21, 0.365, 0.2, 0.56, 'chrome');
 }
 function saloon(k) { body(k); bonnetPanel(k); k.cabin(-0.56, 0.36, 0.305, 0.34, 0.17, 0.24, 0.18); bootPanel(k); }
 function estate(k) {
