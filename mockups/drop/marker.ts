@@ -18,6 +18,12 @@ export function capture<Made>(make: () => Made): { made: Made; scene: Scene } {
   return { made, scene: scene! };
 }
 
+/** Finds the models of the vehicles, in the order of the board. They follow the cones, and are the only ones whose parts have names. */
+export function vehiclesIn(scene: Scene, { cones, vehicles }: Board): Object3D[] {
+  const isLevel = ({ children }: Object3D) => children.length === cones.length + vehicles.length && children.at(-1)!.children.some(({ name }) => name);
+  return scene.children.find(isLevel)!.children.slice(cones.length);
+}
+
 /** Makes a colour light enough to stand out on the road, and a little stronger, because a thin line looks duller than a vehicle. */
 function brighten(hex: string): string {
   const { h, s, l } = new Color(hex).getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace);
@@ -32,6 +38,8 @@ export class Marker {
   #board!: Board;
   #looks!: readonly Look[];
   #shown: Object3D | null = null;
+  /** The vehicle that is out of sight, if the option hides it. */
+  #hidden: Object3D | null = null;
 
   constructor(option: Option, scene: Scene) {
     this.#option = option;
@@ -47,6 +55,8 @@ export class Marker {
   hide(): void {
     this.#shown?.removeFromParent();
     this.#shown = null;
+    if (this.#hidden) this.#hidden.visible = true;
+    this.#hidden = null;
   }
 
   /** Puts the mark where a vehicle would land, given where the pointer has dragged it and how far it can go. */
@@ -59,6 +69,10 @@ export class Marker {
     const mark = this.#marks.get(vehicle);
     if (mark?.object !== this.#shown) this.hide();
     if (!mark) return;
+    if (this.#option.shows === 'nothing') {
+      this.#hidden = vehiclesIn(this.#scene, this.#board)[vehicle];
+      this.#hidden.visible = false;
+    }
     this.#shown = mark.object;
     if (mark.object.parent !== this.#scene) this.#scene.add(mark.object);
     putOnBoard(mark.object, this.#board.vehicles[vehicle], landing);

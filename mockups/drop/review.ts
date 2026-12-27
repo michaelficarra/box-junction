@@ -11,7 +11,7 @@ import { BoardCamera } from '../../src/render/camera.ts';
 import { loadVehicles, putOnBoard } from '../../src/render/models.ts';
 import { Stage } from '../../src/render/stage.ts';
 import { find, reducedMotion } from '../../src/ui/dom.ts';
-import { capture, jump, Marker } from './marker.ts';
+import { capture, jump, Marker, vehiclesIn } from './marker.ts';
 import { GROUPS, NOW, type Option } from './marks.ts';
 
 // The page that compares the marks. Every board on it is live, but they are all drawn by 1 renderer and then copied, because
@@ -167,8 +167,7 @@ async function run(): Promise<void> {
   stage.draw({ positions: BOARD.positions, chosen: null, landing: null, clear: { left: 0, top: 0, width: 60, height: 40 }, tilt: 0, turn: 0 });
   const { shadowMap } = renderer!;
   shadowMap.autoUpdate = false;
-  // The stage adds the cones and vehicles last, in the order of the board.
-  const models = scene.children.find(({ children }) => children.length === BOARD.cones.length + BOARD.vehicles.length)!.children.slice(BOARD.cones.length);
+  const models = vehiclesIn(scene, BOARD);
 
   const cards = new Map([...all('article')].map(article => {
     const option = byId(article.dataset.id!);
@@ -215,15 +214,16 @@ async function run(): Promise<void> {
     const position = reducedMotion() ? low + 1.36 : low + (high - low) * dragged(time, high - low);
     const landing = shownPosition(vehicle, Math.min(last, Math.round(position)));
     BOARD.vehicles.forEach((other, i) => { putOnBoard(models[i], other, BOARD.positions[i]); });
-    let casting = NaN;
+    let casting: number | null = NaN;
     for (const canvas of visible) {
       const board = cards.get(canvas)!;
       board.jumped = still ? landing : jump(board.jumped, landing, passed);
-      const at = board.option.shows ? board.jumped : position;
+      const at = board.option.shows === 'landing' ? board.jumped : position;
       putOnBoard(models[vehicle], BOARD.vehicles[vehicle], at);
-      // The shadows only have to be drawn again when a vehicle is somewhere else than on the last board.
-      shadowMap.needsUpdate = at !== casting;
-      casting = at;
+      // The shadows only have to be drawn again when the vehicle is somewhere else than on the last board, or out of sight.
+      const shadow = board.option.shows === 'nothing' ? null : at;
+      shadowMap.needsUpdate = shadow !== casting;
+      casting = shadow;
       board.marker.place(vehicle, position, landing, [low, high], time);
       renderer!.render(scene, view.camera);
       board.marker.hide();

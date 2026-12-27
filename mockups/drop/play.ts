@@ -61,7 +61,7 @@ class MockView extends BoardView {
     drag.shown = jump(drag.shown, landing, Math.max(0, now - drag.before) / 1000);
     drag.before = now;
     this.#marker!.place(vehicle, position, landing, this.#controls!.range(vehicle), now / 1000);
-    super.place(this.#controls!.positions.with(vehicle, option.shows ? drag.shown : position));
+    super.place(this.#controls!.positions.with(vehicle, option.shows === 'landing' ? drag.shown : position));
     requestAnimationFrame(now => { this.#follow(now); });
   }
 }

@@ -31,8 +31,8 @@ export interface Option {
   make?: (dragged: Dragged) => Mark;
   /** Whether this came after the first round, so that its number follows all of those. */
   added?: boolean;
-  /** Where to show the vehicle itself, if that is not wherever the pointer drags it. */
-  shows?: 'steps' | 'landing';
+  /** What to show of the vehicle itself, if not all of it wherever the pointer drags it: it can jump to where it would land, or be out of sight. */
+  shows?: 'landing' | 'nothing';
 }
 
 const WHITE = '#ffffff';
@@ -86,6 +86,22 @@ function ghost({ model }: Dragged, look: (material: MeshPhysicalMaterial) => Mat
 }
 const faded = (opacity: number) => (material: MeshPhysicalMaterial) => Object.assign(material.clone(), { transparent: true, opacity: opacity * material.opacity, depthWrite: false });
 
+/** Makes a copy of the vehicle out of blue light, with bright edges, and lines that run through it. */
+function hologram(dragged: Dragged): Mark {
+  const time = { value: 0 };
+  const light = new ShaderMaterial({
+    transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { time },
+    vertexShader: 'varying vec3 facing; varying vec3 at; void main() { facing = normalMatrix * normal; at = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform float time; varying vec3 facing; varying vec3 at; void main() { float edge = 1.0 - abs(normalize(facing).z); float scan = 0.75 + 0.25 * sin((at.x + at.z) * 70.0 - time * 7.0); gl_FragColor = vec4(vec3(0.35, 0.85, 1.0), (0.22 + 1.1 * edge) * scan); }',
+  });
+  return { ...ghost(dragged, () => light), update: moment => { time.value = moment.time; } };
+}
+
+/** Keeps a copy of the vehicle under the pointer, instead of where it would land. */
+function carried({ object, update }: Mark): Mark {
+  return { object: new Group().add(object), update: moment => { object.position.x = moment.vehicle; update?.(moment); } };
+}
+
 /** Walks around the edge of the landing cells, and returns places that are the same distance apart. */
 function around(length: number, spacing: number, inset = 0): [x: number, z: number][] {
   const [x, z] = [length / 2 - inset, 0.5 - inset];
@@ -131,15 +147,7 @@ export const GROUPS: { name: string; options: Option[] }[] = [
   ] },
   { name: 'Copies and objects', options: [
     { id: 'ghost', name: 'Ghost', note: 'A see-through copy of the vehicle, parked where it will be', make: dragged => ghost(dragged, faded(0.5)) },
-    { id: 'hologram', name: 'Hologram', note: 'A copy of the vehicle made of blue light', make: dragged => {
-      const time = { value: 0 };
-      const light = new ShaderMaterial({
-        transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { time },
-        vertexShader: 'varying vec3 facing; varying vec3 at; void main() { facing = normalMatrix * normal; vec4 seen = modelViewMatrix * vec4(position, 1.0); at = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * seen; }',
-        fragmentShader: 'uniform float time; varying vec3 facing; varying vec3 at; void main() { float edge = 1.0 - abs(normalize(facing).z); float scan = 0.75 + 0.25 * sin((at.x + at.z) * 70.0 - time * 7.0); gl_FragColor = vec4(vec3(0.35, 0.85, 1.0), (0.22 + 1.1 * edge) * scan); }',
-      });
-      return { ...ghost(dragged, () => light), update: moment => { time.value = moment.time; } };
-    } },
+    { id: 'hologram', name: 'Hologram', note: 'A copy of the vehicle made of blue light', make: dragged => hologram(dragged) },
     { id: 'stencil', name: 'Stencil', note: 'The shape of the vehicle, painted flat on the road', make: ({ model }) => {
       const shape = model();
       const paint = new MeshBasicMaterial({ color: '#e9ebea', toneMapped: false, side: DoubleSide });
@@ -187,11 +195,12 @@ export const GROUPS: { name: string; options: Option[] }[] = [
       return vec4(colour, step(max(q.x, q.y), 0.17) * under(min(q.x, q.y), 0.032) * step(abs(p.x), half_.x + 0.18));`, 0.2) },
   ] },
   { name: 'No mark at all', options: [
-    { id: 'steps', name: 'Snap', note: 'The vehicle jumps from cell to cell, so it is always where it would land', shows: 'steps' },
-    { id: 'swap', name: 'Follow the ghost', note: 'A ghost follows your finger, and the real vehicle jumps from cell to cell', shows: 'landing', make: dragged => {
-      const { object } = ghost(dragged, faded(0.55), 1.015);
-      return { object: new Group().add(object), update: ({ vehicle }) => { object.position.x = vehicle; } };
-    } },
+    { id: 'steps', name: 'Snap', note: 'The vehicle jumps from cell to cell, so it is always where it would land', shows: 'landing' },
+    { id: 'swap', name: 'Follow the ghost', note: 'A ghost follows your finger, and the real vehicle jumps from cell to cell', shows: 'landing', make: dragged => carried(ghost(dragged, faded(0.55), 1.015)) },
+  ] },
+  { name: 'Moving as a hologram', options: [
+    { id: 'beam', name: 'Hologram, then the vehicle', note: 'A hologram follows your finger, and the solid vehicle waits where it will land', added: true, shows: 'landing', make: dragged => carried(hologram(dragged)) },
+    { id: 'beam-rim', name: 'Hologram with a rim light', note: 'The vehicle is a hologram until you let go, and a rim light in its colour marks the landing cells', added: true, shows: 'nothing', make: dragged => together(flat(dragged, dragged.bright, STRONG_RIM), carried(hologram(dragged))) },
   ] },
 ];
 
