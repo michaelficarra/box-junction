@@ -1,5 +1,5 @@
-import { BufferAttribute, BufferGeometry, Group, Mesh, type MeshPhysicalMaterial } from 'three';
-import type { Kind } from '../engine/board.ts';
+import { BufferAttribute, BufferGeometry, Group, Mesh, type MeshPhysicalMaterial, type Object3D } from 'three';
+import type { Kind, Vehicle } from '../engine/board.ts';
 import { shades } from './colours.ts';
 import { decodeModel, modelPath, PARTS, type Mesh as Shape, type Part } from './format.ts';
 import { coated } from './materials.ts';
@@ -104,4 +104,10 @@ export function buildVehicle(kind: Kind, variant: number, colour: number | null)
     vehicle.add(mesh);
   }
   return vehicle;
+}
+
+/** Puts a model, or a mark on the road, where a vehicle is. Its position can be part of the way between 2 cells. */
+export function putOnBoard(thing: Object3D, { vertical, line, length }: Vehicle, position: number): void {
+  const [along, side] = [position + length / 2, line + 0.5];
+  thing.position.set(vertical ? side : along, 0, vertical ? along : side);
 }

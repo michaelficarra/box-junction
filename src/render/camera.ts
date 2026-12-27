@@ -1,5 +1,5 @@
-import { Box3, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3, type Ray } from 'three';
-import { SIZE, type Kind, type Vehicle } from '../engine/board.ts';
+import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3, type Object3D, type Ray } from 'three';
+import { SIZE, type Board } from '../engine/board.ts';
 
 /** The furthest that the view can tilt away from straight down, in radians. */
 export const MAX_TILT = 0.6;
@@ -9,9 +9,6 @@ export const VISIBLE = { left: -0.5, right: SIZE + 1.55, top: -0.5, bottom: SIZE
 
 /** The height at which a pointer is taken to touch a vehicle, which is about that of a bonnet. */
 const TOUCH_HEIGHT = 0.3;
-
-/** How tall each kind of vehicle is taken to be when it is pointed at, which is roughly the height of its roof. */
-const HEIGHTS: Readonly<Record<Kind, number>> = { cabrio: 0.5, car: 0.6, truck: 1.05 };
 
 /** A place on the screen, from -1 to 1 in both directions, with y pointing up. */
 type ScreenPoint = Pick<Vector2, 'x' | 'y'>;
@@ -58,20 +55,27 @@ export class BoardCamera {
     }
   }
 
-  /** Finds the vehicle under a place on the screen, treating each one as a box that fills its cells. */
-  vehicleAt(point: ScreenPoint, vehicles: readonly Vehicle[], positions: readonly number[]): number | null {
+  /**
+   * Finds the vehicle under a place on the screen, given the model of each one. Where only the road is in view, the vehicle
+   * whose cells it is in counts as well, because a finger can easily miss by a little.
+   */
+  vehicleAt(point: ScreenPoint, models: readonly Object3D[], { vehicles, positions }: Pick<Board, 'vehicles' | 'positions'>): number | null {
     const ray = this.#ray(point);
     let found: number | null = null;
     let nearest = Infinity;
-    vehicles.forEach(({ kind, vertical, line, length }, i) => {
-      const [low, high] = [positions[i], positions[i] + length];
-      const box = vertical
-        ? new Box3(new Vector3(line + 0.02, 0, low), new Vector3(line + 0.98, HEIGHTS[kind], high))
-        : new Box3(new Vector3(low, 0, line + 0.02), new Vector3(high, HEIGHTS[kind], line + 0.98));
-      const distance = ray.intersectBox(box, new Vector3())?.distanceTo(ray.origin) ?? Infinity;
+    models.forEach((model, i) => {
+      const distance = this.#caster.intersectObject(model)[0]?.distance ?? Infinity;
       if (distance < nearest) [found, nearest] = [i, distance];
     });
-    return found;
+    if (found !== null) return found;
+
+    const road = ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), new Vector3());
+    if (!road) return null;
+    const beside = vehicles.findIndex(({ vertical, line, length }, i) => {
+      const [along, across] = vertical ? [road.z, road.x] : [road.x, road.z];
+      return Math.floor(across) === line && along >= positions[i] && along < positions[i] + length;
+    });
+    return beside < 0 ? null : beside;
   }
 
   /** Finds the place on the board under a place on the screen, at the height where a pointer touches a vehicle. */

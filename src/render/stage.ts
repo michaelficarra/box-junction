@@ -1,12 +1,12 @@
 import {
-  type BufferGeometry, DirectionalLight, Group, HemisphereLight, type Material, Mesh, MeshBasicMaterial, NeutralToneMapping, type Object3D, Path, PCFShadowMap,
+  type BufferGeometry, DirectionalLight, Group, HemisphereLight, type Material, Mesh, MeshBasicMaterial, NeutralToneMapping, Path, PCFShadowMap,
   PlaneGeometry, Scene, ShaderMaterial, Shape, ShapeGeometry, Vector2, WebGLRenderer,
 } from 'three';
 import { SIZE, type Board } from '../engine/board.ts';
 import { turnCone, type Look } from './appearance.ts';
 import { BoardCamera } from './camera.ts';
 import { buildCone, cover } from './cone.ts';
-import { buildVehicle, gold } from './models.ts';
+import { buildVehicle, gold, putOnBoard } from './models.ts';
 import { asphalt, barriers, concrete, markings, sheeting, sky, studio } from './scenery.ts';
 
 /** What to draw, apart from the level itself. */
@@ -95,20 +95,15 @@ export class Stage {
 
     this.#positions = positions;
     const { vehicles } = this.#board;
-    const put = (thing: Object3D, vehicle: number, position: number) => {
-      const { vertical, line, length } = vehicles[vehicle];
-      const [along, side] = [position + length / 2, line + 0.5];
-      thing.position.set(vertical ? side : along, 0, vertical ? along : side);
-    };
     const mark = (marks: ReadonlyMap<number, Mesh>, vehicle: number | null, position: number) => {
       for (const [length, mesh] of marks) {
         mesh.visible = vehicle !== null && vehicles[vehicle].length === length;
         if (!mesh.visible) continue;
-        put(mesh, vehicle!, position);
+        putOnBoard(mesh, vehicles[vehicle!], position);
         mesh.rotation.copy(this.#vehicles[vehicle!].rotation);
       }
     };
-    this.#vehicles.forEach((model, i) => put(model, i, positions[i]));
+    this.#vehicles.forEach((model, i) => putOnBoard(model, vehicles[i], positions[i]));
     mark(this.#outlines, chosen, positions[chosen ?? 0]);
     mark(this.#highlights, landing?.vehicle ?? null, landing?.position ?? 0);
     this.#renderer.render(this.#scene, this.#view.camera);
@@ -116,7 +111,7 @@ export class Stage {
 
   /** Finds the vehicle under a pointer. */
   vehicleAt(pointer: PointerEvent): number | null {
-    return this.#board && this.#view.vehicleAt(this.#onScreen(pointer), this.#board.vehicles, this.#positions);
+    return this.#board && this.#view.vehicleAt(this.#onScreen(pointer), this.#vehicles, { vehicles: this.#board.vehicles, positions: this.#positions });
   }
 
   /** Finds the place on the board under a pointer. */
