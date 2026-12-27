@@ -172,10 +172,10 @@ export async function unseal(file: Uint8Array<ArrayBuffer>): Promise<Uint8Array<
   try {
     bytes = await pipe(file, new DecompressionStream('deflate-raw'));
   } catch (error) {
-    throw new CatalogueError('A catalogue file is damaged', { cause: error });
+    throw new CatalogueError('A file is damaged', { cause: error });
   }
   const length = bytes.length - CHECKSUM_BYTES;
-  if (length < 0 || new DataView(bytes.buffer).getUint32(length, true) !== crc32(bytes.subarray(0, length))) throw new CatalogueError('A catalogue file is damaged');
+  if (length < 0 || new DataView(bytes.buffer).getUint32(length, true) !== crc32(bytes.subarray(0, length))) throw new CatalogueError('A file is damaged');
   return bytes.slice(0, length);
 }
 

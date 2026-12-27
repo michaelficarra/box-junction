@@ -1,6 +1,6 @@
 import type { Board, Kind } from '../engine/board.ts';
 import { COLOURS } from './colours.ts';
-import { VARIANTS } from './models.ts';
+import { VEHICLES } from './models.ts';
 
 /** How 1 vehicle of a level looks. */
 export interface Look {
@@ -22,7 +22,7 @@ export interface Look {
 export function dress(start: Board, seed: number): Look[] {
   const used: Record<Kind, number> = { cabrio: 0, car: 0, truck: 0 };
   return start.vehicles.map(({ kind, line }, i) => {
-    const variants = VARIANTS[kind];
+    const variants = VEHICLES[kind];
     const variant = (seed + used[kind]++) % variants.length;
     if (kind === 'cabrio') return { name: 'Gold cabrio', variant, colour: null, reversed: false };
     const colour = i - 1;

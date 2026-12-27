@@ -62,6 +62,26 @@ npm run verify -- rush.txt.gz
 
 Packing explores every level's cluster, which takes about 35 minutes on half the cores of a laptop. An interrupted run carries on from where it stopped. Verifying works out every level's start again from the packed files, compares it with the database, and takes about as long.
 
+## The vehicles
+
+The 9 vehicles are modelled in [OpenSCAD](https://openscad.org/), in `models/`. Each one has a file of its own, which builds on `car.scad` or `truck.scad`, and on the helpers in `common.scad`. A vehicle is made of up to 9 parts, such as its paint, glass, and tyres, so that the game can give each part its own material.
+
+The game loads packed copies from `public/models/`, which are kept in the repo. Packing removes detail that is too fine to see, along with every surface that the camera can never reach, such as the undersides. That takes the set from 22 MB to less than 1 MB. `src/render/format.ts` describes the files byte by byte.
+
+After changing a vehicle, export every part of every vehicle, and then pack them again. This needs a recent development build of OpenSCAD, because the 2021.01 release is very slow on these files.
+
+```sh
+mkdir parts
+for vehicle in cabrio saloon estate pickup coupe tanker semi mixer tipper; do
+  for part in paint light dark glass black metal lamp tail amber; do
+    openscad --backend=manifold -D "part=\"$part\"" -o "parts/$vehicle-$part.stl" "models/$vehicle.scad"
+  done
+done
+npm run models -- parts
+```
+
+Only the trucks have amber lights, so OpenSCAD reports that there is nothing to export for that part of each car. The packer does without them.
+
 ## Credits
 
 - The levels, and the research behind them, are by [Michael Fogleman](https://www.michaelfogleman.com/rush/). The rule that picks each level's start follows the [code that goes with the research](https://github.com/fogleman/rush), which has an MIT licence.

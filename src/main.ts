@@ -6,6 +6,7 @@ import './style.css';
 import { DEFAULT_FILTERS, pickLevel, type Bucket, type Filters } from './catalogue/search.ts';
 import { LevelClient } from './levels/client.ts';
 import type { Level, LinkProblem } from './levels/library.ts';
+import { loadVehicles } from './render/models.ts';
 import { openAbout } from './ui/about.ts';
 import { BoardView } from './ui/board-view.ts';
 import { announce, find } from './ui/dom.ts';
@@ -31,6 +32,13 @@ let game: Game | null = null;
 /** Counts the levels that were asked for, so that only the last one is shown if several are on their way. */
 let requests = 0;
 
+/** Loads the vehicles' models, unless that has already been done. */
+const vehicles = () => loadVehicles(async path => {
+  const response = await fetch(new URL(`${import.meta.env.BASE_URL}${path}`, document.baseURI));
+  if (!response.ok) throw new Error(`${path} could not be fetched: ${response.status}`);
+  return new Uint8Array(await response.arrayBuffer());
+});
+
 /** Waits for a level and shows it. Returns whatever is wrong with it instead, or `null` if nothing is. */
 async function show(request: Promise<Level | LinkProblem>, address: 'push' | 'replace' | 'keep'): Promise<string | null> {
   const number = ++requests;
@@ -38,13 +46,14 @@ async function show(request: Promise<Level | LinkProblem>, address: 'push' | 're
   const slow = setTimeout(() => { if (number === requests) say('Loading a level…'); }, SLOW);
   let problem: string | null = null;
   try {
-    const level = await request;
+    const [level] = await Promise.all([request, vehicles()]);
     if (number !== requests) return null;
     if (typeof level === 'string') problem = PROBLEMS[level];
     else {
       if (address === 'push') history.pushState(null, '', `#${level.id}`);
       if (address === 'replace') history.replaceState(null, '', `#${level.id}`);
       game!.open(level);
+      find('#unopened').hidden = true;
     }
   } catch {
     if (number !== requests) return null;
@@ -68,12 +77,18 @@ function pick(buckets: readonly Bucket[], filters: Filters): Promise<Level> {
   return levels.pick(choice.bucket, choice.offset);
 }
 
-/** Opens the level in the address, or a first level if there is none or it is no good. */
+/** Opens the level in the address, or a first level if there is none or it is no good. Offers to try again if some of the files are missing. */
 async function openFirst(buckets: Promise<readonly Bucket[]>): Promise<void> {
+  find('#unopened').hidden = true;
   const problem = linkedId() ? await show(levels.open(linkedId()), 'keep') : null;
-  if (game!.level) return;
-  await show(buckets.then(list => pick(list, FIRST_LEVEL)), 'replace');
-  if (problem && game!.level) say(problem);
+  // A level that only needs another try is worth waiting for.
+  if (!game!.level && problem !== NOT_LOADED) {
+    await show(buckets.then(list => pick(list, FIRST_LEVEL)), 'replace');
+    if (problem && game!.level) say(problem);
+  }
+  // If the list of levels is missing too, then the search panel already has a button that tries everything again.
+  const listed = await buckets.then(() => true, () => false);
+  find('#unopened').hidden = !listed || game!.level !== null;
 }
 
 const search = new SearchPanel((buckets, filters) => void show(pick(buckets, filters), 'push'));
@@ -95,7 +110,7 @@ async function loadBuckets(): Promise<readonly Bucket[]> {
 
 async function start(): Promise<void> {
   openAbout();
-  const buckets = loadBuckets();
+  let buckets = loadBuckets();
   // The panel already says when this fails, and so does anything that waits for it.
   buckets.catch(() => null);
   try {
@@ -108,10 +123,11 @@ async function start(): Promise<void> {
     return;
   }
   find('#retry').addEventListener('click', () => {
-    const again = loadBuckets();
-    again.catch(() => null);
-    if (!game!.level) void openFirst(again);
+    buckets = loadBuckets();
+    buckets.catch(() => null);
+    if (!game!.level) void openFirst(buckets);
   });
+  find('#reopen').addEventListener('click', () => void openFirst(buckets));
   find('#copy').addEventListener('click', () => void copyLink());
   addEventListener('hashchange', () => {
     if (linkedId() && linkedId() !== game!.level?.id) void show(levels.open(linkedId()), 'keep');

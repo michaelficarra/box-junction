@@ -26,6 +26,14 @@ describe.each([0, 0.2, MAX_TILT])('with the view tilted by %f', tilt => {
     });
   });
 
+  test('pointing at the far side of a vehicle\'s roof finds that vehicle, and not what is behind it', () => {
+    board.vehicles.forEach(({ kind, vertical, line, length }, i) => {
+      const across = vertical ? line + 0.5 : board.positions[i] + length / 2;
+      const roof = new Vector3(across, kind === 'truck' ? 1 : 0.55, (vertical ? board.positions[i] : line) + 0.1).project(view.camera);
+      expect(view.vehicleAt(roof, board.vehicles, board.positions)).toBe(i);
+    });
+  });
+
   test('pointing outside the barriers finds nothing', () => {
     const outside = new Vector3(7.2, 0, 5.5).project(view.camera);
     expect(view.vehicleAt(outside, board.vehicles, board.positions)).toBeNull();

@@ -4,7 +4,8 @@ import {
 import { SIZE, type Board } from '../engine/board.ts';
 import { turnCone, type Look } from './appearance.ts';
 import { BoardCamera } from './camera.ts';
-import { buildModel, cover, gold } from './models.ts';
+import { buildCone, cover } from './cone.ts';
+import { buildVehicle, gold } from './models.ts';
 import { asphalt, barriers, concrete, markings, sheeting, sky, studio } from './scenery.ts';
 
 /** What to draw, apart from the level itself. */
@@ -64,14 +65,14 @@ export class Stage {
     this.#board = board;
     this.#models.clear();
     for (const cell of board.cones) {
-      const cone = buildModel('cone', 0, 0);
+      const cone = buildCone();
       cone.position.set(cell % SIZE + 0.5, 0, Math.floor(cell / SIZE) + 0.5);
       cone.rotation.y = turnCone(board, cell);
       this.#models.add(cone);
     }
     this.#vehicles = board.vehicles.map(({ kind, vertical }, i) => {
       const { variant, colour, reversed } = looks[i];
-      const model = buildModel(kind, variant, colour);
+      const model = buildVehicle(kind, variant, colour);
       model.rotation.y = (vertical ? -Math.PI / 2 : 0) + (reversed ? Math.PI : 0);
       return model;
     });

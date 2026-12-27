@@ -1,4 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+
+/** Reads one of the files that are published with the game, in place of the network. */
+export const readPublic = async (path: string) => new Uint8Array(await readFile(new URL(`../public/${path}`, import.meta.url)));
 
 /** A test case from `tests/fixtures`: `#` lines that describe it, a board diagram, a blank line, and the expected result. */
 export interface Fixture {

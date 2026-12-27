@@ -1,15 +1,15 @@
 import { readFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
 import { expect, test } from 'vitest';
 import { Catalogue } from '../../src/catalogue/catalogue.ts';
 import { countMatches, DEFAULT_FILTERS, FILTER_LIMITS, histogram } from '../../src/catalogue/search.ts';
-import { decodeGroup, groupPath, unseal } from '../../src/catalogue/format.ts';
+import { CATALOGUE_PATH, decodeGroup, groupPath, unseal } from '../../src/catalogue/format.ts';
 import { Numbering, partsOf } from '../../src/engine/numbering.ts';
 import { Library } from '../../src/levels/library.ts';
 import { reduceRows, splitRecord } from '../../tools/pack/reduce.ts';
+import { readPublic } from '../fixtures.ts';
 
 // Checks the catalogue that is published with the game against a fixed sample of the source. `npm run verify` checks all of it.
-const read = async (path: string) => new Uint8Array(await readFile(new URL(`../../public/data/v1/${path}`, import.meta.url)));
+const read = (path: string) => readPublic(`${CATALOGUE_PATH}/${path}`);
 const { buckets } = await Catalogue.open(read);
 
 test('the catalogue has every level in the source, split by its number of cones', () => {

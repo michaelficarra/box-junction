@@ -3,8 +3,11 @@ import {
 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { EXIT_ROW, SIZE } from '../../src/engine/board.ts';
-import { buildModel } from '../../src/render/models.ts';
+import { buildVehicle, loadVehicles } from '../../src/render/models.ts';
 import { barriers } from '../../src/render/scenery.ts';
+import { readPublic } from '../fixtures.ts';
+
+await loadVehicles(readPublic);
 
 describe('the barriers', () => {
   const group = barriers(new Texture());
@@ -16,7 +19,7 @@ describe('the barriers', () => {
   /** Whether a barrier is around the board itself, and not along the way out. */
   const isAround = (_: unknown, i: number) => pieces[i].position.x < SIZE + 0.5;
   const around = boxes.filter(isAround);
-  const carWidth = new Box3().setFromObject(buildModel('car', 0, 0), true).getSize(new Vector3()).z;
+  const carWidth = new Box3().setFromObject(buildVehicle('car', 0, 0), true).getSize(new Vector3()).z;
 
   test('leave every cell and the way out clear', () => {
     const board = new Box3(new Vector3(0, -1, 0), new Vector3(SIZE, 1, SIZE));

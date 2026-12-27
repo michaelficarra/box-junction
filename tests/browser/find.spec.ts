@@ -111,7 +111,7 @@ test.describe('links', () => {
   });
 });
 
-test.describe('without the catalogue', () => {
+test.describe('without some of the files', () => {
   test.use({ expectedErrors: /Failed to load resource|The level library failed/ });
 
   test('links still work, and the list of levels can be asked for again', async ({ game }) => {
@@ -133,6 +133,20 @@ test.describe('without the catalogue', () => {
     await game.button('Try again').click();
     await expect(game.moves).toHaveText('0 moves');
     await expect(game.message).toBeEmpty();
+  });
+
+  test('a vehicle that cannot be loaded can be asked for again, and the link still leads to its own level', async ({ game }) => {
+    await game.page.route('**/models/**/tanker.bin', route => route.abort());
+    await game.page.goto(`#${EASY}`);
+    await expect(game.message).toHaveText('That level could not be loaded. Check your connection, and then try again.');
+    await expect(game.moves).toBeEmpty();
+    await game.page.unroute('**/models/**/tanker.bin');
+    await game.button('Try again').click();
+    await expect(game.moves).toHaveText('0 moves');
+    await expect(game.best).toHaveText('Best possible: 2');
+    await expect(game.page).toHaveURL(new RegExp(`#${EASY}$`));
+    await expect(game.message).toBeEmpty();
+    await expect(game.button('Try again')).toBeHidden();
   });
 
   test('a level that cannot be loaded leaves the current one in place', async ({ game }) => {
