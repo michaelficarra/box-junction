@@ -1,0 +1,9 @@
+# A blocker with cones at both ends can never leave the lane
+oooxoo
+oooBoo
+AAoBoo
+oooxoo
+oooooo
+oooooo
+
+moves: none

@@ -1,0 +1,9 @@
+# A blocker has to leave the lane first
+oooooo
+oooBoo
+AAoBoo
+oooooo
+oooooo
+oooooo
+
+moves: 2

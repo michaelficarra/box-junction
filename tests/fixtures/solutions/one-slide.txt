@@ -1,0 +1,9 @@
+# Any distance in 1 direction counts as 1 move
+oooooo
+oooooo
+AAoooo
+oooooo
+oooooo
+oooooo
+
+moves: 1

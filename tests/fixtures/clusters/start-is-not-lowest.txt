@@ -1,0 +1,12 @@
+# The hardest arrangement can differ from the lowest one
+oooooo
+oooBoo
+AAoBoo
+ooCCoo
+oooooo
+oooxoo
+
+size: 64
+moves: 2
+start: oooooooooBooAAoBooCCoooooooooooooxoo
+lowest: oooBoooooBooAAooooCCoooooooooooooxoo

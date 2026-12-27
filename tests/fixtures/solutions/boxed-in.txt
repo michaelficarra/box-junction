@@ -1,0 +1,9 @@
+# The truck can only leave by going down, which the car below prevents until it moves
+oooxoo
+oooBoo
+AAoBoo
+oooBoo
+ooCCoo
+oooooo
+
+moves: 3

@@ -1,0 +1,11 @@
+# A cluster that never reaches the exit has no start
+oooxoo
+oooBoo
+AAoBoo
+oooxoo
+oooooo
+oooooo
+
+size: 2
+moves: none
+lowest: oooxoooooBooAAoBoooooxoooooooooooooo

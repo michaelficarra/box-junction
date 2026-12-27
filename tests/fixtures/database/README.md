@@ -1,0 +1,1 @@
+Rows from [Michael Fogleman's database](https://www.michaelfogleman.com/rush/), chosen to cover each number of cones, few and many moves, and small and large clusters. Each row holds the number of moves, the start board, and the number of arrangements in its cluster.
