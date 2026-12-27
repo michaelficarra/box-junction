@@ -1,4 +1,4 @@
-import { CABRIO, CAR, EASIER, expect, test } from './page.ts';
+import { CABRIO, CAR, EASIER, EASY, expect, test } from './page.ts';
 
 test.beforeEach(({ game }) => game.open());
 
@@ -7,6 +7,11 @@ test.describe('a screen reader announces', () => {
     await expect(game.announced).toHaveText('New level. The best possible is 2 moves.');
     await game.page.evaluate(id => { location.hash = id; }, EASIER);
     await expect(game.announced).toHaveText('New level. The best possible is 1 move.');
+    // A link can already have some moves in it, or all of them.
+    await game.page.evaluate(id => { location.hash = `${id}-4`; }, EASY);
+    await expect(game.announced).toHaveText('New level. The best possible is 2 moves. 1 move so far.');
+    await game.page.evaluate(id => { location.hash = `${id}-43`; }, EASY);
+    await expect(game.announced).toHaveText('New level. The best possible is 2 moves. Solved in 2 moves.');
   });
 
   test('9.3, 9.5: each move, whether that solves the level, and moves that are taken back', async ({ game }) => {

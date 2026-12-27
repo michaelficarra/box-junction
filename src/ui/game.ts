@@ -1,4 +1,5 @@
 import type { Vehicle } from '../engine/board.ts';
+import { writeLink } from '../game/link.ts';
 import { Play, shownPosition, shownPositions } from '../game/play.ts';
 import { describeChoice, describeMove, movesText } from '../game/words.ts';
 import type { Level } from '../levels/library.ts';
@@ -27,9 +28,12 @@ export class Game implements Controls {
   #level: Level | null = null;
   #play: Play | null = null;
   #looks: readonly Look[] = [];
+  readonly #changed: () => void;
 
-  constructor(view: BoardView) {
+  /** Calls `changed` whenever the link to the game could be a different one. */
+  constructor(view: BoardView, changed: () => void) {
     this.#view = view;
+    this.#changed = changed;
     this.#player = new Player(view, () => this.#closeSolution());
     const undo = () => { this.#play!.undo(); this.#settle(); announce(`Took back a move. ${movesText(this.#play!.moves)} so far.`); };
     const reset = () => { this.#play!.reset(); this.#settle(); announce('Back to the start.'); };
@@ -42,18 +46,24 @@ export class Game implements Controls {
 
   get level(): Level | null { return this.#level; }
 
-  /** Starts a level from the beginning. */
-  open(level: Level): void {
+  /** The end of the link to the game as it is now. */
+  get link(): string { return writeLink(this.#level!.id, this.#play!); }
+
+  /** Opens a level, either from its start or with some moves already made in it. */
+  open(level: Level, play = new Play(level.start)): void {
     this.#abandonDrag();
     this.#player.finish();
     this.#level = level;
-    this.#play = new Play(level.start);
+    this.#play = play;
     // The end of the ID varies the most from level to level.
     this.#looks = dress(level.start, level.id.charCodeAt(level.id.length - 1));
     this.#view.show(level.start, this.#looks);
+    this.#view.place(this.positions);
     showBest(level.solution.length);
     this.#update();
-    announce(`New level. The best possible is ${movesText(level.solution.length)}.`);
+    this.#celebrate();
+    const progress = play.solved ? ` Solved in ${movesText(play.moves)}.` : play.moves ? ` ${movesText(play.moves)} so far.` : '';
+    announce(`New level. The best possible is ${movesText(level.solution.length)}.${progress}`);
   }
 
   // --- Controls for the board -----------------------------------------------------------------------------------
@@ -126,5 +136,6 @@ export class Game implements Controls {
     if (!this.#won) this.#win.hide();
     this.#undo.disabled = this.#reset.disabled = moves === 0;
     this.#solve.disabled = find<HTMLButtonElement>('#copy').disabled = false;
+    this.#changed();
   }
 }

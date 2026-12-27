@@ -1,7 +1,8 @@
 import type { Board } from './board.ts';
 import { Numbering } from './numbering.ts';
 
-const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+/** The digits of a number in a link, in order. */
+export const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const LENGTH = 7;
 
 // The numbering takes a moment to set up, so that waits until an ID is first needed.

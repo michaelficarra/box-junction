@@ -8,7 +8,7 @@ A sliding-vehicle traffic puzzle that runs entirely in the browser. Clear a way 
 - **Tilt the view** by dragging the road up. Dragging it down returns to overhead.
 - **Turn the board** by dragging the road left or right.
 - **Find a level** by setting how many moves it should need, and how many trucks, cars, and cones it should have. Random opens one of the levels that match.
-- **Share a level** with Copy link. The ID at the end of the address holds the whole board, so a link never stops working.
+- **Share a game** with Copy link, or come back to it later. The address holds the whole board and every move so far, so a link never stops working, and it carries on from the same place. To share a level without your moves, use Reset first.
 - **See how it is done** with Show solution, which plays a solution with the fewest possible moves. Closing it puts your own game back.
 
 On a keyboard, move the focus to the board. Space goes through the vehicles, Shift and Space goes back through them, and the arrow keys slide the chosen one. Escape lets go of it, after which the up and down arrow keys tilt the view, and the left and right ones turn the board.

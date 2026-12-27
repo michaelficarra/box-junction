@@ -84,12 +84,14 @@ These words have a particular meaning here:
 ## 7. Links
 
 - **7.1** Every level has a link of its own, which ends in an ID of 7 letters and digits.
-- **7.2** The address of the page is always the link to the current level. Back and Forward go through the levels that were opened.
-- **7.3** A link goes on leading to the same level for good.
+- **7.2** The address of the page is always the link to the current game. Back and Forward go through the levels that were opened, and find each one as it was left.
+- **7.3** A link goes on leading to the same level, with the same moves, for good.
 - **7.4** A link needs nothing from the list of levels, so it works even when that cannot be loaded.
-- **7.5** Copy link copies the link to the current level. If the browser does not allow that, the page says where else to find it.
+- **7.5** Copy link copies the link to the current game. If the browser does not allow that, the page says where else to find it.
 - **7.6** Without a link, the game opens a random level that needs 6 to 12 moves.
 - **7.7** If a link does not lead to a level, or its board cannot be solved, the page says which, and opens a random level instead.
+- **7.8** Once there are moves, the link also holds each of them, as 1 more letter or digit after a hyphen. It brings back the whole game: where the vehicles are, how many moves there have been, everything that Undo can take back, and the message if the level is solved.
+- **7.9** If the moves in a link are not possible in its level, the page says so, and the level opens from its start.
 
 ## 8. The view
 
@@ -106,7 +108,7 @@ These words have a particular meaning here:
 ## 9. Accessibility
 
 - **9.1** Every vehicle in a level has a name of its own, for use in announcements.
-- **9.2** A screen reader announces each new level, along with the fewest moves that it can be solved in.
+- **9.2** A screen reader announces each new level, along with the fewest moves that it can be solved in, and how many moves its link already has.
 - **9.3** A screen reader announces each move, with the vehicle, the direction, and the distance, and says when that solves the level.
 - **9.4** A screen reader announces each vehicle that is chosen from the keyboard, with its place and how far it can go each way.
 - **9.5** A screen reader announces Undo and Reset.

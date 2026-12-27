@@ -65,7 +65,7 @@ test.describe('the message', () => {
     await expect(game.win).toBeHidden();
     await expect(game.moves).toHaveText('0 moves');
     await expect(game.best).toHaveText(/^Best possible: [4-6]\d$/);
-    await expect(game.page).not.toHaveURL(new RegExp(`#${EASY}$`));
+    await expect(game.page).not.toHaveURL(new RegExp(`#${EASY}`));
   });
 
   test('4.6, 4.8: has no Random when nothing matches the filters, so Reset gets the focus', async ({ game }) => {
