@@ -1,0 +1,9 @@
+/* Only the board is in view, and it takes up as much of the window as its shape allows. */
+html, body { height: 100%; }
+body { display: grid; grid: 100% / 100%; place-items: center; margin: 0; padding: 0; overflow: hidden; background: none; }
+/* The review page has a picture of the board behind this one, which only has to show until the game is ready. */
+body[data-ready] { background: #4d5158; }
+body > .board { width: min(100vw, 100vh * 8.05 / 7); margin: 0; }
+#board { border-radius: 0; }
+/* There is no list of levels here to draw another one from. */
+#win-random { display: none; }

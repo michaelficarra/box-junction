@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <title>Box Junction vehicle colours</title>
+  <meta name="claude:search" content="Colour schemes for the vehicles of Box Junction, a sliding-vehicle traffic puzzle, taken from 48 popular editor and terminal themes such as Base16 Eighties, Nord, Dracula, Solarized, Gruvbox, and xterm. Each one is shown on the real game board with its palette, at 3 levels of crowding. Shortlist the ones you like, or open one to play it.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+  <div id="all">
+    <header>
+      <h1>Vehicle colours from 48 editor and terminal themes</h1>
+      <p>Only the vehicles change. The road and the gold cabrio are the same in all of them. Open a board to play it.</p>
+      <p>A crowded level needs up to 15 colours, and most themes have fewer. Tall swatches are the theme’s own colours, and short ones are shades that I made from them. They run in the order that a level uses them.</p>
+    </header>
+    <div id="bar">
+      <div class="group" role="group" aria-label="Level" data-levels></div>
+      <div class="group" role="group" aria-label="Schemes to show">
+        <button type="button" id="every" aria-pressed="true">All</button>
+        <button type="button" id="kept" aria-pressed="false">Shortlist <span id="count">0</span></button>
+      </div>
+    </div>
+    <main id="schemes"></main>
+    <footer><p>The colours come from the <a href="https://github.com/tinted-theming/schemes">Tinted Theming</a> and <a href="https://github.com/mbadolato/iTerm2-Color-Schemes">iTerm2 Color Schemes</a> collections, and from the defaults of xterm, Windows Terminal, and Synthwave ’84. Any yellow that would pass for the cabrio’s gold is paler here, and any colour that is too dark for the road is lighter.</p></footer>
+  </div>
+  <div id="one" hidden>
+    <nav>
+      <a href="#" id="back">All schemes</a>
+      <b id="title"></b>
+      <div class="group" role="group" aria-label="Level" data-levels></div>
+      <div class="group"><button type="button" id="keep"></button><a id="previous" aria-label="Previous scheme">Previous</a><a id="next" aria-label="Next scheme">Next</a></div>
+    </nav>
+    <div id="stage"></div>
+    <div id="palette"></div>
+  </div>
+  <script type="module" src="./review.ts"></script>
+</body>
+</html>

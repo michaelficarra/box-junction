@@ -1,0 +1,61 @@
+/* The page around the boards. It is neutral, so that the only strong colours near a board are its own. */
+:root { color-scheme: light dark; --page: light-dark(#fff, #1f2227); --ink: light-dark(#1b2027, #f2f1ed); --quiet: light-dark(#535a64, #b9bec6); --line: light-dark(#c9ccd1, #4a5059); --sign: #0f57a8; }
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.5 Barlow, "Helvetica Neue", Arial, sans-serif; }
+h1, h2 { margin: 0; font: 800 44px/1.05 "Barlow Condensed", "Arial Narrow", sans-serif; text-wrap: balance; }
+h2 { font-size: 32px; }
+h3 { margin: 0; font-size: 19px; line-height: 1.25; }
+p { margin: 0; max-width: 68ch; text-wrap: pretty; }
+header, #bar, main, footer { padding: 28px max(16px, (100% - 1480px) / 2); }
+header, footer { background: var(--sign); color: #fff; }
+header { display: grid; gap: 10px; }
+footer a { color: inherit; }
+button { font: 600 16px/1 Barlow, sans-serif; color: inherit; cursor: pointer; }
+
+#bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 24px; padding-block: 6px; background: var(--page); border-bottom: 1px solid var(--line); }
+.group { display: flex; align-items: center; }
+.group button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 6px; background: none; white-space: nowrap; }
+#bar button[aria-pressed=true] { background: var(--sign); color: #fff; }
+
+main { display: grid; gap: 44px; padding-block: 28px 56px; }
+section { display: grid; gap: 16px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 32px 24px; }
+article { display: grid; gap: 8px; align-content: start; }
+article > a { display: block; border-radius: 6px; }
+article > a:hover .picture { outline: 3px solid var(--sign); }
+article > div:last-child { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+article h3 a { color: inherit; text-decoration: none; }
+article h3 a:hover { text-decoration: underline; }
+/* Each of these shows 1 picture from the sheet for the level. */
+.picture { display: block; aspect-ratio: 560 / 487; border-radius: 6px; background: #4d5158 var(--sheet) 0 0 / 700% 700%; }
+.keep { flex: none; min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: none; }
+.keep[aria-pressed=true] { background: var(--sign); border-color: var(--sign); color: #fff; }
+
+/* The swatches lie on the colour of the road, because that is what the vehicles are seen against. */
+.palette { display: flex; align-items: end; gap: 2px; height: 36px; padding: 5px; border-radius: 6px; background: #4d5158; }
+.palette i { flex: 1; height: 100%; border-radius: 2px; }
+.palette .made { height: 50%; }
+:focus-visible { outline: 3px solid light-dark(var(--sign), #8fc0f5); outline-offset: 2px; }
+
+#one { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; padding: 4px 12px; background: var(--sign); color: #fff; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: #fff; font-weight: 600; font-size: 16px; }
+nav button[aria-pressed=true] { background: #fff; color: var(--sign); }
+nav :focus-visible { outline-color: #fff; outline-offset: -3px; }
+nav b { font-size: 18px; }
+#stage { container-type: size; display: grid; grid: 100% / 100%; place-items: center; background: #4d5158; }
+#stage > * { grid-area: 1 / 1; }
+#stage .picture { width: min(100cqw, 100cqh * 8.05 / 7); border-radius: 0; }
+iframe { width: 100%; height: 100%; border: 0; }
+#palette .palette { height: 44px; border-radius: 0; }
+@media (max-width: 640px) {
+  h1 { font-size: 36px; }
+  #bar { padding-inline: 8px; }
+  .group button { padding-inline: 9px; }
+  nav { padding-inline: 4px; }
+  nav b { padding-right: 10px; }
+}
