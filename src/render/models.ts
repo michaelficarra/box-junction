@@ -298,10 +298,9 @@ function trafficCone(b: Builder): void {
 
   b.add('cone', hoop(0.13, 0.06, 0.019), 0.075, 0.585);
   b.block('battery', [-0.185, -0.025], 0.058, [0.575, 0.645], 0.025);
-  // The lamp leans back, so that its face shows both from above and when the view is tilted.
-  const lean = -0.75;
-  b.add('beacon', new SphereGeometry(1, 32, 16).scale(0.092, 0.092, 0.04).rotateX(lean), -0.105, 0.715);
-  b.add('battery', new TorusGeometry(0.09, 0.013, 10, 40).rotateX(lean), -0.105, 0.715);
+  // The lamp stands upright on its battery, and its lens bulges on both sides.
+  b.add('beacon', new SphereGeometry(1, 32, 16).scale(0.092, 0.092, 0.045), -0.105, 0.74);
+  b.add('battery', new TorusGeometry(0.09, 0.013, 10, 40), -0.105, 0.74);
 }
 
 // --- Models -----------------------------------------------------------------------------------------------------
