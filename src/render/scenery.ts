@@ -1,52 +1,178 @@
 import {
   BoxGeometry, CanvasTexture, Color, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PMREMGenerator,
-  RepeatWrapping, Scene, Shape, SRGBColorSpace, Vector2, type Texture, type WebGLRenderer,
+  RepeatWrapping, Scene, Shape, SRGBColorSpace, Vector2, type BufferGeometry, type Texture, type WebGLRenderer,
 } from 'three';
 import { EXIT_ROW, SIZE } from '../engine/board.ts';
 
+/** Returns a source of numbers from 0 to 1 that look random, but that are the same every time. */
+function dice(seed: number): () => number {
+  return () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+}
+
 // --- Barriers ---------------------------------------------------------------------------------------------------
 
-/** Half of a barrier's width at the road, which is also how far its middle is from the edge of the board. */
+/** Half of the room for a barrier's width, which is also how far its middle is from the edge of the board. */
 const BARRIER = 0.21;
+/** The gap between 1 barrier and the next. Along with the gap, every barrier takes up exactly 1 cell of its line. */
+const GAP = 0.07;
+/** How high a barrier is. */
+const TOP = 0.484;
+/**
+ * The size of the sheet of concrete that the barriers are wrapped in, in cells: along the barriers, and then over them.
+ * It is long enough for each barrier around the board to have a stretch of its own.
+ */
+const SHEET = [25, 1.4] as const;
 
-/** Concrete barriers around the board, with a gap at the end of the cabrio's lane and a short road leading away from it. */
-export function barriers(): Group {
+/**
+ * Concrete barriers around the board, with a gap at the end of the cabrio's lane and a short road leading away from it.
+ * Each has a slightly different tone, and stands very slightly out of line, but always clear of the road.
+ */
+export function barriers(map: Texture): Group {
   const group = new Group();
+  const random = dice(11);
   const profile = new Shape([[-0.17, 0], [-0.17, 0.06], [-0.105, 0.16], [-0.06, 0.46], [0.06, 0.46], [0.105, 0.16], [0.17, 0.06], [0.17, 0]].map(([x, y]) => new Vector2(x, y)));
-  const concrete = ['#dedbd3', '#d3d0c8', '#e6e3dc'].map(color => new MeshStandardMaterial({ color, roughness: 0.92 }));
+  const cast = new ExtrudeGeometry(profile, { depth: 1 - GAP, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 }).translate(0, 0.012, (GAP - 1) / 2);
+  const stud = new BoxGeometry(0.06, 0.03, 0.1);
   const reflector = new MeshStandardMaterial({ color: '#ffb300', emissive: '#ff9a00', emissiveIntensity: 0.4 });
-  let count = 0;
 
-  /** Adds a line of barriers that starts at (x, z), and that runs to the right if it is `across`, or otherwise down. */
-  const line = (x: number, z: number, length: number, pieces: number, across: boolean) => {
-    const each = length / pieces;
-    const body = new ExtrudeGeometry(profile, { depth: each - 0.07, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 }).translate(0, 0.012, 0.035 - each / 2);
-    const stud = new BoxGeometry(0.06, 0.03, 0.1);
-    for (let i = 0; i < pieces; i++) {
+  /**
+   * Adds a line of barriers that starts at (x, z), and that runs to the right if it is `across`, or otherwise down.
+   * `outward` is the direction away from the road, as the sign of z if it is `across`, or otherwise of x.
+   */
+  const line = (x: number, z: number, count: number, across: boolean, outward: number) => {
+    for (let along = 0.5; along < count; along++) {
+      const tone = new Color('#e9e5dc').offsetHSL((random() - 0.5) * 0.03, (random() - 0.5) * 0.08, (random() - 0.5) * 0.11);
       const piece = new Group();
-      piece.add(new Mesh(body, concrete[count++ % concrete.length]));
-      for (const along of [-0.28, 0.28]) {
+      piece.add(new Mesh(wrap(cast.clone(), group.children.length + 0.5), new MeshStandardMaterial({ map, color: tone, roughness: 0.92 })));
+      for (const side of [-0.25, 0.25]) {
         const mesh = new Mesh(stud, reflector);
-        mesh.position.set(0, 0.485, along * each);
+        mesh.position.set(0, TOP, side);
         piece.add(mesh);
       }
-      const middle = (i + 0.5) * each;
-      piece.position.set(across ? x + middle : x, 0, across ? z : z + middle);
-      if (across) piece.rotation.y = Math.PI / 2;
+      const nudge = random() * 0.02 * outward;
+      piece.position.set(x + (across ? along : nudge), 0, z + (across ? nudge : along));
+      piece.rotation.y = (across ? Math.PI / 2 : 0) + (random() - 0.5) * 0.04;
       group.add(piece);
     }
   };
 
   const far = SIZE + BARRIER;
-  line(-0.38, -BARRIER, SIZE + 0.76, 4, true);
-  line(-0.38, far, SIZE + 0.76, 4, true);
-  line(-BARRIER, -0.03, SIZE + 0.06, 4, false);
-  line(far, -0.03, EXIT_ROW - 0.02, 1, false);
-  line(far, EXIT_ROW + 1.05, SIZE - EXIT_ROW - 1.02, 2, false);
-  line(SIZE + 0.38, EXIT_ROW - 0.22, 6.4, 4, true);
-  line(SIZE + 0.38, EXIT_ROW + 1.22, 6.4, 4, true);
+  // The lines above and below the board are a little too long for it. They reach past its right-hand corners, because the
+  // edge of the view is so close to the others that it would cut the barriers off.
+  line(-0.38, -BARRIER, SIZE + 1, true, -1);
+  line(-0.38, far, SIZE + 1, true, 1);
+  line(-BARRIER, 0, SIZE, false, -1);
+  line(far, 0, EXIT_ROW, false, 1);
+  line(far, EXIT_ROW + 1, SIZE - EXIT_ROW - 1, false, 1);
+  line(SIZE + 0.41, EXIT_ROW - 0.22, 7, true, -1);
+  line(SIZE + 0.41, EXIT_ROW + 1.22, 7, true, 1);
   group.traverse(object => { object.castShadow = object.receiveShadow = true; });
   return group;
+}
+
+/** Wraps a barrier in the sheet of concrete, with the middle of the barrier at `middle` cells along the sheet. */
+function wrap(body: BufferGeometry, middle: number): BufferGeometry {
+  const [position, normal, uv] = [body.getAttribute('position'), body.getAttribute('normal'), body.getAttribute('uv')];
+  for (let i = 0; i < position.count; i++) {
+    const [x, y] = [position.getX(i), position.getY(i)];
+    // Going over a barrier means going both across and up. At each end, going up has to count as going along as well,
+    // because the concrete would be smeared if the whole end were at the same place along the sheet.
+    const over = Math.sign(x) * (Math.abs(x) + TOP - y);
+    const along = position.getZ(i) - normal.getZ(i) * y;
+    uv.setXY(i, (middle + along) / SHEET[0], 0.5 + over / SHEET[1]);
+  }
+  return body;
+}
+
+/** Weathered concrete, as an unrolled sheet. The top of a barrier is along its middle, and the road is along both edges. */
+export function concrete(): Texture {
+  const [length, girth] = SHEET;
+  const detail = 160;
+  const context = drawing(length * detail, girth * detail);
+  const random = dice(5);
+  const either = () => (random() < 0.5 ? -1 : 1);
+  context.scale(detail, detail);
+  context.translate(0, girth / 2);
+  context.lineCap = context.lineJoin = 'round';
+
+  /** Draws something at a random place along the sheet. Whatever crosses the end carries on at the start. */
+  const scatter = (count: number, make: () => (context: CanvasRenderingContext2D) => void) => {
+    for (let i = 0; i < count; i++) {
+      const along = random() * length;
+      const mark = make();
+      for (const x of [along, along - length]) {
+        context.save();
+        context.translate(x, 0);
+        mark(context);
+        context.restore();
+      }
+    }
+  };
+  const over = () => (random() - 0.5) * girth;
+
+  context.fillStyle = '#f1f0ed';
+  context.fillRect(0, -girth / 2, length, girth);
+  // Soft patches, where the concrete dried unevenly.
+  scatter(220, () => {
+    const [y, radius, colour] = [over(), 0.12 + random() * 0.3, random() < 0.6 ? '120 112 98' : '255 255 255'];
+    return c => {
+      const patch = c.createRadialGradient(0, y, 0, 0, y, radius);
+      patch.addColorStop(0, `rgb(${colour} / 14%)`);
+      patch.addColorStop(1, `rgb(${colour} / 0%)`);
+      c.fillStyle = patch;
+      c.fillRect(-radius, y - radius, radius * 2, radius * 2);
+    };
+  });
+  // Grain.
+  scatter(14000, () => {
+    const [y, size, colour, strength] = [over(), 0.01 + random() * 0.014, random() < 0.65 ? '#77726a' : '#ffffff', 0.08 + random() * 0.2];
+    return c => { c.globalAlpha = strength; c.fillStyle = colour; c.fillRect(0, y, size, size); };
+  });
+  // Small holes that air bubbles left behind.
+  scatter(200, () => {
+    const [y, radius] = [over(), 0.005 + random() * 0.007];
+    return c => { c.globalAlpha = 0.35; c.fillStyle = '#5d584f'; c.beginPath(); c.arc(0, y, radius, 0, Math.PI * 2); c.fill(); };
+  });
+  // Streaks, where rain has run down from the top.
+  scatter(110, () => {
+    const [side, width, reach] = [either(), 0.015 + random() * 0.05, 0.15 + random() * 0.3];
+    return c => {
+      const streak = c.createLinearGradient(0, side * 0.05, 0, side * (0.05 + reach));
+      streak.addColorStop(0, 'rgb(96 88 74 / 20%)');
+      streak.addColorStop(1, 'rgb(96 88 74 / 0%)');
+      c.fillStyle = streak;
+      c.fillRect(0, Math.min(side * 0.05, side * (0.05 + reach)), width, reach);
+    };
+  });
+  // Dirt that has splashed up from the road.
+  for (const side of [-1, 1]) {
+    const dirt = context.createLinearGradient(0, side * 0.42, 0, side * 0.66);
+    dirt.addColorStop(0, 'rgb(84 80 74 / 0%)');
+    dirt.addColorStop(1, 'rgb(84 80 74 / 30%)');
+    context.fillStyle = dirt;
+    context.fillRect(0, side < 0 ? -girth / 2 : 0.42, length, girth / 2 - 0.42);
+  }
+  // Scuffs from tyres.
+  scatter(26, () => {
+    const [y, reach, rise, width] = [either() * (0.46 + random() * 0.1), 0.15 + random() * 0.4, (random() - 0.5) * 0.05, 0.015 + random() * 0.025];
+    return c => { c.globalAlpha = 0.2; c.strokeStyle = '#3c3b3a'; c.lineWidth = width; c.beginPath(); c.moveTo(0, y); c.quadraticCurveTo(reach / 2, y + rise, reach, y); c.stroke(); };
+  });
+  // Chips out of the top edges.
+  scatter(24, () => {
+    const [side, size] = [either(), 0.02 + random() * 0.035];
+    const corners = Array.from({ length: 7 }, (_, i): [number, number] => {
+      const [angle, reach] = [i / 7 * Math.PI * 2, size * (0.6 + random() * 0.6)];
+      return [Math.cos(angle) * reach * 1.5, side * 0.065 + Math.sin(angle) * reach * 0.7];
+    });
+    return c => { c.globalAlpha = 0.35; c.fillStyle = '#857d70'; c.beginPath(); for (const [x, y] of corners) c.lineTo(x, y); c.fill(); };
+  });
+  // Hairline cracks, which start at the top and wander down 1 side.
+  scatter(6, () => {
+    const side = either();
+    const points = Array.from({ length: 9 }, (_, i): [number, number] => [(random() - 0.5) * 0.07, side * (i * 0.07 - 0.06)]);
+    return c => { c.globalAlpha = 0.3; c.strokeStyle = '#5d574d'; c.lineWidth = 0.008; c.beginPath(); for (const [x, y] of points) c.lineTo(x, y); c.stroke(); };
+  });
+  return texture(context);
 }
 
 // --- The road ---------------------------------------------------------------------------------------------------
@@ -78,8 +204,7 @@ export function asphalt(): Mesh {
   const size = 1000;
   const extent = 60;
   const context = drawing(size, size);
-  let seed = 7;
-  const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+  const random = dice(7);
   context.fillStyle = '#4d5158';
   context.fillRect(0, 0, size, size);
   for (let i = 0; i < 6000; i++) {

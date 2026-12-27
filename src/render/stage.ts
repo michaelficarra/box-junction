@@ -5,7 +5,7 @@ import { SIZE, type Board } from '../engine/board.ts';
 import type { Look } from './appearance.ts';
 import { BoardCamera } from './camera.ts';
 import { buildModel, gold } from './models.ts';
-import { asphalt, barriers, markings, sky, studio } from './scenery.ts';
+import { asphalt, barriers, concrete, markings, sky, studio } from './scenery.ts';
 
 /** What to draw, apart from the level itself. */
 export interface View {
@@ -49,7 +49,7 @@ export class Stage {
     Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
     sun.shadow.normalBias = 0.02;
     sun.shadow.radius = 5;
-    this.#scene.add(sun, sun.target, new HemisphereLight('#eaf3ff', '#8d8a80', 0.75), barriers(), asphalt(), markings(), this.#models, ...this.#outlines.values());
+    this.#scene.add(sun, sun.target, new HemisphereLight('#eaf3ff', '#8d8a80', 0.75), barriers(concrete()), asphalt(), markings(), this.#models, ...this.#outlines.values());
   }
 
   /** Prepares everything that is kept in graphics memory, which the browser can take away while the page is in the background. */
