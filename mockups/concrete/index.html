@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <title>Box Junction barrier finishes</title>
+  <meta name="claude:search" content="11 finishes for the concrete barriers in Box Junction, a sliding-vehicle traffic puzzle, shown on the real 3D game board next to the current one. Pick a numbered finish, such as rain-streaked, rusting, tyre-marked, cracked, or mossy concrete, make it stronger or more subtle with a slider, and look from overhead, tilted, or close up. The board can be turned and the vehicles can be moved.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+  <aside>
+    <h1>Barrier finishes</h1>
+    <fieldset id="views"><legend>View</legend></fieldset>
+    <fieldset id="finishes"><legend>Finish</legend></fieldset>
+    <div id="about" aria-live="polite">
+      <h2 id="name"></h2>
+      <p id="how"></p>
+    </div>
+    <label id="wear">Strength of the wear <output id="percent"></output>
+      <input id="strength" type="range" min="0" max="150" step="5" value="100">
+    </label>
+  </aside>
+  <script type="module" src="./try.ts"></script>
+</body>
+</html>
