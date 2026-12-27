@@ -13,7 +13,9 @@ function dice(seed: number): () => number {
 
 /** Half of the room for a barrier's width, which is also how far its middle is from the edge of the board. */
 const BARRIER = 0.21;
-/** The gap between 1 barrier and the next. Along with the gap, every barrier takes up exactly 1 cell of its line. */
+/** How much of a line each barrier takes up, including the gap before the next. 4 of them are as long as the board. */
+const EACH = 1.5;
+/** The gap between 1 barrier and the next. */
 const GAP = 0.07;
 /** How high a barrier is. */
 const TOP = 0.484;
@@ -21,7 +23,7 @@ const TOP = 0.484;
  * The size of the sheet of concrete that the barriers are wrapped in, in cells: along the barriers, and then over them.
  * It is long enough for each barrier around the board to have a stretch of its own.
  */
-const SHEET = [25, 1.4] as const;
+const SHEET = [24, 1.4] as const;
 
 /**
  * Concrete barriers around the board, with a gap at the end of the cabrio's lane and a short road leading away from it.
@@ -31,7 +33,7 @@ export function barriers(map: Texture): Group {
   const group = new Group();
   const random = dice(11);
   const profile = new Shape([[-0.17, 0], [-0.17, 0.06], [-0.105, 0.16], [-0.06, 0.46], [0.06, 0.46], [0.105, 0.16], [0.17, 0.06], [0.17, 0]].map(([x, y]) => new Vector2(x, y)));
-  const cast = new ExtrudeGeometry(profile, { depth: 1 - GAP, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 }).translate(0, 0.012, (GAP - 1) / 2);
+  const cast = new ExtrudeGeometry(profile, { depth: EACH - GAP, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 }).translate(0, 0.012, (GAP - EACH) / 2);
   const stud = new BoxGeometry(0.06, 0.03, 0.1);
   const reflector = new MeshStandardMaterial({ color: '#ffb300', emissive: '#ff9a00', emissiveIntensity: 0.4 });
 
@@ -40,11 +42,12 @@ export function barriers(map: Texture): Group {
    * `outward` is the direction away from the road, as the sign of z if it is `across`, or otherwise of x.
    */
   const line = (x: number, z: number, count: number, across: boolean, outward: number) => {
-    for (let along = 0.5; along < count; along++) {
+    for (let i = 0; i < count; i++) {
+      const along = (i + 0.5) * EACH;
       const tone = new Color('#e9e5dc').offsetHSL((random() - 0.5) * 0.03, (random() - 0.5) * 0.08, (random() - 0.5) * 0.11);
       const piece = new Group();
-      piece.add(new Mesh(wrap(cast.clone(), group.children.length + 0.5), new MeshStandardMaterial({ map, color: tone, roughness: 0.92 })));
-      for (const side of [-0.25, 0.25]) {
+      piece.add(new Mesh(wrap(cast.clone(), (group.children.length + 0.5) * EACH), new MeshStandardMaterial({ map, color: tone, roughness: 0.92 })));
+      for (const side of [-0.42, 0.42]) {
         const mesh = new Mesh(stud, reflector);
         mesh.position.set(0, TOP, side);
         piece.add(mesh);
@@ -57,15 +60,14 @@ export function barriers(map: Texture): Group {
   };
 
   const far = SIZE + BARRIER;
-  // The lines above and below the board are a little too long for it. They reach past its right-hand corners, because the
-  // edge of the view is so close to the others that it would cut the barriers off.
-  line(-0.38, -BARRIER, SIZE + 1, true, -1);
-  line(-0.38, far, SIZE + 1, true, 1);
-  line(-BARRIER, 0, SIZE, false, -1);
-  line(far, 0, EXIT_ROW, false, 1);
-  line(far, EXIT_ROW + 1, SIZE - EXIT_ROW - 1, false, 1);
-  line(SIZE + 0.41, EXIT_ROW - 0.22, 7, true, -1);
-  line(SIZE + 0.41, EXIT_ROW + 1.22, 7, true, 1);
+  line(0, -BARRIER, 4, true, -1);
+  line(0, far, 4, true, 1);
+  line(-BARRIER, 0, 4, false, -1);
+  // The 2 barriers above the exit are too long for the space, so they carry on past the corner of the board.
+  line(far, EXIT_ROW - 2 * EACH, 2, false, 1);
+  line(far, EXIT_ROW + 1, 2, false, 1);
+  line(SIZE + 0.41, EXIT_ROW - 0.22, 5, true, -1);
+  line(SIZE + 0.41, EXIT_ROW + 1.22, 5, true, 1);
   group.traverse(object => { object.castShadow = object.receiveShadow = true; });
   return group;
 }
