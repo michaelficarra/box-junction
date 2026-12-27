@@ -227,12 +227,12 @@ export function asphalt(): Mesh {
   const extent = 60;
   const context = drawing(size, size);
   const random = dice(7);
-  context.fillStyle = '#4d5158';
+  context.fillStyle = '#464a50';
   context.fillRect(0, 0, size, size);
-  for (let i = 0; i < 6000; i++) {
-    context.fillStyle = ['#8d939c', '#2c2f34', '#6b7079'][i % 3];
+  for (let i = 0; i < 13000; i++) {
+    context.fillStyle = ['#838992', '#272a2f', '#626770'][i % 3];
     context.globalAlpha = 0.1 + random() * 0.3;
-    const [speck, x, y] = [2.4 + random() * 5.2, random() * size, random() * size];
+    const [speck, x, y] = [1.6 + random() * 3.5, random() * size, random() * size];
     // Specks that cross an edge carry on at the opposite one, which is what hides the seam.
     for (const dx of [0, -size]) for (const dy of [0, -size]) context.fillRect(x + dx, y + dy, speck, speck);
   }
