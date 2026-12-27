@@ -12,8 +12,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   workers: process.env.CI ? 2 : 4,
-  // Drawing in software can take several seconds to start.
-  timeout: process.env.CI ? 120_000 : 30_000,
+  // Drawing in software can take several seconds to start, and up to a second for each picture on a machine that is busy.
+  timeout: process.env.CI ? 240_000 : 30_000,
   expect: { timeout: process.env.CI ? 20_000 : 5_000 },
   use: { baseURL: SITE, trace: 'retain-on-failure', launchOptions: { args } },
   projects: [

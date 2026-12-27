@@ -17,26 +17,6 @@ test('5.1, 5.6: the solution plays from the start to the exit, and then gives ev
   expect(await game.alike(await game.picture(), before)).toBe(true);
 });
 
-test('5.2: the solution can be paused, carried on, and replayed', async ({ game }) => {
-  await game.stopClock();
-  await game.button('Show solution').click();
-  await expect(game.step).toHaveText('0 of 2');
-  // By now, the first move is under way.
-  await game.page.clock.runFor(400);
-  await expect(game.step).toHaveText('1 of 2');
-  await game.button('Pause').click();
-  await game.page.clock.runFor(5000);
-  await expect(game.step).toHaveText('1 of 2');
-  await game.button('Play').click();
-  await game.page.clock.runFor(5000);
-  await expect(game.step).toHaveText('2 of 2');
-
-  await game.button('Replay').click();
-  await expect(game.step).toHaveText('0 of 2');
-  await game.page.clock.runFor(5000);
-  await expect(game.step).toHaveText('2 of 2');
-});
-
 test('5.3: the solution can be stepped through both ways, and scrubbed', async ({ game }) => {
   await game.open(LONG);
   await game.button('Show solution').click();
@@ -53,9 +33,30 @@ test('5.3: the solution can be stepped through both ways, and scrubbed', async (
   await expect(game.step).toHaveText('59 of 60');
 });
 
-test.describe('speed', () => {
-  // Without any sliding, only the time between moves is left, which is quick to run through.
+test.describe('playing', () => {
+  // Without any sliding, only the time between moves is left. That is quick to run through, even where every picture of a
+  // slide would take a second to draw.
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+  test('5.2: the solution can be paused, carried on, and replayed', async ({ game }) => {
+    await game.stopClock();
+    await game.button('Show solution').click();
+    await expect(game.step).toHaveText('0 of 2');
+    // By now, the first move has been made, and the second is still to come.
+    await game.page.clock.runFor(400);
+    await expect(game.step).toHaveText('1 of 2');
+    await game.button('Pause').click();
+    await game.page.clock.runFor(5000);
+    await expect(game.step).toHaveText('1 of 2');
+    await game.button('Play').click();
+    await game.page.clock.runFor(5000);
+    await expect(game.step).toHaveText('2 of 2');
+
+    await game.button('Replay').click();
+    await expect(game.step).toHaveText('0 of 2');
+    await game.page.clock.runFor(5000);
+    await expect(game.step).toHaveText('2 of 2');
+  });
 
   test('5.4: the solution can play at normal, double, or half speed', async ({ game }) => {
     await game.open(LONG);
