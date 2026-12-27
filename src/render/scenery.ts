@@ -256,10 +256,21 @@ export function markings(): Mesh {
     context.lineTo(SIZE + 6.5, z);
   }
   context.stroke();
+  context.setLineDash([]);
+
+  const word = { x: SIZE + 0.46, z: EXIT_ROW + 0.24, width: 0.983, height: 0.52 };
+  context.save();
+  context.translate(word.x, word.z);
+  stencilExit(context, word.height);
+  context.restore();
+
+  // Only the yellow paint has been driven over enough to wear, so this comes before the crosses.
+  const random = dice(3);
+  for (const z of [EXIT_ROW, EXIT_ROW + 1]) wear(context, random, 0, z - 0.06, SIZE + 6.5, 0.12);
+  wear(context, random, word.x, word.z, word.width, word.height);
 
   context.strokeStyle = 'rgb(255 255 255 / 42%)';
   context.lineWidth = 0.035;
-  context.setLineDash([]);
   context.beginPath();
   for (let x = 0; x <= SIZE; x++) {
     for (let z = 0; z <= SIZE; z++) {
@@ -271,16 +282,90 @@ export function markings(): Mesh {
   }
   context.stroke();
 
-  context.font = '800 0.7px "Barlow Condensed", "Arial Narrow", sans-serif';
-  context.textAlign = 'center';
-  context.textBaseline = 'middle';
-  context.translate(SIZE + 0.95, EXIT_ROW + 0.54);
-  context.scale(0.82, 1.05);
-  context.fillText('EXIT', 0, 0);
-
   const mesh = ground(width, height, new MeshStandardMaterial({ map: texture(context), roughness: 0.95, transparent: true, depthWrite: false }));
   mesh.position.set(width / 2 - margin, 0.002, height / 2 - margin);
   return mesh;
+}
+
+/**
+ * Paints EXIT as if through a road stencil, from the top left corner of the word. A stencil is held together by narrow
+ * bridges, which leave gaps in the letters.
+ */
+function stencilExit(context: CanvasRenderingContext2D, tall: number): void {
+  const [thick, bridge] = [0.09, 0.028];
+  const area = (...points: [x: number, y: number][]) => {
+    context.beginPath();
+    for (const [x, y] of points) context.lineTo(x, y);
+    context.fill();
+  };
+
+  // E: a bridge separates the arms from the upright.
+  context.fillRect(0, 0, thick, tall);
+  context.fillRect(thick + bridge, 0, 0.1, thick);
+  context.fillRect(thick + bridge, (tall - thick) / 2, 0.08, thick);
+  context.fillRect(thick + bridge, tall - thick, 0.1, thick);
+
+  // X: 1 stroke is whole, and a bridge on each side of it interrupts the other.
+  const [left, right, slant] = [0.278, 0.538, 0.1];
+  area([left, 0], [left + slant, 0], [right, tall], [right - slant, tall]);
+  context.globalCompositeOperation = 'destination-out';
+  area([right - slant - bridge, 0], [right + bridge, 0], [left + slant + bridge, tall], [left - bridge, tall]);
+  context.globalCompositeOperation = 'source-over';
+  area([right - slant, 0], [right, 0], [left + slant, tall], [left, tall]);
+
+  // I: a bridge crosses the middle.
+  context.fillRect(0.598, 0, thick, (tall - bridge) / 2);
+  context.fillRect(0.598, (tall + bridge) / 2, thick, (tall - bridge) / 2);
+
+  // T: a bridge separates the bar from the upright.
+  context.fillRect(0.748, 0, 0.235, thick);
+  context.fillRect(0.748 + (0.235 - thick) / 2, thick + bridge, thick, tall - thick - bridge);
+}
+
+/** Makes any paint within an area look as if traffic has worn it down, so that the asphalt starts to show through. */
+function wear(context: CanvasRenderingContext2D, random: () => number, left: number, top: number, width: number, height: number): void {
+  /** Repeats something at random places, as many times as `density` for each cell of the area. */
+  const scatter = (density: number, mark: (x: number, y: number) => void) => {
+    for (let i = 0; i < density * width * height; i++) mark(left + random() * width, top + random() * height);
+  };
+  context.save();
+
+  // Patches where the paint has faded or picked up dirt. These only tint what is already painted.
+  context.globalCompositeOperation = 'source-atop';
+  scatter(60, (x, y) => {
+    const [radius, colour] = [0.04 + random() * 0.09, random() < 0.6 ? '92 66 10' : '255 240 190'];
+    const patch = context.createRadialGradient(x, y, 0, x, y, radius);
+    patch.addColorStop(0, `rgb(${colour} / 34%)`);
+    patch.addColorStop(1, `rgb(${colour} / 0%)`);
+    context.fillStyle = patch;
+    context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  });
+
+  // Everything else takes paint away.
+  context.globalCompositeOperation = 'destination-out';
+  context.fillStyle = context.strokeStyle = '#000';
+  scatter(1500, (x, y) => {
+    context.globalAlpha = 0.12 + random() * 0.4;
+    const size = 0.005 + random() * 0.01;
+    context.fillRect(x, y, size, size);
+  });
+  // Chips.
+  scatter(70, (x, y) => {
+    context.globalAlpha = 0.4 + random() * 0.4;
+    context.beginPath();
+    context.ellipse(x, y, 0.006 + random() * 0.014, 0.005 + random() * 0.007, random() * Math.PI, 0, Math.PI * 2);
+    context.fill();
+  });
+  // Scratches, which mostly follow the traffic.
+  scatter(45, (x, y) => {
+    context.globalAlpha = 0.2 + random() * 0.3;
+    context.lineWidth = 0.004 + random() * 0.005;
+    context.beginPath();
+    context.moveTo(x, y);
+    context.lineTo(x + 0.06 + random() * 0.2, y + (random() - 0.5) * 0.03);
+    context.stroke();
+  });
+  context.restore();
 }
 
 // --- Reflections ------------------------------------------------------------------------------------------------

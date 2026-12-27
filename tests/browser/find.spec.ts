@@ -78,16 +78,13 @@ test.describe('searching', () => {
   });
 });
 
-test('Random waits until there is a board to show a level on', async ({ game }) => {
+test('a level can be played before the fonts have arrived', async ({ game }) => {
   const held = Promise.withResolvers<null>();
-  // The board waits for the font that EXIT is painted with.
-  await game.page.route('**/*condensed*.woff2', async route => { await held.promise; await route.continue(); });
+  await game.page.route('**/*.woff2', async route => { await held.promise; await route.continue(); });
   await game.page.goto(`#${EASY}`, { waitUntil: 'commit' });
-  await game.page.waitForTimeout(800);
-  await expect(game.button('Random')).toBeDisabled();
+  await expect(game.moves).toHaveText('0 moves', { timeout: 2000 });
+  await expect(game.button('Random')).toBeEnabled({ timeout: 2000 });
   held.resolve(null);
-  await expect(game.button('Random')).toBeEnabled();
-  await expect(game.moves).toHaveText('0 moves');
 });
 
 test.describe('links', () => {

@@ -28,8 +28,6 @@ const linkedId = () => location.hash.slice(1);
 
 const levels = new LevelClient();
 let game: Game | null = null;
-/** Settles once there is a game to open levels in. */
-const ready = Promise.withResolvers<null>();
 /** Counts the levels that were asked for, so that only the last one is shown if several are on their way. */
 let requests = 0;
 
@@ -86,8 +84,6 @@ async function loadBuckets(): Promise<readonly Bucket[]> {
   find('#matches').hidden = false;
   try {
     const buckets = await levels.buckets();
-    // The panel can only open levels once it has been given the list.
-    await ready.promise;
     search.show(buckets);
     return buckets;
   } catch (error) {
@@ -102,11 +98,8 @@ async function start(): Promise<void> {
   const buckets = loadBuckets();
   // The panel already says when this fails, and so does anything that waits for it.
   buckets.catch(() => null);
-  // EXIT is painted onto the road with this font, so wait for it, but not for long.
-  await Promise.race([document.fonts.load('800 40px "Barlow Condensed"'), new Promise(resolve => { setTimeout(resolve, 2500); })]).catch(() => null);
   try {
     game = new Game(new BoardView(find<HTMLCanvasElement>('#board')));
-    ready.resolve(null);
   } catch (error) {
     console.warn(error);
     // Everything else on the page needs a board, so leave only the explanation.
