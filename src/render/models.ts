@@ -70,6 +70,7 @@ class Builder {
     const byMaterial = Map.groupBy(this.#parts, ([finish]) => materialFor(finish, paint));
     for (const [material, parts] of byMaterial) {
       const mesh = new Mesh(mergeGeometries(parts.flatMap(([, geometries]) => geometries)), material);
+      mesh.name = parts.map(([finish]) => finish).join(' ');
       mesh.castShadow = mesh.receiveShadow = true;
       group.add(mesh);
     }
@@ -300,11 +301,11 @@ function trafficCone(b: Builder): void {
   // The handle is a flat bar from edge to edge. It is the top half of a slab with a long hole, which stands sunk into the drum.
   const handle = surround({ rear: -0.165, front: 0.165, half: 0.048, radius: 0.03 }, { rear: -0.138, front: 0.138, half: 0.037, radius: 0.02 }, -0.029, 0.058, 0.006);
   b.add('handle', handle.rotateX(Math.PI / 2), 0, 0.585);
-  // The battery is clamped over 1 end of the handle.
-  b.block('battery', [-0.185, -0.025], 0.058, [0.575, 0.645], 0.025);
-  // The lamp stands upright on its battery, and its lens bulges on both sides.
-  b.add('beacon', new SphereGeometry(1, 32, 16).scale(0.092, 0.092, 0.045), -0.105, 0.74);
-  b.add('battery', new TorusGeometry(0.09, 0.013, 10, 40), -0.105, 0.74);
+  // The lamp stands upright on its battery, just clear of the handle, and its lens bulges on both sides.
+  const [along, beside] = [-0.055, 0.074];
+  b.block('battery', [along - 0.065, along + 0.065], 0.036, [0.575, 0.645], 0.025, beside);
+  b.add('beacon', new SphereGeometry(1, 32, 16).scale(0.092, 0.092, 0.04), along, 0.74, beside);
+  b.add('battery', new TorusGeometry(0.09, 0.013, 10, 40), along, 0.74, beside);
 }
 
 // --- Models -----------------------------------------------------------------------------------------------------

@@ -25,6 +25,14 @@ describe.each(every)('the %s', (_, kind, variant) => {
   });
 });
 
+test("the cone's lamp and battery stand clear of its handle", () => {
+  const cone = buildModel('cone', 0, 0);
+  const [handle, lamp, battery] = ['handle', 'beacon', 'battery'].map(name => new Box3().setFromObject(cone.getObjectByName(name)!));
+  expect(handle.isEmpty()).toBe(false);
+  expect(handle.intersectsBox(lamp)).toBe(false);
+  expect(handle.intersectsBox(battery)).toBe(false);
+});
+
 test('there are 4 cars and 4 trucks', () => {
   expect(VARIANTS.car.map(v => v.name)).toEqual(['saloon', 'estate', 'pickup', 'coupé']);
   expect(VARIANTS.truck.map(v => v.name)).toEqual(['tanker', 'semi truck', 'cement mixer', 'tipper']);
