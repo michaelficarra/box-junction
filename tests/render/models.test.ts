@@ -35,7 +35,7 @@ describe.each(every)('the $name', ({ file, kind, variant }) => {
   test('fills most of its cells, but leaves a gap around it', async () => {
     const [length, box] = [kind === 'truck' ? 3 : 2, new Box3().setFromObject(await model())];
     for (const [low, high, size] of [[box.min.x, box.max.x, length], [box.min.z, box.max.z, 1]]) {
-      expect(Math.max(-low, high)).toBeLessThan(size / 2 - 0.02);
+      expect(Math.max(-low, high)).toBeLessThan(size * 0.46);
       expect(high - low).toBeGreaterThan(size * 0.85);
     }
   });

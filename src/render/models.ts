@@ -54,7 +54,7 @@ function materialsFor(colour: number | null): typeof SHARED {
 // --- Models -----------------------------------------------------------------------------------------------------
 
 /** How much of its cells a vehicle fills. The models reach right to the edges, which would leave no gap between neighbours. */
-const FIT = 0.94;
+const FIT = 0.9;
 
 /** The parts of each model that has been loaded, by the name of its file. */
 const loaded = new Map<string, ReadonlyMap<Part, BufferGeometry>>();
