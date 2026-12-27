@@ -17,7 +17,10 @@ import { GROUPS, NOW, type Option } from './marks.ts';
 // The page that compares the marks. Every board on it is live, but they are all drawn by 1 renderer and then copied, because
 // a browser only allows a few renderers on a page. Any of them opens to play.
 
-const OPTIONS: (Option & { title: string })[] = [...GROUPS.flatMap(({ options }) => options).map((option, i) => ({ ...option, title: `${i + 1}. ${option.name}` })), { ...NOW, title: 'White glow' }];
+const LISTED = GROUPS.flatMap(({ options }) => options);
+/** The options in the order of their numbers, which stay the same when more of them are added. */
+const NUMBERED = [...LISTED.filter(({ added }) => !added), ...LISTED.filter(({ added }) => added)];
+const OPTIONS: (Option & { title: string })[] = [{ ...NOW, title: 'White glow' }, ...LISTED.map(option => ({ ...option, title: `${NUMBERED.indexOf(option) + 1}. ${option.name}` }))];
 const all = <Type extends HTMLElement = HTMLElement>(selector: string) => document.querySelectorAll<Type>(selector);
 
 /** The level on the small boards, where a car, a truck, and the cabrio all have room to move. */

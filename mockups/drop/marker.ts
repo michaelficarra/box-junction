@@ -1,4 +1,4 @@
-import { Scene, type Object3D } from 'three';
+import { Color, Scene, SRGBColorSpace, type Object3D } from 'three';
 import type { Board } from '../../src/engine/board.ts';
 import type { Look } from '../../src/render/appearance.ts';
 import { shades } from '../../src/render/colours.ts';
@@ -16,6 +16,12 @@ export function capture<Made>(make: () => Made): { made: Made; scene: Scene } {
   const made = make();
   delete (Scene.prototype as Partial<Scene>).add;
   return { made, scene: scene! };
+}
+
+/** Makes a colour light enough to stand out on the road, and a little stronger, because a thin line looks duller than a vehicle. */
+function brighten(hex: string): string {
+  const { h, s, l } = new Color(hex).getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace);
+  return `#${new Color().setHSL(h, Math.min(1, s * 1.6), Math.max(l, 0.74), SRGBColorSpace).getHexString()}`;
 }
 
 /** Marks where 1 vehicle at a time would land, in the way that an option describes. */
@@ -48,7 +54,7 @@ export class Marker {
     const { kind, variant, colour, reversed } = { ...this.#board.vehicles[vehicle], ...this.#looks[vehicle] };
     if (!this.#marks.has(vehicle)) {
       const paint = colour === null ? { base: '#ebba30', light: '#ffe08a' } : shades(colour);
-      this.#marks.set(vehicle, this.#option.make?.({ length: this.#board.vehicles[vehicle].length, ...paint, model: () => buildVehicle(kind, variant, colour) }));
+      this.#marks.set(vehicle, this.#option.make?.({ length: this.#board.vehicles[vehicle].length, ...paint, bright: brighten(paint.base), model: () => buildVehicle(kind, variant, colour) }));
     }
     const mark = this.#marks.get(vehicle);
     if (mark?.object !== this.#shown) this.hide();

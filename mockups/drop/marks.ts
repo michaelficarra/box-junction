@@ -10,9 +10,10 @@ import { buildCone } from '../../src/render/cone.ts';
 export interface Dragged {
   /** How many cells it takes up. */
   length: number;
-  /** Its body colour, and a lighter shade of it. */
+  /** Its body colour, a lighter shade of it, and one that is as strong but bright enough to stand out on the road. */
   base: string;
   light: string;
+  bright: string;
   /** A fresh copy of its model. */
   model: () => Object3D;
 }
@@ -28,6 +29,8 @@ export interface Option {
   /** What it looks like, in a few words. */
   note: string;
   make?: (dragged: Dragged) => Mark;
+  /** Whether this came after the first round, so that its number follows all of those. */
+  added?: boolean;
   /** Where to show the vehicle itself, if that is not wherever the pointer drags it. */
   shows?: 'steps' | 'landing';
 }
@@ -93,11 +96,18 @@ function around(length: number, spacing: number, inset = 0): [x: number, z: numb
   return [...side([-x, -z], [x, -z]), ...side([x, -z], [x, z]), ...side([x, z], [-x, z]), ...side([-x, z], [-x, -z])];
 }
 
+// The shapes that come in both white and the vehicle's colour.
+const RIM = 'return vec4(colour, 0.9 * exp(-abs(d) * 16.0));';
+/** Any colour is darker than white, so it needs a thicker core to look as bright. */
+const STRONG_RIM = 'return vec4(colour, min(1.0, 1.6 * exp(-abs(d) * 14.0)) * (1.0 - smoothstep(0.15, 0.25, d)));';
+const BRACKETS = 'vec2 q = half_ - abs(p); return vec4(colour, 0.95 * line(d, 0.07) * step(max(q.x, q.y), 0.34));';
+
 export const GROUPS: { name: string; options: Option[] }[] = [
   { name: 'Glows', options: [
     { id: 'amber', name: 'Amber glow', note: 'The same soft patch, in the yellow of the road paint', make: dragged => flat(dragged, PAINT, 'return vec4(colour, 0.72 * smoothstep(0.0, 0.1, -d));') },
     { id: 'own', name: 'Glow in the vehicle’s colour', note: 'The same soft patch, tinted to match whatever you drag', make: dragged => flat(dragged, dragged.base, 'return vec4(colour * 1.1, 0.75 * smoothstep(0.0, 0.1, -d));') },
-    { id: 'rim', name: 'Rim light', note: 'Only the edge glows, and the road shows through the middle', make: dragged => flat(dragged, WHITE, 'return vec4(colour, 0.9 * exp(-abs(d) * 16.0));', 0.2) },
+    { id: 'rim', name: 'Rim light', note: 'Only the edge glows, and the road shows through the middle', make: dragged => flat(dragged, WHITE, RIM, 0.2) },
+    { id: 'rim-own', name: 'Rim light in the vehicle’s colour', note: 'The same glowing edge, tinted to match whatever you drag', added: true, make: dragged => flat(dragged, dragged.bright, STRONG_RIM, 0.25) },
     { id: 'underglow', name: 'Underglow', note: 'Neon in the vehicle’s colour that spills out past its cells', make: dragged => flat(dragged, dragged.light, 'return vec4(colour, d < 0.0 ? 0.85 : 0.85 * exp(-d * 9.0) * (1.0 - smoothstep(0.2, 0.4, d)));', 0.4) },
     { id: 'breathing', name: 'Breathing glow', note: 'A halo that slowly swells and fades', make: dragged => flat(dragged, WHITE, 'float breath = 0.5 + 0.5 * sin(time * 4.0); return vec4(colour, (d < 0.0 ? 1.0 : exp(-d * mix(26.0, 9.0, breath)) * (1.0 - smoothstep(0.2, 0.4, d))) * mix(0.22, 0.6, breath));', 0.4) },
     { id: 'spotlight', name: 'Spotlight', note: 'A warm pool of light, as if from a street lamp', make: dragged => flat(dragged, '#ffe2a0', 'float away = length(p / (half_ + vec2(0.35, 0.3))); return vec4(colour, 0.62 * (1.0 - smoothstep(0.55, 1.0, away)));', 0.35) },
@@ -105,7 +115,8 @@ export const GROUPS: { name: string; options: Option[] }[] = [
   { name: 'Road paint', options: [
     { id: 'outline', name: 'Solid outline', note: 'A crisp white line around the landing cells', make: dragged => flat(dragged, WHITE, 'return vec4(colour, 0.95 * line(d, 0.05));', 0.05) },
     { id: 'dashes', name: 'Dashed outline', note: 'Yellow dashes, like the lines along the cabrio’s lane', make: dragged => flat(dragged, PAINT, 'float way = abs(p.x) > half_.x - 0.1 ? p.y + 0.125 : p.x + 0.125; return vec4(colour, line(d, 0.07) * step(0.4, fract(way * 4.0 + 0.2)));', 0.05) },
-    { id: 'brackets', name: 'Corner brackets', note: 'A mark at each corner, like a camera’s viewfinder', make: dragged => flat(dragged, WHITE, 'vec2 q = half_ - abs(p); return vec4(colour, 0.95 * line(d, 0.07) * step(max(q.x, q.y), 0.34));', 0.05) },
+    { id: 'brackets', name: 'Corner brackets', note: 'A mark at each corner, like a camera’s viewfinder', make: dragged => flat(dragged, WHITE, BRACKETS, 0.05) },
+    { id: 'brackets-own', name: 'Corner brackets in the vehicle’s colour', note: 'The same corners, tinted to match whatever you drag', added: true, make: dragged => flat(dragged, dragged.bright, BRACKETS, 0.05) },
     { id: 'bay', name: 'Parking bay', note: 'White lines at both ends that stick out past the vehicle', make: dragged => flat(dragged, WHITE, 'float ends = line(abs(p.x) - half_.x + 0.03, 0.06); float sides = line(abs(p.y) - 0.5, 0.05) * step(half_.x - 0.3, abs(p.x)) * step(abs(p.x), half_.x + 0.12); return vec4(colour, 0.95 * max(ends * step(abs(p.y), 0.52), sides));', 0.13) },
     { id: 'hatch', name: 'Box junction', note: 'The yellow criss-cross that the game is named after', make: dragged => flat(dragged, PAINT, 'vec2 q = vec2(p.x + p.y, p.x - p.y) * 2.0; float weave = max(line(abs(fract(q.x) - 0.5) - 0.5, 0.17), line(abs(fract(q.y) - 0.5) - 0.5, 0.17)); return vec4(colour, 0.95 * max(weave * step(d, 0.0), line(d, 0.07)));', 0.05) },
     { id: 'stops', name: 'Stop lines', note: 'A thick bar at each end, and nothing along the sides', make: dragged => flat(dragged, WHITE, 'return vec4(colour, 0.95 * step(abs(p.y), 0.46) * under(abs(abs(p.x) - half_.x + 0.05), 0.05));', 0) },
