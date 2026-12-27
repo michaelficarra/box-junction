@@ -1,6 +1,6 @@
 import {
-  BoxGeometry, CanvasTexture, Color, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PMREMGenerator,
-  RepeatWrapping, Scene, Shape, SRGBColorSpace, Vector2, type BufferGeometry, type Texture, type WebGLRenderer,
+  BoxGeometry, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry,
+  PMREMGenerator, RepeatWrapping, Scene, SRGBColorSpace, Vector2, Vector3, type Texture, type WebGLRenderer,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EXIT_ROW, SIZE } from '../engine/board.ts';
@@ -17,8 +17,13 @@ function dice(seed: number): () => number {
 const BARRIER = 0.21;
 /** How long every barrier is. */
 const LENGTH = 1.53;
-/** How far a barrier's edges are rounded off. */
-const BEVEL = 0.012;
+/** 1 side of a barrier's outline, from the road up, as how far out it is and how high. The ends are slightly smaller, to round them off. */
+const OUTLINE = {
+  middle: [[0.182, 0], [0.182, 0.0756], [0.1165, 0.1764], [0.0703, 0.484]],
+  end: [[0.17, 0.012], [0.17, 0.072], [0.105, 0.172], [0.06, 0.472]],
+} as const;
+/** The slots through the bottom of a barrier, for the forks of a forklift: how far each is from the middle, and its size. */
+const SLOT = { from: 0.3, width: 0.2, height: 0.065 };
 /** Half of the thickness of the steel bar in a barrier's loops. */
 const BAR = 0.013;
 /** How high a barrier is. */
@@ -36,8 +41,7 @@ const SHEET = [24, 1.4] as const;
 export function barriers(map: Texture): Group {
   const group = new Group();
   const random = dice(11);
-  const profile = new Shape([[-0.17, 0], [-0.17, 0.06], [-0.105, 0.16], [-0.06, 0.46], [0.06, 0.46], [0.105, 0.16], [0.17, 0.06], [0.17, 0]].map(([x, y]) => new Vector2(x, y)));
-  const cast = new ExtrudeGeometry(profile, { depth: LENGTH - 2 * BEVEL, bevelEnabled: true, bevelSize: BEVEL, bevelThickness: BEVEL, bevelSegments: 2 }).translate(0, BEVEL, BEVEL - LENGTH / 2);
+  const cast = castBarrier();
   const stud = new BoxGeometry(0.06, 0.03, 0.1);
   // The loops at each end lie flat, at heights that let them interlock with the next barrier's, so that a pin could hold
   // them together. The loop on top is for lifting.
@@ -90,6 +94,59 @@ export function barriers(map: Texture): Group {
   row(true, EXIT_ROW + 1.22, 1, 5, SIZE + 0.43, SIZE + 8.4);
   group.traverse(object => { object.castShadow = object.receiveShadow = true; });
   return group;
+}
+
+/** The shape of every barrier, which runs along z and stands at y = 0. */
+function castBarrier(): BufferGeometry {
+  /**
+   * Returns the outline at a place along the barrier, anticlockwise from the bottom right as seen from +z. `rounding` goes
+   * from 0 to 1 at the very end. Anything below `floor` is cut away, by moving it up to where the side is at that height.
+   */
+  const section = (z: number, rounding: number, floor = 0): Vector3[] => {
+    const side = OUTLINE.middle.map(([x, y], i) => {
+      const [endX, endY] = OUTLINE.end[i];
+      return new Vector2(x + (endX - x) * rounding, y + (endY - y) * rounding);
+    });
+    const above = side.findIndex(({ y }) => y > floor);
+    const cut = above > 0 ? side[above - 1].clone().lerp(side[above], (floor - side[above - 1].y) / (side[above].y - side[above - 1].y)) : side[0];
+    const right = side.map((point, i) => (i < above ? cut : point));
+    return [...right.map(({ x, y }) => new Vector3(x, y, z)), ...right.toReversed().map(({ x, y }) => new Vector3(-x, y, z))];
+  };
+
+  // Going along the barrier, a slot begins and ends with 2 outlines at the same place, which its walls are between.
+  const slot = (middle: number) => [-1, 1].flatMap(end => {
+    const z = middle + end * SLOT.width / 2;
+    const [whole, cut] = [section(z, 0), section(z, 0, SLOT.height)];
+    return end < 0 ? [whole, cut] : [cut, whole];
+  });
+  const half = LENGTH / 2;
+  const sections = [
+    section(-half, 1), section(0.0035 - half, 0.29), section(0.012 - half, 0),
+    ...slot(-SLOT.from), ...slot(SLOT.from),
+    section(half - 0.012, 0), section(half - 0.0035, 0.29), section(half, 1),
+  ];
+
+  const points: Vector3[] = [];
+  const count = sections[0].length;
+  for (let i = 1; i < sections.length; i++) {
+    const [near, far] = [sections[i - 1], sections[i]];
+    for (let j = 0; j < count; j++) {
+      const next = (j + 1) % count;
+      points.push(near[j], near[next], far[next], near[j], far[next], far[j]);
+    }
+  }
+  // Close the 2 ends with strips from side to side, because the outline is hollow in places.
+  const [first, last] = [sections[0], sections.at(-1)!];
+  for (let i = 0; i + 1 < count / 2; i++) {
+    const [right, rightAbove, leftAbove, left] = [i, i + 1, count - 2 - i, count - 1 - i];
+    points.push(last[right], last[rightAbove], last[leftAbove], last[right], last[leftAbove], last[left]);
+    points.push(first[right], first[leftAbove], first[rightAbove], first[right], first[left], first[leftAbove]);
+  }
+
+  const body = new BufferGeometry().setFromPoints(points);
+  body.computeVertexNormals();
+  body.setAttribute('uv', new Float32BufferAttribute(points.length * 2, 2));
+  return body;
 }
 
 /** Wraps a barrier in the sheet of concrete, with the middle of the barrier at `middle` cells along the sheet. */

@@ -1,4 +1,6 @@
-import { Box3, DoubleSide, Raycaster, Texture, Vector3, type BufferAttribute, type BufferGeometry, type Mesh, type MeshStandardMaterial, type Object3D } from 'three';
+import {
+  Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Texture, Vector3, type BufferAttribute, type BufferGeometry, type MeshStandardMaterial, type Object3D,
+} from 'three';
 import { describe, expect, test } from 'vitest';
 import { EXIT_ROW, SIZE } from '../../src/engine/board.ts';
 import { buildModel } from '../../src/render/models.ts';
@@ -76,6 +78,33 @@ describe('the barriers', () => {
       const apart = beside.map(box => Math.hypot(...(['x', 'z'] as const).map(axis => Math.max(0, box.min[axis] - first.max[axis], first.min[axis] - box.max[axis]))));
       expect(Math.min(...apart)).toBeLessThan(0.06);
     }
+  });
+
+  test('have 2 slots at the bottom for the forks of a forklift, which go all the way through', () => {
+    const { geometry } = bodies[0];
+    const body = new Mesh(geometry, new MeshBasicMaterial({ side: DoubleSide }));
+    /** Whether a line across the barrier misses it, at a height and a distance along it. */
+    const clear = (y: number, z: number) => new Raycaster(new Vector3(-1, y, z), new Vector3(1, 0, 0)).intersectObject(body).length === 0;
+    const steps = Array.from({ length: 151 }, (_, i) => (i - 75) / 100);
+    const open = steps.filter(z => clear(0.05, z));
+    const starts = open.filter(z => !open.some(other => Math.abs(other - z + 0.01) < 1e-6));
+    expect(starts).toHaveLength(2);
+    // The slots balance, and leave most of the base standing.
+    expect(open.reduce((sum, z) => sum + z, 0)).toBeCloseTo(0);
+    expect(open.length).toBeLessThan(steps.length / 3);
+    // They are only at the bottom.
+    expect(steps.filter(z => clear(0.15, z))).toEqual([]);
+  });
+
+  test('are solid, with every face turned outwards', () => {
+    // The volume beneath each face adds up to the volume of the whole, and only if they all face the right way.
+    const points = bodies[0].geometry.getAttribute('position');
+    const at = (i: number) => new Vector3().fromBufferAttribute(points, i);
+    let volume = 0;
+    for (let i = 0; i < points.count; i += 3) volume += at(i).dot(at(i + 1).cross(at(i + 2))) / 6;
+    // Without its slots, a barrier would come to 0.176.
+    expect(volume).toBeGreaterThan(0.155);
+    expect(volume).toBeLessThan(0.17);
   });
 
   describe('have steel loops', () => {
