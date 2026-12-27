@@ -7,6 +7,10 @@ import { barriers } from '../../src/render/scenery.ts';
 describe('the barriers', () => {
   const pieces = barriers(new Texture()).children;
   const boxes = pieces.map(piece => new Box3().setFromObject(piece, true));
+  /** Whether a barrier is around the board itself, and not along the way out. */
+  const isAround = (_: unknown, i: number) => pieces[i].position.x < SIZE + 0.5;
+  const around = boxes.filter(isAround);
+  const carWidth = new Box3().setFromObject(buildModel('car', 0, 0), true).getSize(new Vector3()).z;
   const bodies = pieces.map(piece => piece.children[0] as Mesh<BufferGeometry, MeshStandardMaterial>);
 
   test('leave every cell and the way out clear', () => {
@@ -23,16 +27,39 @@ describe('the barriers', () => {
   test('are all the same length, which is much longer than a car is wide', () => {
     const lengths = bodies.map(body => new Box3().setFromBufferAttribute(body.geometry.getAttribute('position') as BufferAttribute).getSize(new Vector3()).z);
     expect(Math.max(...lengths) - Math.min(...lengths)).toBeLessThan(1e-6);
-    const car = new Box3().setFromObject(buildModel('car', 0, 0), true).getSize(new Vector3());
-    expect(lengths[0]).toBeGreaterThan(1.5 * car.z);
+    expect(lengths[0]).toBeGreaterThan(1.5 * carWidth);
+  });
+
+  test('meet at every corner of the board, without sticking out beyond it', () => {
+    const middle = 0.21;
+    for (const x of [-middle, SIZE + middle]) {
+      for (const z of [-middle, SIZE + middle]) expect(around.filter(box => box.containsPoint(new Vector3(x, 0.1, z)))).toHaveLength(1);
+    }
+    const all = around.reduce((sum, box) => sum.union(box), new Box3());
+    expect(Math.min(all.min.x, all.min.z)).toBeGreaterThan(-0.45);
+    expect(Math.max(all.max.x, all.max.z)).toBeLessThan(SIZE + 0.45);
+  });
+
+  test('leave no gap that a car could fit through, apart from the exit', () => {
+    // Look along the middle of each side, from 1 corner to the next.
+    const sides = [
+      { across: true, at: -0.21 }, { across: true, at: SIZE + 0.21 }, { across: false, at: -0.21 }, { across: false, at: SIZE + 0.21 },
+    ];
+    const gaps = sides.flatMap(({ across, at }) => {
+      const [along, over] = across ? ['x', 'z'] as const : ['z', 'x'] as const;
+      const spans = around.filter(box => box.min[over] < at && box.max[over] > at).map(box => [box.min[along], box.max[along]]).sort(([a], [b]) => a - b);
+      return spans.slice(1).map(([from], i) => ({ from: spans[i][1], width: from - spans[i][1] }));
+    });
+    const wide = gaps.filter(({ width }) => width > carWidth * 0.6);
+    expect(wide).toHaveLength(1);
+    expect(Math.round(wide[0].from)).toBe(EXIT_ROW);
   });
 
   test('each have a tone and an angle of their own, and a stretch of concrete that no other barrier around the board has', () => {
     const distinct = (values: unknown[]) => new Set(values).size;
     expect(distinct(bodies.map(body => body.material.color.toArray().join()))).toBe(pieces.length);
     expect(distinct(pieces.map(piece => (piece.rotation.y % (Math.PI / 2)).toFixed(6)))).toBe(pieces.length);
-    const around = bodies.filter((_, i) => pieces[i].position.x < SIZE + 0.5);
-    expect(distinct(around.map(body => (body.geometry.getAttribute('uv').getX(0) % 1).toFixed(4)))).toBe(around.length);
+    expect(distinct(bodies.filter(isAround).map(body => (body.geometry.getAttribute('uv').getX(0) % 1).toFixed(4)))).toBe(around.length);
   });
 
   test('look the same every time', () => {

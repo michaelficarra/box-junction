@@ -13,10 +13,10 @@ function dice(seed: number): () => number {
 
 /** Half of the room for a barrier's width, which is also how far its middle is from the edge of the board. */
 const BARRIER = 0.21;
-/** How much of a line each barrier takes up, including the gap before the next. 4 of them are as long as the board. */
-const EACH = 1.5;
-/** The gap between 1 barrier and the next. */
-const GAP = 0.07;
+/** How long every barrier is. */
+const LENGTH = 1.55;
+/** How far a barrier's edges are rounded off. */
+const BEVEL = 0.012;
 /** How high a barrier is. */
 const TOP = 0.484;
 /**
@@ -33,41 +33,43 @@ export function barriers(map: Texture): Group {
   const group = new Group();
   const random = dice(11);
   const profile = new Shape([[-0.17, 0], [-0.17, 0.06], [-0.105, 0.16], [-0.06, 0.46], [0.06, 0.46], [0.105, 0.16], [0.17, 0.06], [0.17, 0]].map(([x, y]) => new Vector2(x, y)));
-  const cast = new ExtrudeGeometry(profile, { depth: EACH - GAP, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 }).translate(0, 0.012, (GAP - EACH) / 2);
+  const cast = new ExtrudeGeometry(profile, { depth: LENGTH - 2 * BEVEL, bevelEnabled: true, bevelSize: BEVEL, bevelThickness: BEVEL, bevelSegments: 2 }).translate(0, BEVEL, BEVEL - LENGTH / 2);
   const stud = new BoxGeometry(0.06, 0.03, 0.1);
   const reflector = new MeshStandardMaterial({ color: '#ffb300', emissive: '#ff9a00', emissiveIntensity: 0.4 });
 
   /**
-   * Adds a line of barriers that starts at (x, z), and that runs to the right if it is `across`, or otherwise down.
-   * `outward` is the direction away from the road, as the sign of z if it is `across`, or otherwise of x.
+   * Adds a row of barriers, spread out evenly so that the first begins at `from` and the last ends at `to`. The row runs to
+   * the right at z = `at` if it is `across`, or otherwise down at x = `at`. `outward` is the direction away from the road.
    */
-  const line = (x: number, z: number, count: number, across: boolean, outward: number) => {
+  const row = (across: boolean, at: number, outward: number, count: number, from: number, to: number) => {
     for (let i = 0; i < count; i++) {
-      const along = (i + 0.5) * EACH;
+      const along = from + LENGTH / 2 + (count > 1 ? i * (to - from - LENGTH) / (count - 1) : 0);
       const tone = new Color('#e9e5dc').offsetHSL((random() - 0.5) * 0.03, (random() - 0.5) * 0.08, (random() - 0.5) * 0.11);
       const piece = new Group();
-      piece.add(new Mesh(wrap(cast.clone(), (group.children.length + 0.5) * EACH), new MeshStandardMaterial({ map, color: tone, roughness: 0.92 })));
+      piece.add(new Mesh(wrap(cast.clone(), (group.children.length + 0.5) * LENGTH), new MeshStandardMaterial({ map, color: tone, roughness: 0.92 })));
       for (const side of [-0.42, 0.42]) {
         const mesh = new Mesh(stud, reflector);
         mesh.position.set(0, TOP, side);
         piece.add(mesh);
       }
       const nudge = random() * 0.02 * outward;
-      piece.position.set(x + (across ? along : nudge), 0, z + (across ? nudge : along));
+      piece.position.set(across ? along : at + nudge, 0, across ? at + nudge : along);
       piece.rotation.y = (across ? Math.PI / 2 : 0) + (random() - 0.5) * 0.04;
       group.add(piece);
     }
   };
 
-  const far = SIZE + BARRIER;
-  line(0, -BARRIER, 4, true, -1);
-  line(0, far, 4, true, 1);
-  line(-BARRIER, 0, 4, false, -1);
-  // The 2 barriers above the exit are too long for the space, so they carry on past the corner of the board.
-  line(far, EXIT_ROW - 2 * EACH, 2, false, 1);
-  line(far, EXIT_ROW + 1, 2, false, 1);
-  line(SIZE + 0.41, EXIT_ROW - 0.22, 5, true, -1);
-  line(SIZE + 0.41, EXIT_ROW + 1.22, 5, true, 1);
+  const [near, far] = [-BARRIER, SIZE + BARRIER];
+  // Going clockwise, each side starts just clear of the side before it, and covers the corner at its other end.
+  const [inner, outer] = [0.02, 0.36];
+  row(true, near, -1, 4, inner, SIZE + outer);
+  row(true, far, 1, 4, -outer, SIZE - inner);
+  row(false, near, -1, 4, -outer, SIZE - inner);
+  // The exit splits this side, which leaves it with wider gaps than the others. They are still too narrow for a car.
+  row(false, far, 1, 1, EXIT_ROW - 0.12 - LENGTH, EXIT_ROW - 0.12);
+  row(false, far, 1, 2, EXIT_ROW + 1.12, SIZE + outer);
+  row(true, EXIT_ROW - 0.22, -1, 5, SIZE + 0.43, SIZE + 8.4);
+  row(true, EXIT_ROW + 1.22, 1, 5, SIZE + 0.43, SIZE + 8.4);
   group.traverse(object => { object.castShadow = object.receiveShadow = true; });
   return group;
 }
