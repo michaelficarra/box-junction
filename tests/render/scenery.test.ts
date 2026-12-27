@@ -98,11 +98,15 @@ describe('the barriers', () => {
       }
     });
 
-    test('at different heights at each end, so that neighbours interlock without touching', () => {
-      const points = steel(pieces[0]);
-      const [one, other] = [points.filter(({ z }) => z > box.max.z), points.filter(({ z }) => z < box.min.z)];
-      const apart = one.flatMap(a => other.map(b => Math.abs(a.y - b.y)));
-      expect(apart.reduce((least, distance) => Math.min(least, distance))).toBeGreaterThan(0.005);
+    test('at different heights at each end, so that neighbours can never collide, however they are placed', () => {
+      const heights = (points: Vector3[]) => [...new Set(points.map(({ y }) => Number(y.toFixed(4))))];
+      for (const piece of pieces) {
+        const points = steel(piece);
+        const [one, other] = [heights(points.filter(({ z }) => z > box.max.z)), heights(points.filter(({ z }) => z < box.min.z))];
+        const clearance = Math.min(...one.flatMap(a => other.map(b => Math.abs(a - b))));
+        // This is more than the thickness of the steel itself.
+        expect(clearance).toBeGreaterThan(0.03);
+      }
     });
 
     test('that never reach into the concrete of another barrier', () => {
