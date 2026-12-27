@@ -47,22 +47,21 @@ test('8.8: the left and right arrow keys turn the board when no vehicle is chose
 
 test("8.9: EXIT faces the cabrio's driver, and the arrow above it points out", async ({ game }) => {
   // The driver sees the E on the left, which is at the top of the screen, and the T on the right. This looks at the places
-  // that only have paint on them if the word is that way around: the upright of the E, and the ends of the bar of the T.
-  // Its bar is so thin that a place at its very end would be partly road, so `bar` is a little further in than `right`.
-  const [left, bar, right] = [2.096, 2.89, 2.93];
-  const [near, middle, far] = [6.21, 6.36, 6.774];
-  const bright = async (x: number, z: number) => await game.brightness([x, z]) > 125;
+  // that only have paint on them if the word is that way around: the upright of the E, and the end of the bar of the T.
+  const [left, right] = [2.045, 2.945];
+  const [near, middle, far] = [6.196, 6.36, 6.804];
+  const bright = async (x: number, z: number) => await game.brightness([x, z]) > 115;
   expect(await bright(middle, left)).toBe(true);
   expect(await bright(middle, right)).toBe(false);
-  expect(await bright(far, bar)).toBe(true);
+  expect(await bright(far, right)).toBe(true);
   expect(await bright(near, right)).toBe(false);
   // The arrow is wide at the back of its head, and narrow both before that and towards its tip.
-  for (const side of [2.37, 2.63]) {
-    expect(await bright(7, side)).toBe(false);
-    expect(await bright(7.19, side)).toBe(true);
-    expect(await bright(7.39, side)).toBe(false);
+  for (const side of [2.375, 2.625]) {
+    expect(await bright(7.1, side)).toBe(false);
+    expect(await bright(7.36, side)).toBe(true);
+    expect(await bright(7.53, side)).toBe(false);
   }
-  expect(await bright(7, 2.5)).toBe(true);
+  expect(await bright(7.1, 2.5)).toBe(true);
 });
 
 test.describe('on every size of screen', () => {

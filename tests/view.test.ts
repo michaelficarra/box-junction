@@ -1,7 +1,7 @@
 import { Box3, Texture, Vector3, type Mesh, type MeshPhysicalMaterial, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { EXIT_ROW, parseBoard, SIZE, type Board } from '../src/engine/board.ts';
-import { BoardCamera, MAX_TILT, type Area } from '../src/render/camera.ts';
+import { BoardCamera, MAX_TILT, WAY_OUT, type Area } from '../src/render/camera.ts';
 import { COLOURS } from '../src/render/colours.ts';
 import { buildCone } from '../src/render/cone.ts';
 import { buildVehicle, loadVehicles, putOnBoard, VEHICLES } from '../src/render/models.ts';
@@ -128,7 +128,7 @@ describe.each(tilts.flatMap(tilt => turns.map(turn => ({ tilt, turn }))))('with 
   test.each(windows)('8.5: the whole board, its exit, and everything on it are in the clear part of $shape window', ({ clear, canvas }) => {
     const view = new BoardCamera();
     view.frame(clear, canvas, tilt, turn);
-    const road = [[0, 0], [SIZE, 0], [0, SIZE], [SIZE, SIZE], [SIZE + 1, EXIT_ROW], [SIZE + 1, EXIT_ROW + 1]].map(([x, z]) => new Vector3(x, 0, z));
+    const road = [[0, 0], [SIZE, 0], [0, SIZE], [SIZE, SIZE], [SIZE + 1, EXIT_ROW], [SIZE + 1, EXIT_ROW + 1], [SIZE + WAY_OUT, EXIT_ROW + 0.5]].map(([x, z]) => new Vector3(x, 0, z));
     for (const place of [...road, ...vehicleParts]) {
       const { x: across, y: up } = place.clone().project(view.camera);
       const [left, top] = [(1 + across) / 2 * canvas.width - clear.left, (1 - up) / 2 * canvas.height - clear.top];

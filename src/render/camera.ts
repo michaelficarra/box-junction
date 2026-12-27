@@ -1,22 +1,26 @@
 import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3, type Object3D, type Ray } from 'three';
-import { SIZE, type Board } from '../engine/board.ts';
+import { EXIT_ROW, SIZE, type Board } from '../engine/board.ts';
 
 /** The furthest that the view can tilt away from straight down, in radians. Any further, and vehicles hide too much of each other. */
 export const MAX_TILT = Math.PI / 4;
+
+/** How far the way out is painted from the edge of the board, up to the tip of its arrow. All of it has to be in view. */
+export const WAY_OUT = 1.58;
 
 /** The place on the road that the board turns around. It is nearer to the exit than the middle is, to show more of the way out. */
 const PIVOT = new Vector3(SIZE / 2 + 0.1, 0, SIZE / 2);
 
 /**
  * The circles around the pivot that have to be in view, so that nothing goes out of view as it turns. The one on the road
- * goes around the corners of the board. The other goes around the tops of the vehicles, which do not quite fill their cells.
+ * goes just beyond the tip of the arrow, and well around the corners of the board. The other goes around the tops of the
+ * vehicles, which do not quite fill their cells.
  */
-const CIRCLES = [{ height: 0, radius: Math.hypot(PIVOT.x, PIVOT.z) }, { height: 1.15, radius: 4.15 }];
+const CIRCLES = [{ height: 0, radius: Math.hypot(SIZE + WAY_OUT - PIVOT.x, EXIT_ROW + 0.5 - PIVOT.z) + 0.05 }, { height: 1.15, radius: 4.15 }];
 /** How far around each circle there is a point to check, in radians. */
 const STEP = Math.PI / 12;
 
 /** How many cells of the road are in view from overhead, along the shorter side of the area that the circles have to fit in. */
-const ACROSS = 8.8;
+const ACROSS = 2 * CIRCLES[0].radius;
 
 /** The height at which a pointer is taken to touch a vehicle, which is about that of a bonnet. */
 const TOUCH_HEIGHT = 0.3;

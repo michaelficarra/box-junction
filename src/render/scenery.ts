@@ -4,6 +4,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EXIT_ROW, SIZE } from '../engine/board.ts';
+import { WAY_OUT } from './camera.ts';
 import { hoop } from './shapes.ts';
 
 /** Returns a source of numbers from 0 to 1 that look random, but that are the same every time. */
@@ -329,7 +330,7 @@ export function asphalt(): Mesh {
  * cells meet at the edge of the board, and EXIT with an arrow.
  */
 export function markings(): Mesh {
-  const [width, height, margin, detail] = [SIZE + 2, SIZE + 0.8, 0.4, 200];
+  const [width, height, margin, detail] = [SIZE + 2.1, SIZE + 0.8, 0.4, 200];
   const context = drawing(width * detail, height * detail);
   context.scale(detail, detail);
   context.translate(margin, margin);
@@ -348,16 +349,15 @@ export function markings(): Mesh {
 
   // The cabrio's driver reads the word on the way out, so it runs across the lane, with its top furthest from the board.
   // It begins in the gap between the barriers, and takes up most of the width between those beside the way out.
-  const word = { x: SIZE + 0.14, z: EXIT_ROW + 0.05, width: 0.68, height: 0.9 };
-  const scale = word.height / STENCIL_WIDTH;
+  const word = { x: SIZE + 0.12, z: EXIT_ROW + 0.01, width: 0.74, height: 0.98 };
   context.save();
   context.translate(word.x + word.width, word.z);
   context.rotate(Math.PI / 2);
-  context.scale(scale, scale);
-  stencilExit(context, word.width / scale);
+  context.scale(word.height, word.height);
+  stencilExit(context, word.width / word.height);
   context.restore();
   // An arrow above the word points the way that the cabrio leaves.
-  const arrow = { x: word.x + word.width + 0.1, z: EXIT_ROW + 0.28, width: 0.54, height: 0.44 };
+  const arrow = { x: SIZE + WAY_OUT - 0.64, z: EXIT_ROW + 0.29, width: 0.64, height: 0.42 };
   stencilArrow(context, arrow);
 
   // Only the yellow paint has been driven over enough to wear, so this comes before the crosses.
@@ -393,7 +393,7 @@ export function markings(): Mesh {
 
 /** Paints an arrow that points to the right, and fills an area. A stencil's bridge separates its head from its shaft. */
 function stencilArrow(context: CanvasRenderingContext2D, { x, z, width, height }: { x: number; z: number; width: number; height: number }): void {
-  const [thick, bridge, head] = [0.12, 0.025, 0.32];
+  const [thick, bridge, head] = [0.15, 0.03, 0.28];
   const [tip, middle] = [x + width, z + height / 2];
   context.fillRect(x, middle - thick / 2, width - head - bridge, thick);
   context.beginPath();
@@ -403,15 +403,13 @@ function stencilArrow(context: CanvasRenderingContext2D, { x, z, width, height }
   context.fill();
 }
 
-/** How wide the word is that `stencilExit` paints. */
-const STENCIL_WIDTH = 0.983;
-
 /**
- * Paints EXIT as if through a road stencil, from the top left corner of the word. A stencil is held together by narrow
- * bridges, which leave gaps in the letters.
+ * Paints EXIT from the top left corner of the word, which is 1 unit wide. It follows the stencils that are sold for car parks,
+ * with letters that are taller than they are wide. The narrow bridges that hold a stencil together leave gaps in the letters.
  */
 function stencilExit(context: CanvasRenderingContext2D, tall: number): void {
-  const [thick, bridge] = [0.1, 0.028];
+  // The strokes that go across are thicker, because a driver sees them from a low angle.
+  const [upright, across, bridge] = [0.072, 0.115, 0.025];
   const area = (...points: [x: number, y: number][]) => {
     context.beginPath();
     for (const [x, y] of points) context.lineTo(x, y);
@@ -419,26 +417,23 @@ function stencilExit(context: CanvasRenderingContext2D, tall: number): void {
   };
 
   // E: a bridge separates the arms from the upright.
-  context.fillRect(0, 0, thick, tall);
-  context.fillRect(thick + bridge, 0, 0.1, thick);
-  context.fillRect(thick + bridge, (tall - thick) / 2, 0.08, thick);
-  context.fillRect(thick + bridge, tall - thick, 0.1, thick);
+  context.fillRect(0, 0, upright, tall);
+  for (const [y, length] of [[0, 0.155], [(tall - across) / 2, 0.115], [tall - across, 0.155]]) context.fillRect(upright + bridge, y, length, across);
 
-  // X: 1 stroke is whole, and a bridge on each side of it interrupts the other.
-  const [left, right, slant] = [0.278, 0.538, 0.11];
-  area([left, 0], [left + slant, 0], [right, tall], [right - slant, tall]);
-  context.globalCompositeOperation = 'destination-out';
-  area([right - slant - bridge, 0], [right + bridge, 0], [left + slant + bridge, tall], [left - bridge, tall]);
-  context.globalCompositeOperation = 'source-over';
+  // X: the stroke that goes down to the right is whole, and a bridge on each side of it interrupts the other.
+  const [left, right, slant] = [0.302, 0.568, 0.09];
   area([right - slant, 0], [right, 0], [left + slant, tall], [left, tall]);
+  context.globalCompositeOperation = 'destination-out';
+  area([left - bridge, 0], [left + slant + bridge, 0], [right + bridge, tall], [right - slant - bridge, tall]);
+  context.globalCompositeOperation = 'source-over';
+  area([left, 0], [left + slant, 0], [right, tall], [right - slant, tall]);
 
-  // I: a bridge crosses the middle.
-  context.fillRect(0.598, 0, thick, (tall - bridge) / 2);
-  context.fillRect(0.598, (tall + bridge) / 2, thick, (tall - bridge) / 2);
+  // I has nothing inside it to hold in place, so it needs no bridge.
+  context.fillRect(0.618, 0, upright, tall);
 
   // T: a bridge separates the bar from the upright.
-  context.fillRect(0.748, 0, 0.235, thick);
-  context.fillRect(0.748 + (0.235 - thick) / 2, thick + bridge, thick, tall - thick - bridge);
+  context.fillRect(0.74, 0, 0.26, across);
+  context.fillRect(0.87 - upright / 2, across + bridge, upright, tall - across - bridge);
 }
 
 /** Makes any paint within an area look as if traffic has worn it down, so that the asphalt starts to show through. */
