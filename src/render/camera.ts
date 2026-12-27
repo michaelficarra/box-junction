@@ -1,8 +1,8 @@
 import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3, type Object3D, type Ray } from 'three';
 import { SIZE, type Board } from '../engine/board.ts';
 
-/** The furthest that the view can tilt away from straight down, in radians. */
-export const MAX_TILT = 0.6;
+/** The furthest that the view can tilt away from straight down, in radians. Any further, and vehicles hide too much of each other. */
+export const MAX_TILT = Math.PI / 4;
 
 /** The place on the road that the board turns around. It is nearer to the exit than the middle is, to show more of the way out. */
 const PIVOT = new Vector3(SIZE / 2 + 0.1, 0, SIZE / 2);

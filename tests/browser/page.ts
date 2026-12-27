@@ -106,7 +106,7 @@ export class GamePage {
 
   /** Tilts the view as far as it goes. */
   async tilt(): Promise<void> {
-    await this.drag(ROAD, [4.7, 0.5]);
+    await this.drag(ROAD, [4.7, -0.5]);
     this.#tilt = MAX_TILT;
   }
 

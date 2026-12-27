@@ -25,9 +25,9 @@ type Drag = { pointer: number } & (
 );
 
 /** How many cells a drag has to cover to tilt the view all the way. */
-const TILT_DRAG = 3;
+const TILT_DRAG = 4;
 /** How many presses of an arrow key tilt the view all the way. */
-const TILT_PRESSES = 6;
+const TILT_PRESSES = 8;
 /** How many cells a drag has to cover to turn the board by a quarter. */
 const TURN_DRAG = 4;
 /** How many presses of an arrow key turn the board by a quarter. */
