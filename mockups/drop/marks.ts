@@ -1,4 +1,4 @@
-import { type BufferGeometry, EdgesGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, Vector2, Vector3, type Object3D } from 'three';
+import { type BufferGeometry, EdgesGeometry, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3, type Object3D } from 'three';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
@@ -62,19 +62,55 @@ export function buildMark({ paint }: Shape, length: number, { base, bright }: Pa
 
 /** The lines along the edges of each shape, which take a moment to work out. */
 const edges = new Map<BufferGeometry, LineSegmentsGeometry>();
+/** The size of the squares on a wireframe, and the width of the lines between them, in cells. */
+const [SQUARE, LINE] = [0.125, 0.016];
+/** How strongly each part of a wireframe is tinted between its lines. The windows are clear, and anything not here is a small light part. */
+const TINTS: Readonly<Record<string, number>> = { paint: 0.16, light: 0.28, dark: 0.08, glass: 0, black: 0.03 };
+const TINT = 0.3;
 
-/** Turns a model of a vehicle into a wireframe. The lines follow its edges, and leave out those between the parts of a smooth surface. */
+/**
+ * Turns a model of a vehicle into a wireframe: a grid of squares that covers all of its surfaces, with a faint tint between
+ * the lines. A grid alone looks flat from overhead, so there are also fainter lines along the edges, to show the shape.
+ */
 export function buildWireframe(model: Object3D, { bright }: Paints): Group {
   const wireframe = new Group();
-  const lines = new LineMaterial({ color: bright, linewidth: 0.018, worldUnits: true, toneMapped: false, transparent: true });
-  // The surfaces are there but cannot be seen, so they only hide the lines behind them. They are pushed back a little, to
-  // keep them from hiding the lines on them as well.
-  const surface = new MeshBasicMaterial({ colorWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 6 });
+  // It is pushed back a little, to keep it from hiding the outline.
+  const grid = new ShaderMaterial({
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 6, uniforms: { bright: { value: plain(bright) }, tint: { value: 0 } },
+    vertexShader: 'varying vec3 place, facing; void main() { place = position; facing = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    // The lines are where the surface meets evenly spaced planes, so they carry on from one side of the vehicle to the next.
+    // The planes that a surface is closest to facing would cross it at odd places, so it leaves those out.
+    fragmentShader: `
+      uniform vec3 bright; uniform float tint;
+      varying vec3 place, facing;
+      void main() {
+        vec3 n = abs(normalize(facing));
+        vec3 away = abs(fract(place / ${SQUARE} + 0.5) - 0.5) * ${SQUARE} / sqrt(max(1.0 - n * n, 0.05));
+        vec3 soft = fwidth(place) + 0.0001;
+        vec3 lines = 1.0 - smoothstep(vec3(${LINE / 2}) - soft / 2.0, vec3(${LINE / 2}) + soft / 2.0, away);
+        lines *= 1.0 - step(max(n.x, max(n.y, n.z)), n);
+        float lit = mix(1.0, clamp(dot(normalize(facing), normalize(vec3(-0.35, 1.0, -0.45))), 0.0, 1.0), 0.5);
+        gl_FragColor = vec4(bright, max(lit * max(lines.x, max(lines.y, lines.z)), tint * lit));
+      }`,
+  });
+  // Only the nearest surfaces are drawn, as on a solid vehicle. This finds them, with the same shader, so that its depths match
+  // those of the grid exactly.
+  const surface = Object.assign(grid.clone(), { colorWrite: false, depthWrite: true });
+  const tinted = (part: string) => {
+    const material = grid.clone();
+    material.uniforms.tint.value = TINTS[part] ?? TINT;
+    return material;
+  };
+  const outline = new LineMaterial({ color: bright, linewidth: 0.018, worldUnits: true, toneMapped: false, transparent: true, opacity: 0.45 });
   for (const part of model.children) {
     if (!(part instanceof Mesh)) continue;
     const { geometry } = part as Mesh;
     if (!edges.has(geometry)) edges.set(geometry, new LineSegmentsGeometry().fromEdgesGeometry(new EdgesGeometry(geometry, 28)));
-    wireframe.add(Object.assign(new Mesh(geometry, surface), { renderOrder: 1 }), Object.assign(new LineSegments2(edges.get(geometry), lines), { renderOrder: 2 }));
+    wireframe.add(
+      Object.assign(new Mesh(geometry, surface), { renderOrder: 1 }),
+      Object.assign(new Mesh(geometry, tinted(part.name)), { renderOrder: 2 }),
+      Object.assign(new LineSegments2(edges.get(geometry), outline), { renderOrder: 3 }),
+    );
   }
   return wireframe;
 }
