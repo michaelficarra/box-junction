@@ -54,28 +54,20 @@ button:disabled { opacity: .45; cursor: default; }
 .options.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .option { display: grid; gap: 10px; align-content: start; }
 .option canvas { width: 100%; height: auto; border-radius: 6px; }
-.option .small { width: 172px; }
-.pair { display: grid; gap: 6px; }
 .note { font-size: 15px; color: var(--quiet); }
 .best { font: 600 14px/1 Barlow, sans-serif; background: var(--paint); color: #1b2027; padding: 4px 8px; border-radius: 4px; vertical-align: middle; white-space: nowrap; margin-inline-start: 6px; }
-#sequence { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
-#sequence li { display: flex; gap: 8px; align-items: center; font-size: 15px; }
-#sequence i { flex: none; width: 34px; height: 34px; border-radius: 6px; border: 1px solid var(--line); }
-#layout-options { display: grid; gap: 40px; }
-.devices { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 24px; align-items: start; }
+.sequence { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; }
+.sequence li { display: flex; gap: 10px; align-items: center; font-size: 15px; }
+.trio { flex: none; display: flex; border-radius: 6px; overflow: hidden; }
+.trio i { width: 20px; height: 34px; }
 
 /* A framed copy of the game. The container query lets the same markup serve both device sizes. */
 .frame { container: app / inline-size; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); }
-.desktop { min-width: 780px; }
-.desktop .app { height: 670px; }
-.phone { border-width: 7px; border-color: #1b2027; border-radius: 30px; }
-.phone .app { height: 690px; }
 .app { display: grid; grid-template-rows: auto minmax(0, 1fr); position: relative; }
 .top { display: flex; align-items: center; gap: 6px; padding: 6px 14px; background: var(--sign); color: #fff; }
 .mark { font-size: 26px; margin-inline-end: auto; white-space: nowrap; }
 .top button { background: none; border-color: transparent; color: #fff; }
 .top button:hover, .top button[aria-pressed=true] { border-color: #fff; }
-.main { overflow: auto; }
 .play { padding: 16px; display: grid; gap: 12px; justify-items: center; align-content: start; }
 .play > * { width: 100%; max-width: 640px; }
 .play canvas { height: auto; border-radius: 8px; touch-action: none; cursor: grab; }
@@ -85,41 +77,16 @@ button:disabled { opacity: .45; cursor: default; }
 .status span { color: var(--quiet); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .find { padding: 16px; display: grid; gap: 16px; align-content: start; background: var(--tint); }
-.tint .find { background: var(--panel); }
 .found { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
 .found b { font-size: 20px; font-variant-numeric: tabular-nums; }
-.results { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
-.results button { padding: 5px 5px 7px; display: grid; gap: 5px; text-align: start; font-weight: 500; font-size: 15px; }
-.results canvas { width: 100%; height: auto; border-radius: 4px; }
-.results button[aria-current=true] { border-color: var(--link); box-shadow: 0 0 0 1.5px var(--link); }
-
-/* C1: search stays beside the board, or beneath it on a phone. */
-[data-layout=C1] .main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
-[data-layout=C1] .play, [data-layout=C1] .find { overflow: auto; }
-/* C2: play and browse are separate screens. */
-[data-layout=C2][data-view=play] .find, [data-layout=C2][data-view=browse] .play { display: none; }
-[data-layout=C2] .find { grid-template-columns: 300px minmax(0, 1fr); gap: 16px 28px; min-height: 100%; align-content: start; }
-[data-layout=C2] .find > .filters { grid-row: 1 / 3; }
-/* C3: search slides up over the lower part of the board. */
-[data-layout=C3] .find { position: absolute; inset: auto 0 0; max-height: 66%; overflow: auto; border-top: 5px solid var(--paint); border-radius: 16px 16px 0 0; box-shadow: 0 -10px 34px rgb(0 0 0 / .32); transition: translate .28s ease-out, visibility .28s; }
-[data-layout=C3][data-view=play] .find { translate: 0 100%; visibility: hidden; }
-[data-layout=C3] .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-[data-layout=C1] .browse { display: none; }
-#hero .app { min-height: 560px; }
-#hero [data-layout=C3] .find { max-height: 78%; }
-
+/* Search sits beside the board, or beneath it on a phone. */
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
 @container app (max-width: 700px) {
-  [data-layout=C1] .main { display: block; }
-  [data-layout=C1] .play, [data-layout=C1] .find { overflow: visible; }
-  [data-layout=C2] .find { grid-template-columns: minmax(0, 1fr); }
-  [data-layout=C2] .find > .filters { grid-row: auto; }
-  [data-layout=C3] .filters { grid-template-columns: minmax(0, 1fr); }
+  .main { display: block; }
   .play { padding: 10px; }
-  .top { padding-inline: 10px 4px; }
-  .top button { padding-inline: 9px; }
 }
 
-/* Filters: D1 is a pair of overlaid native sliders under a histogram, and D2 is a pair of steppers. */
+/* Each filter is a pair of overlaid native sliders under a histogram. */
 .filters { display: grid; gap: 14px 28px; }
 .range { border: 0; padding: 0; margin: 0; }
 .range legend { display: flex; width: 100%; justify-content: space-between; padding: 0; font-weight: 600; }
@@ -134,10 +101,6 @@ button:disabled { opacity: .45; cursor: default; }
 .dual input::-moz-range-track { height: 30px; background: none; }
 .dual input::-webkit-slider-thumb { appearance: none; pointer-events: auto; width: 24px; height: 24px; margin-top: 3px; border-radius: 50%; border: 3px solid var(--link); background: var(--panel); cursor: grab; }
 .dual input::-moz-range-thumb { pointer-events: auto; box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--link); background: var(--panel); cursor: grab; }
-.steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; }
-.stepper { display: flex; align-items: center; }
-.stepper button { width: 44px; padding: 0; font-size: 20px; }
-.stepper output { width: 38px; text-align: center; font-weight: 600; font-size: 18px; font-variant-numeric: tabular-nums; }
 .presets { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Playback: E1 is a scrubber, and E2 adds a list of moves. */
@@ -152,7 +115,5 @@ button:disabled { opacity: .45; cursor: default; }
 
 @media (max-width: 900px) {
   .options, .options.two { grid-template-columns: minmax(0, 1fr); }
-  .devices { grid-template-columns: minmax(0, 1fr); }
-  .phone { max-width: 344px; width: 100%; margin-inline: auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
