@@ -2,6 +2,8 @@
 html, body { height: 100%; }
 body { overflow: hidden; }
 #board { position: absolute; inset: 0; }
+/* The game sets a cursor of its own on the board, whenever the pointer moves. */
+#board.tilting { cursor: ns-resize !important; }
 body > .board { position: absolute; inset: 0 0 0 308px; margin: 0; }
 /* There is no list of levels here to draw another one from. */
 #win-random { display: none; }

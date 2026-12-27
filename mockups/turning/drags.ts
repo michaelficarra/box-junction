@@ -73,6 +73,7 @@ interface Drag {
   outside: boolean;
   /** Whether the drag set off to the side, once that is clear. */
   sideways: boolean | null;
+  /** Whether Shift was held when the drag began. Pressing it or letting it go after that makes no difference. */
   key: boolean;
 }
 
@@ -83,8 +84,10 @@ interface Drag {
 export function takeOver(view: BoardView, game: Game, scheme: () => Scheme): () => void {
   const { canvas } = view;
   let drag: Drag | null = null;
-  /** A finger that is dragging a vehicle, in case it turns out to be the first finger of a twist. */
+  /** Whatever is dragging a vehicle, in case it turns out to be the first of 2 fingers. */
   let held: { id: number; at: Point } | null = null;
+  /** Whether Shift is held at the moment. */
+  let shift = false;
   /** Counts the times that anything moves the view, so that coming to rest can tell when it is no longer wanted. */
   let changes = 0;
 
@@ -167,7 +170,7 @@ export function takeOver(view: BoardView, game: Game, scheme: () => Scheme): () 
       view.look(there ? asked : asked - left, view.turn);
       if (there) asked = null;
       // Tilting moves the road under a pointer that is holding it.
-      if (drag?.pointers.size !== 1) continue;
+      if (drag?.pointers.size !== 1 || drag.key) continue;
       const [point] = drag.pointers.values();
       if (scheme().grips) grip(drag, point);
       else drag.polar = polar(point);
@@ -184,9 +187,26 @@ export function takeOver(view: BoardView, game: Game, scheme: () => Scheme): () 
     if (idle) void lean();
   }, { passive: false });
 
+  /** Shows which way a drag would go if Shift decides that, or which way the one that is under way does. */
+  const showCursor = () => {
+    canvas.classList.toggle('tilting', Boolean(scheme().scrolls) && (drag ? drag.key : shift && !held));
+  };
+  for (const type of ['keydown', 'keyup'] as const) {
+    addEventListener(type, event => {
+      shift = event.shiftKey;
+      showCursor();
+    });
+  }
+
   /** Listens ahead of the game. An event that `take` returns true for never reaches it. */
   const ahead = (type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel', take: (event: PointerEvent) => boolean) => {
-    document.addEventListener(type, event => { if (event.target === canvas && take(event)) event.stopPropagation(); }, true);
+    document.addEventListener(type, event => {
+      if (event.target !== canvas) return;
+      if (take(event)) event.stopPropagation();
+      // The page only hears of keys once it has been clicked, but the pointer always knows about Shift.
+      shift = event.shiftKey;
+      showCursor();
+    }, true);
   };
 
   ahead('pointerdown', event => {
@@ -209,8 +229,9 @@ export function takeOver(view: BoardView, game: Game, scheme: () => Scheme): () 
       return true;
     }
     if (drag) return true;
-    if (game.playable && view.vehicleAt(event) !== null) {
-      if (event.pointerType === 'touch') held = { id: event.pointerId, at: at(event) };
+    // Tilting works from anywhere, because nothing else uses Shift.
+    if (game.playable && view.vehicleAt(event) !== null && !(event.shiftKey && scheme().scrolls)) {
+      held = { id: event.pointerId, at: at(event) };
       return false;
     }
     drag = begin(event);
@@ -225,11 +246,17 @@ export function takeOver(view: BoardView, game: Game, scheme: () => Scheme): () 
     if (!drag.pointers.has(event.pointerId)) return true;
     const twisting = drag.pointers.size > 1;
     const slant = twisting ? slope(drag.pointers) : 0;
+    const before = drag.pointers.get(event.pointerId)!;
     drag.pointers.set(event.pointerId, at(event));
 
     const cell = cellSize(view.clear);
     if (scheme().scrolls && twisting) {
       view.look(drag.tilt + (drag.from.y - centre(drag.pointers).y) / cell / TILT_DRAG * MAX_TILT, view.turn);
+      return true;
+    }
+    if (scheme().scrolls && drag.key) {
+      asked = null;
+      view.look(view.tilt + (before.y - event.clientY) / cell / TILT_DRAG * MAX_TILT, view.turn);
       return true;
     }
     if (scheme().grips) {
