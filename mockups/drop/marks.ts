@@ -19,24 +19,33 @@ const RIM = `
     float d = box(p, half_ - 0.09, 0.14);
     float rim = 0.65 * min(1.0, 1.5 * exp(d > 0.0 ? -d * 30.0 : d * 14.0));`;
 
+/** How strong the brackets are at a place. They are far enough in to leave a gap between them and the crosses. */
+const BRACKETS = `
+    vec2 q = half_ - abs(p);
+    float d = box(p, half_ - 0.1, 0.13);
+    float brackets = 0.95 * line(d, 0.055) * step(max(q.x, q.y), 0.36);`;
+
 export const SHAPES: readonly Shape[] = [
   { id: 'glow', name: 'Glow', short: 'Glow', note: 'A soft patch that fills the landing cells', paint: 'return vec4(base * 1.1, 0.45 * smoothstep(0.0, 0.1, -box(p, half_ - 0.03, 0.18)));' },
   { id: 'rim', name: 'Rim light', short: 'Rim', note: 'A glowing edge, with the road showing through the middle', paint: `${RIM}
     return vec4(bright, rim);` },
-  // These are far enough in to leave a gap between them and the crosses.
-  { id: 'brackets', name: 'Corner brackets', short: 'Brackets', note: 'A crisp mark in each corner', paint: `
-    vec2 q = half_ - abs(p);
-    return vec4(bright, 0.95 * line(box(p, half_ - 0.1, 0.13), 0.055) * step(max(q.x, q.y), 0.36));` },
+  { id: 'brackets', name: 'Corner brackets', short: 'Brackets', note: 'A crisp mark in each corner', paint: `${BRACKETS}
+    return vec4(bright, brackets);` },
   { id: 'both', name: 'Glow and rim light', short: 'Glow and rim', note: 'The glowing edge, around a fainter patch', paint: `${RIM}
-    float glow = 0.24 * smoothstep(0.0, 0.06, -d) * (1.0 - rim);
-    return vec4((bright * rim + base * 1.1 * glow) / max(rim + glow, 0.001), rim + glow);` },
+    return over(rim, d, 0.24);` },
+  { id: 'brackets-glow', name: 'Glow and corner brackets', short: 'Glow and brackets', note: 'The crisp corners, around a fainter patch', paint: `${BRACKETS}
+    return over(brackets, d, 0.38);` },
 ];
 
 export const VEHICLES = [{ id: 'solid', name: 'Solid vehicle' }, { id: 'wire', name: 'Wireframe vehicle' }] as const;
 
 /** A mark together with a way to draw the vehicle. */
 export interface Option { id: string; number: number; shape: Shape; wire: boolean }
-export const OPTIONS: readonly Option[] = VEHICLES.flatMap(({ id }, row) => SHAPES.map((shape, i) => ({ id: `${shape.id}-${id}`, number: row * SHAPES.length + i + 1, shape, wire: id === 'wire' })));
+/** The number of marks in the first round. The numbers of any that came later follow all of those, so that none of them change. */
+const FIRST = 4;
+export const OPTIONS: readonly Option[] = VEHICLES.flatMap(({ id }, row) => SHAPES.map((shape, i) => ({
+  id: `${shape.id}-${id}`, number: i < FIRST ? row * FIRST + i + 1 : VEHICLES.length * i + row + 1, shape, wire: id === 'wire',
+})));
 
 /** Returns a colour as a shader needs it, without any conversion, because the marks have no light on them. */
 const plain = (hex: string) => new Vector3(...[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255));
@@ -54,6 +63,11 @@ export function buildMark({ paint }: Shape, length: number, { base, bright }: Pa
       varying vec2 place;
       float box(vec2 p, vec2 size, float radius) { vec2 q = abs(p) - size + radius; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius; }
       float line(float distance, float width) { float soft = fwidth(distance); return 1.0 - smoothstep(width / 2.0 - soft, width / 2.0 + soft, abs(distance)); }
+      // Lays a mark over a glow, which fills the shape that is \`d\` away.
+      vec4 over(float mark, float d, float strength) {
+        float glow = strength * smoothstep(0.0, 0.06, -d) * (1.0 - mark);
+        return vec4((bright * mark + base * 1.1 * glow) / max(mark + glow, 0.001), mark + glow);
+      }
       vec4 mark(vec2 p) { ${paint} }
       void main() { gl_FragColor = mark(place); }`,
   });

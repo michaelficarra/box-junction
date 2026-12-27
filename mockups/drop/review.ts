@@ -43,7 +43,7 @@ find('#options').innerHTML = DRAWN.map(({ id, name }) => `
     <h2>${name}</h2>
     <div class="cards">${OPTIONS.filter(({ wire }) => wire === (id === 'wire')).map(option => `
       <article data-id="${option.id}">
-        <a href="#${option.id}" aria-label="Play with ${titleOf(option).slice(3).toLowerCase()}"><canvas></canvas></a>
+        <a href="#${option.id}" aria-label="Play with ${titleOf(option).replace(/^\d+\. /, '').toLowerCase()}"><canvas></canvas></a>
         <div><h3><a href="#${option.id}">${titleOf(option)}</a></h3><p>${option.shape.note}</p></div>
       </article>`).join('')}</div>
   </section>`).join('');
