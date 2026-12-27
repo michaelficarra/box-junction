@@ -5,7 +5,7 @@ import {
 import { SIZE, type Board } from '../engine/board.ts';
 import { turnCone, type Look } from './appearance.ts';
 import { BoardCamera, type Area } from './camera.ts';
-import { glow } from './colours.ts';
+import { lightFor } from './colours.ts';
 import { buildCone, cover } from './cone.ts';
 import { buildVehicle, gold, putOnBoard } from './models.ts';
 import { asphalt, barriers, concrete, markings, sheeting, sky, studio } from './scenery.ts';
@@ -39,7 +39,7 @@ export class Stage {
   readonly #lights = new Map([2, 3].map(length => [length, landingLight(length)]));
   #vehicles: Group[] = [];
   /** The colour of the light that marks where each vehicle would land. */
-  #glows: string[] = [];
+  #lightColours: string[] = [];
   #board: Board | null = null;
   #positions: readonly number[] = [];
 
@@ -89,7 +89,7 @@ export class Stage {
       return model;
     });
     this.#models.add(...this.#vehicles);
-    this.#glows = looks.map(({ colour }) => glow(colour));
+    this.#lightColours = looks.map(({ colour }) => lightFor(colour));
   }
 
   draw({ positions, chosen, landing, clear, tilt, turn }: View): void {
@@ -114,7 +114,7 @@ export class Stage {
     this.#vehicles.forEach((model, i) => putOnBoard(model, vehicles[i], positions[i]));
     mark(this.#outlines, chosen, positions[chosen ?? 0]);
     mark(this.#lights, landing?.vehicle ?? null, landing?.position ?? 0);
-    if (landing) (this.#lights.get(vehicles[landing.vehicle].length)!.material.uniforms.colour.value as Color).set(this.#glows[landing.vehicle]);
+    if (landing) (this.#lights.get(vehicles[landing.vehicle].length)!.material.uniforms.colour.value as Color).set(this.#lightColours[landing.vehicle]);
     this.#renderer.render(this.#scene, this.#view.camera);
   }
 

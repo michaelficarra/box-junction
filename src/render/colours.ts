@@ -30,7 +30,7 @@ export function shades(index: number): Paint {
 }
 
 /** Returns the colour of the light that marks where a vehicle would land, given its colour from the sequence, or `null` for gold. */
-export function glow(colour: number | null): string {
+export function lightFor(colour: number | null): string {
   // The deeper colours would hardly show on the road.
   return adjust(colour === null ? GOLD : COLOURS[colour % COLOURS.length][1], lightness => Math.max(lightness, 0.8), 1);
 }
