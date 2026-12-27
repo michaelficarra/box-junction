@@ -37,21 +37,24 @@ button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 .sign :focus-visible, .top :focus-visible { outline-color: #fff; }
 
-/* The picker is 1 row of radio groups, followed by the summary to send back. */
-#picker { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: end; }
-#picker fieldset { border: 0; margin: 0; padding: 0; }
+/* The picker is 1 row of controls, followed by the summary to send back. */
+#picker, #view { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: end; }
+#view { align-items: center; }
+#picker fieldset, #view fieldset { border: 0; margin: 0; padding: 0; }
+.only { display: grid; gap: 4px; font-weight: 600; font-size: 15px; }
+select { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+#summary { margin: 0; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 6px; font: inherit; white-space: pre-wrap; }
 #picker legend { padding: 0 0 4px; font-weight: 600; font-size: 15px; }
 .segments { display: flex; }
 .segments label { position: relative; }
 .segments input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
-.segments span { display: grid; place-items: center; min-width: 48px; min-height: 44px; border: 1.5px solid var(--line); margin-inline-start: -1.5px; background: var(--panel); font-weight: 600; }
+.segments span { display: grid; place-items: center; min-width: 48px; min-height: 44px; padding-inline: 12px; border: 1.5px solid var(--line); margin-inline-start: -1.5px; background: var(--panel); font-weight: 600; }
 .segments label:first-child span { border-radius: 6px 0 0 6px; margin: 0; }
 .segments label:last-child span { border-radius: 0 6px 6px 0; }
 .segments input:checked + span { background: var(--sign); border-color: var(--sign); color: #fff; }
 .segments input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 2px; z-index: 1; }
 
-.options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; align-items: start; }
-.options.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: start; }
 .option { display: grid; gap: 10px; align-content: start; }
 .option canvas { width: 100%; height: auto; border-radius: 6px; }
 .note { font-size: 15px; color: var(--quiet); }
@@ -60,6 +63,20 @@ button:disabled { opacity: .45; cursor: default; }
 .sequence li { display: flex; gap: 10px; align-items: center; font-size: 15px; }
 .trio { flex: none; display: flex; border-radius: 6px; overflow: hidden; }
 .trio i { width: 20px; height: 34px; }
+
+/* 1 row for each style. Trucks get wider cards, so that every vehicle is drawn to the same scale. */
+#cards { display: grid; gap: 36px; }
+.style { display: grid; gap: 6px; }
+.cards { display: grid; grid-template-columns: 2fr 2fr 3fr; gap: 14px; margin-top: 6px; }
+.card { display: grid; gap: 4px; align-content: start; }
+.card canvas { width: 100%; height: auto; border-radius: 6px; cursor: grab; touch-action: pan-y; }
+.card label { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
+.card input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--link); }
+.card:has(input:not(:checked)) canvas { opacity: .35; }
+@media (max-width: 700px) {
+  .cards { grid-template-columns: 1fr 1fr; }
+  .card:last-child { grid-column: 1 / -1; }
+}
 
 /* A framed copy of the game. The container query lets the same markup serve both device sizes. */
 .frame { container: app / inline-size; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); }
@@ -70,15 +87,15 @@ button:disabled { opacity: .45; cursor: default; }
 .top button:hover, .top button[aria-pressed=true] { border-color: #fff; }
 .play { padding: 16px; display: grid; gap: 12px; justify-items: center; align-content: start; }
 .play > * { width: 100%; max-width: 640px; }
-.play canvas { height: auto; border-radius: 8px; touch-action: none; cursor: grab; }
-.play canvas.dragging { cursor: grabbing; }
+.play canvas { height: auto; border-radius: 8px; touch-action: none; }
 .status { display: flex; flex-wrap: wrap; gap: 2px 18px; justify-content: space-between; align-items: baseline; }
 .status b { font-size: 20px; font-variant-numeric: tabular-nums; }
 .status span { color: var(--quiet); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .find { padding: 16px; display: grid; gap: 16px; align-content: start; background: var(--tint); }
-.found { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
-.found b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.find b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.row { display: flex; gap: 8px; }
+.row .primary { margin-inline-start: auto; }
 /* Search sits beside the board, or beneath it on a phone. */
 .main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
 @container app (max-width: 700px) {
@@ -101,19 +118,14 @@ button:disabled { opacity: .45; cursor: default; }
 .dual input::-moz-range-track { height: 30px; background: none; }
 .dual input::-webkit-slider-thumb { appearance: none; pointer-events: auto; width: 24px; height: 24px; margin-top: 3px; border-radius: 50%; border: 3px solid var(--link); background: var(--panel); cursor: grab; }
 .dual input::-moz-range-thumb { pointer-events: auto; box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--link); background: var(--panel); cursor: grab; }
-.presets { display: flex; flex-wrap: wrap; gap: 8px; }
 
-/* Playback: E1 is a scrubber, and E2 adds a list of moves. */
+/* Solution playback. */
 .player { display: grid; gap: 10px; }
 .transport { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .transport .count { margin-inline-start: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
 .scrub { width: 100%; height: 30px; margin: 0; accent-color: var(--link); }
-.moves { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; max-height: 212px; overflow: auto; }
-.moves button { width: 100%; display: flex; gap: 8px; align-items: center; padding: 4px 8px; font-weight: 500; font-size: 15px; text-align: start; }
-.moves i { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 1px solid rgb(0 0 0 / .35); }
-.moves button[aria-current=true] { border-color: var(--link); box-shadow: 0 0 0 1.5px var(--link); }
 
 @media (max-width: 900px) {
-  .options, .options.two { grid-template-columns: minmax(0, 1fr); }
+  .options { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

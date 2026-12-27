@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Box Junction mockups</title>
-<meta name="claude:search" content="Design options for Box Junction, a sliding-vehicle traffic puzzle. Compare 3D vehicle models, camera angles, pastel colours, road markings, and solution playback, try them together on a playable board, and copy your choices. Blue road-sign styling, with a gold convertible among pastel cars and trucks.">
+<meta name="claude:search" content="Design options for Box Junction, a sliding-vehicle traffic puzzle. Review 18 original 3D vehicles in 6 styles, from vintage to futuristic, compare pastel shades and lane markings, try them on a playable board that tilts, and copy your choices. Blue road-sign styling, with a gold convertible among pastel cars and trucks.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600;700&display=swap">
@@ -12,43 +12,34 @@
 <body>
 <header class="band sign">
   <h1>Box Junction mockups</h1>
-  <p>Second round, now in 3D. The board below is playable: drag a vehicle, press Random, or show the solution. Choose 1 option from each group and the board updates. Then copy your choices and send them back with any comments.</p>
+  <p>Third round. Drag a vehicle to slide it, or drag the road down to tilt the view. There are 3 things left to choose: which vehicles to include, how strong the light and dark shades are, and how the cabrio lane is marked.</p>
 </header>
 
 <section class="band" aria-labelledby="try-title">
   <h2 id="try-title" class="hidden">Your combination</h2>
   <form id="picker"></form>
+  <pre id="summary" hidden></pre>
   <p id="problem" hidden>The 3D view could not start. It needs WebGL, and access to cdn.jsdelivr.net for the 3D library.</p>
   <div id="hero" class="frame"></div>
 </section>
 
-<section class="band tint" id="models" aria-labelledby="f-title">
-  <h2 id="f-title">F. Models</h2>
-  <p>All modelled from scratch. There are 3 cars (saloon, estate, and pickup) and 3 trucks (container, tanker, and tipper).</p>
-  <div id="model-options" class="options two"></div>
+<section class="band tint" id="vehicles" aria-labelledby="v-title">
+  <h2 id="v-title">Vehicles</h2>
+  <p>There are 6 styles, each with a cabrio, a car, and a truck. Untick anything you don't want, and the board above updates. Drag a vehicle to turn it round.</p>
+  <form id="view"><fieldset><legend class="hidden">Show the vehicles</legend><div class="segments"><label><input type="radio" name="view" id="view-angle" value="angle" checked><span>At an angle</span></label><label><input type="radio" name="view" id="view-above" value="above"><span>From above</span></label></div></fieldset><b id="tally" role="status"></b></form>
+  <div id="cards"></div>
 </section>
 
-<section class="band" id="camera" aria-labelledby="g-title">
-  <h2 id="g-title">G. Camera</h2>
-  <div id="camera-options" class="options two"></div>
-</section>
-
-<section class="band tint" id="colours" aria-labelledby="h-title">
+<section class="band" id="colours" aria-labelledby="h-title">
   <h2 id="h-title">H. Colours</h2>
-  <p>Each vehicle uses 3 shades of its colour: light for roofs and cabs, the colour itself for bodywork, and dark for bumpers and trim. Vehicles take the colours in this order, reading the start position from the top left. The cabrio is always metallic gold.</p>
-  <div id="palette-options" class="options two"></div>
+  <p>Each vehicle uses 3 shades of its colour: light, the colour itself, and dark.</p>
+  <div id="palette-options" class="options"></div>
 </section>
 
-<section class="band" id="road" aria-labelledby="j-title">
-  <h2 id="j-title">J. Road</h2>
-  <p>The cabrio lane is hatched from end to end and leads out through a gap in the jersey barriers.</p>
-  <div id="mark-options" class="options two"></div>
-</section>
-
-<section class="band tint" id="playback" aria-labelledby="e-title">
-  <h2 id="e-title">E. Solution playback</h2>
-  <p>Unchanged from the first round, and still open.</p>
-  <div id="playback-options" class="options two"></div>
+<section class="band tint" id="lane" aria-labelledby="k-title">
+  <h2 id="k-title">K. Cabrio lane</h2>
+  <p>Both show the cabrio at the end of a level, with its front half through the exit.</p>
+  <div id="lane-options" class="options"></div>
 </section>
 
 <footer class="band sign">

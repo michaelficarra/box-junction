@@ -1,5 +1,7 @@
 // The board model and the colour sequence, shared by the 3D scene and the page.
 export const N = 6;
+// The cabrio's position once it has left. It finishes with its front half through the gap in the barriers.
+export const EXIT_AT = N - 1;
 
 // Vehicles take these colours in reading order of the start position, so a level always looks the same.
 // The set was spread as far apart as the pastel range allows, then ordered so that neighbours contrast.
@@ -20,10 +22,10 @@ function adjust(hex, lightness, strength) {
     .map(v => Math.round(255 * Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))).toString(16).padStart(2, '0')).join('');
 }
 
-/** Returns a colour with its light and dark variants. Palette H2 is a softer version of the same sequence. */
+/** Returns a colour with its light and dark variants. H3 spreads the variants further apart than H1. */
 export function shades(index, palette) {
-  const hex = SEQUENCE[index % SEQUENCE.length][1], base = palette === 'H2' ? adjust(hex, L => L + 0.03, 0.68) : hex;
-  return { base, light: adjust(base, L => L + (0.985 - L) * 0.6, 0.55), dark: adjust(base, L => L - 0.24, 1.05) };
+  const base = SEQUENCE[index % SEQUENCE.length][1], [lift, wash, drop, depth] = palette === 'H3' ? [0.82, 0.42, 0.33, 1.12] : [0.6, 0.55, 0.24, 1.05];
+  return { base, light: adjust(base, L => L + (0.985 - L) * lift, wash), dark: adjust(base, L => L - drop, depth) };
 }
 
 /** Reads a 36-character board: `o` empty, `x` cone, `A` the cabrio, and other letters for other vehicles. */
@@ -36,11 +38,13 @@ export function parse(board) {
     const vertical = i % N === N - 1 || board[i + 1] !== c;
     vehicles.set(c, { id: c, vertical, line: vertical ? i % N : Math.floor(i / N), pos: vertical ? Math.floor(i / N) : i % N, len: 1 });
   });
+  // `order` counts vehicles of the same kind, so that a level cycles evenly through the models on offer.
   let next = 0;
+  const order = { cabrio: 0, car: 0, truck: 0 };
   for (const v of vehicles.values()) {
     v.kind = v.id === 'A' ? 'cabrio' : v.len === 3 ? 'truck' : 'car';
     v.name = v.kind === 'cabrio' ? 'Gold' : SEQUENCE[next % SEQUENCE.length][0];
-    v.variant = next % 3;
+    v.order = order[v.kind]++;
     v.color = v.kind === 'cabrio' ? -1 : next++;
     // Some vehicles face the other way, for variety. The cabrio always faces the exit.
     v.flip = v.kind !== 'cabrio' && (v.line + v.pos + next) % 2 === 1;
