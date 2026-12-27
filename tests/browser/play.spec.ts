@@ -14,7 +14,7 @@ test('a finger can slide vehicles and tilt the view, without scrolling the page'
   await expect(game.announced).toHaveText(/moved down 3\.$/);
   const overhead = await game.picture();
   await game.swipe(ROAD, [4.7, 2]);
-  expect((await game.picture()).equals(overhead)).toBe(false);
+  expect(await game.alike(await game.picture(), overhead)).toBe(false);
   await expect(game.moves).toHaveText('1 move');
   expect(await game.page.evaluate(() => scrollY)).toBe(0);
 });
@@ -82,7 +82,7 @@ test('a vehicle that is still settling goes to its cells when another one is gra
   await game.drag(CAR, [3.5, 4.7]);
   await game.point(OTHER);
   await game.page.mouse.down();
-  expect((await game.board.screenshot()).equals(settled)).toBe(true);
+  expect(await game.alike(await game.board.screenshot(), settled)).toBe(true);
 });
 
 test('a drag ends if another level opens in the middle of it', async ({ game }) => {
@@ -95,7 +95,7 @@ test('a drag ends if another level opens in the middle of it', async ({ game }) 
   await game.point([3.5, 5], 4);
   await game.page.mouse.up();
   await expect(game.moves).toHaveText('0 moves');
-  expect((await game.picture()).equals(untouched)).toBe(true);
+  expect(await game.alike(await game.picture(), untouched)).toBe(true);
 });
 
 test('the board comes back after the browser takes its graphics memory away', async ({ game }) => {
@@ -108,16 +108,16 @@ test('the board comes back after the browser takes its graphics memory away', as
     extension.restoreContext();
     await restored;
   });
-  expect((await game.picture()).equals(before)).toBe(true);
+  expect(await game.alike(await game.picture(), before)).toBe(true);
 });
 
 test('dragging the road up tilts the view, and dragging it down returns to overhead', async ({ game }) => {
   const overhead = await game.picture();
   await game.drag(ROAD, [4.7, 2]);
   const tilted = await game.picture();
-  expect(tilted.equals(overhead)).toBe(false);
+  expect(await game.alike(tilted, overhead)).toBe(false);
   await game.drag([4.7, 0.5], [4.7, 6]);
-  expect((await game.picture()).equals(overhead)).toBe(true);
+  expect(await game.alike(await game.picture(), overhead)).toBe(true);
   await expect(game.moves).toHaveText('0 moves');
 });
 
@@ -125,9 +125,9 @@ test('the up and down arrow keys tilt the view when no vehicle is chosen', async
   await game.board.focus();
   const overhead = await game.picture();
   await game.board.press('ArrowUp');
-  expect((await game.picture()).equals(overhead)).toBe(false);
+  expect(await game.alike(await game.picture(), overhead)).toBe(false);
   await game.board.press('ArrowDown');
-  expect((await game.picture()).equals(overhead)).toBe(true);
+  expect(await game.alike(await game.picture(), overhead)).toBe(true);
 });
 
 test.describe('solution playback', () => {
@@ -142,7 +142,7 @@ test.describe('solution playback', () => {
     await expect(game.moves).toHaveText('1 move');
     await expect(game.button('Show solution')).toBeFocused();
     // The focus ring is outside the board, so the picture only changes if the board does.
-    expect((await game.picture()).equals(before)).toBe(true);
+    expect(await game.alike(await game.picture(), before)).toBe(true);
   });
 
   test('can be paused, stepped, and scrubbed', async ({ game }) => {

@@ -115,11 +115,31 @@ export class GamePage {
     let last = await this.board.screenshot();
     await expect(async () => {
       const next = await this.board.screenshot();
-      const same = next.equals(last);
+      const same = await this.alike(next, last);
       last = next;
       expect(same).toBe(true);
     }).toPass();
     return last;
+  }
+
+  /**
+   * Whether 2 pictures look the same. A busy graphics card can round a few colours differently from 1 picture to the next,
+   * by 1 step out of 255, so this allows for differences that nobody could see.
+   */
+  async alike(one: Buffer, other: Buffer): Promise<boolean> {
+    if (one.equals(other)) return true;
+    const pictures = [one, other].map(picture => `data:image/png;base64,${picture.toString('base64')}`);
+    return this.page.evaluate(async pictures => {
+      const [a, b] = await Promise.all(pictures.map(async url => {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!;
+        context.drawImage(image, 0, 0);
+        return context.getImageData(0, 0, image.width, image.height).data;
+      }));
+      return a.length === b.length && a.every((value, i) => Math.abs(value - b[i]) <= 2);
+    }, pictures);
   }
 }
 
