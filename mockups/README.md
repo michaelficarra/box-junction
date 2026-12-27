@@ -1,0 +1,18 @@
+# Mockups
+
+The design that was approved on 26 December 2026, after 6 rounds of review. These pages are a throwaway prototype: they show how the game should look and behave, while the real code in `src/` is written separately and test-first.
+
+To open them, run `python3 -m http.server --directory mockups` from the project root.
+
+## What was approved
+
+- **Layout:** the board, with the search panel beside it, or below it on a phone. Each filter is a range slider under a histogram. The Default, Clear filters, and Random buttons share 1 row, and there are no level previews.
+- **Camera:** straight down. Dragging up from anywhere that is not a vehicle tilts the view, and dragging down returns it to overhead.
+- **Board:** jersey barriers with a gap at the exit, a dashed yellow line on each side of the cabrio's lane, a faint white cross at every cell corner, and asphalt out to the edges of the view.
+- **Vehicles:** 1 smooth, everyday style. The cars are a saloon, an estate, a pickup, and a coupé. The trucks are a tanker, a semi truck, a cement mixer, and a tipper.
+- **Colours:** 15 pastels in a fixed order, each with a light and a dark shade. The cabrio is always polished yellow gold.
+- **Dragging:** vehicles stay on the road, and only the cursor changes. A vehicle chosen from the keyboard gets a white outline.
+- **Finish:** the cabrio drives out until its front half is through the gap.
+- **Solution playback:** a scrubber with transport controls.
+
+All models were made for this project.
