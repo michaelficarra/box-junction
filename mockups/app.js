@@ -69,7 +69,7 @@ class Game {
       ${this.solution ? `<div class="player"><input class="scrub" id="scrub" type="range" min="0" max="${solution.length}" value="${this.step}" aria-label="Position in the solution">
       <div class="transport"><button data-do="back" aria-label="Previous move">◀</button><button class="primary" data-do="toggle">Play</button><button data-do="forward" aria-label="Next move">▶</button><button data-do="speed" aria-label="Playback speed">${this.speed}×</button><button data-do="close">Close</button><span class="count" data-step></span></div></div>`
       : '<div class="actions"><button data-do="undo">Undo</button><button data-do="reset">Reset</button><button data-do="solve">Show solution</button><button data-do="copy">Copy link</button></div>'}
-      <p class="note" data-hint>Drag the road down to tilt the view.</p></section>
+      <p class="note" data-hint>Drag the road up to tilt the view.</p></section>
       <section class="find" aria-label="Find a level"><div class="filters"></div><p><b data-count></b> levels match</p><div class="row"><button data-do="default">Default</button><button data-do="clear">Clear filters</button><button class="primary" data-do="random">Random</button></div></section></div></div>`;
     this.renderFilters();
     this.bind();
@@ -167,7 +167,7 @@ class Game {
       const input = event.target;
       if (input.id === 'scrub') { this.stop(); this.seek(+input.value); } else if (input.dataset.end) this.setRange(input.closest('[data-filter]').dataset.filter, +input.dataset.end, +input.value);
     };
-    // Dragging a vehicle slides it, and dragging anywhere else tilts the view. During playback, every drag tilts.
+    // Dragging a vehicle slides it, and dragging anywhere else tilts the view: up to tilt it, and down to return to overhead. During playback, every drag tilts.
     let drag = null;
     const along = (v, event) => { const p = this.stage.point(canvas, event); return v.vertical ? p.z : p.x; }, under = event => (this.solution ? null : this.stage.pick(canvas, event));
     canvas.onpointerdown = event => {
@@ -178,7 +178,7 @@ class Game {
     };
     canvas.onpointermove = event => {
       if (!drag) canvas.style.cursor = under(event) ? 'grab' : 'ns-resize';
-      else if (drag.v) { this.at[drag.v.id] = clamp(along(drag.v, event) - drag.grab, ...drag.reach); this.draw(); } else this.lean(drag.tilt + (event.clientY - drag.y) / (canvas.clientHeight * 0.45) * MAX_TILT);
+      else if (drag.v) { this.at[drag.v.id] = clamp(along(drag.v, event) - drag.grab, ...drag.reach); this.draw(); } else this.lean(drag.tilt + (drag.y - event.clientY) / (canvas.clientHeight * 0.45) * MAX_TILT);
     };
     canvas.onlostpointercapture = () => { const done = drag; drag = null; this.active = null; if (done?.v) this.commit(done.v, done.from, Math.round(this.at[done.v.id])); else this.draw(); };
     canvas.onkeydown = event => {
@@ -187,7 +187,7 @@ class Game {
       if (event.key === 'Escape') { this.active = null; return this.draw(); }
       const step = { ArrowLeft: [false, -1], ArrowRight: [false, 1], ArrowUp: [true, -1], ArrowDown: [true, 1] }[event.key];
       if (!step) return; event.preventDefault();
-      if (!v) { if (step[0]) this.lean(this.tilt + step[1] * MAX_TILT / 6); return; }
+      if (!v) { if (step[0]) this.lean(this.tilt - step[1] * MAX_TILT / 6); return; }
       if (v.vertical !== step[0]) return;
       const to = this.at[v.id] + step[1], [low, high] = this.reach(v); if (to >= low && to <= high) this.commit(v, this.at[v.id], to);
     };
