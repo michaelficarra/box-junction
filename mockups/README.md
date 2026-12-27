@@ -37,6 +37,6 @@ These also ran the game as it was at the time. All of the first ideas are in `mo
 
 ## Turning and tilting
 
-Dragging the road to the right used to turn the board one way above the middle of the screen, and the other way below it, which came as a surprise near the line between them. This and 8 other ways to drag could be tried on the real board, and the choice, on 27 December 2026, was number 9. The point that was grabbed stays between the middle of the board and the pointer, and the board still rests for a moment at each quarter turn. Tilting moved to the scroll wheel, to dragging with Shift held, and to 2 fingers.
+Dragging the road to the right used to turn the board one way above the middle of the screen, and the other way below it, which came as a surprise near the line between them. This and 8 other ways to drag could be tried on the real board, and the choice, on 27 December 2026, was number 9. The point that was grabbed stays between the middle of the board and the pointer, and the board still rests for a moment at each quarter turn. Tilting moved to the scroll wheel, to dragging with Shift held, and to 2 fingers. The game has since gone further than this mock-up: only the barriers and the road outside them can be grabbed to turn the board.
 
 These also ran the game as it was at the time, so they only run at commit `a500846f`, in `mockups/turning/`.

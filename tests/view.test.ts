@@ -14,11 +14,12 @@ await loadVehicles(readPublic);
 const models = (['cabrio', 'car', 'truck'] as const).flatMap(kind => VEHICLES[kind].map(({ name }, variant) => ({ name, kind, variant })));
 const boxOf = (object: Object3D) => new Box3().setFromObject(object, true);
 
+const blank = new Texture();
+const edge = barriers({ concrete: blank, steel: blank, sheeting: blank });
+edge.updateMatrixWorld();
+
 describe('the edge of the board', () => {
-  const blank = new Texture();
-  const group = barriers({ concrete: blank, steel: blank, sheeting: blank });
-  group.updateMatrixWorld();
-  const boxes = group.children.map(boxOf);
+  const boxes = edge.children.map(boxOf);
 
   test('8.1: leaves every cell and the way out clear, with a strip of road beside them', () => {
     const strip = new Vector3(0.1, 0, 0.1);
@@ -164,6 +165,14 @@ describe.each(tilts.flatMap(tilt => turns.map(turn => ({ tilt, turn }))))('with 
       }
     }
     expect(view.angleAt(PIVOT.clone().project(view.camera))).toBeNull();
+  });
+
+  test('8.8: everything from the barriers outwards counts as outside, and the road between them does not', () => {
+    const outside = (x: number, y: number, z: number) => view.isOutside(new Vector3(x, y, z).project(view.camera), edge);
+    for (const [x, z] of [[0.5, 0.5], [3, 3], [5.5, 0.5], [0.5, 5.5], [5.5, 5.5]]) expect(outside(x, 0, z)).toBe(false);
+    for (const [x, z] of [[-0.8, 3], [3, -0.8], [3, 6.9], [7, 4.4], [7, EXIT_ROW + 0.5]]) expect(outside(x, 0, z)).toBe(true);
+    // The top of a barrier can be in front of the road inside.
+    for (const [x, z] of [[-0.31, 2.2], [2.2, -0.31], [2.2, SIZE + 0.31], [SIZE + 0.31, 5]]) expect(outside(x, 0.48, z)).toBe(true);
   });
 
   test('2.5: pointing at the middle of a vehicle finds that vehicle', () => {

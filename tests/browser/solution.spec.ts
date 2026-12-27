@@ -90,9 +90,7 @@ test('5.5: the vehicles cannot be moved while the solution is open', async ({ ga
   await expect(game.button('Replay')).toBeVisible();
   await game.slider('Position in the solution').fill('0');
   const start = await game.picture();
-  // Every drag is for the view while the solution is open, so this turns the board and then puts it straight again.
   await game.drag(CAR, [3.5, 5]);
-  await game.drag([3.5, 5], CAR);
   // Space would choose a vehicle and mark it. Without one, the arrow keys turn the board and then put it straight again.
   await game.board.press('Space');
   await game.board.press('ArrowRight');

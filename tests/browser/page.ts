@@ -28,6 +28,9 @@ export const OTHER: Place = [1, 5.5];
 /** Somewhere in `EASY` with no vehicle on it. */
 export const ROAD: Place = [4.7, 4.5];
 
+/** Somewhere on the road outside the barriers. */
+export const OUTSIDE: Place = [7, 4.4];
+
 /** The same as `EASY`, except that the car starts 1 cell further up, out of the cabrio's way. It takes 1 move. */
 export const EASIER = boardId(parseBoard('oooBoooooBooAAooooooooooooooooCCoooo'));
 
@@ -131,7 +134,7 @@ export class GamePage {
   }
 
   /**
-   * Turns the board by dragging a place on the road around its middle, by a number of quarters anticlockwise. Something else
+   * Turns the board by dragging a place outside it around its middle, by a number of quarters anticlockwise. Something else
    * can happen halfway.
    */
   async dragAround(place: Place, quarters: number, halfway?: () => Promise<void>): Promise<void> {

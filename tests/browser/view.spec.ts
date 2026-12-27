@@ -1,4 +1,4 @@
-import { CAR, expect, OTHER, ROAD, test, type GamePage } from './page.ts';
+import { CAR, expect, OTHER, OUTSIDE, ROAD, test, type GamePage } from './page.ts';
 
 test.beforeEach(({ game }) => game.open());
 
@@ -28,15 +28,15 @@ test('8.4: dragging up and down with Shift held tilts the view, on the road or o
 });
 
 test('8.4: Shift only matters to a drag when it begins', async ({ game }) => {
-  /** Drags the road diagonally, with Shift held for either half of the way. */
+  /** Drags from outside the barriers, with Shift held for either half of the way. */
   const drag = async (...held: readonly [boolean, boolean]) => {
     const shift = (down: boolean) => game.page.keyboard[down ? 'down' : 'up']('Shift');
-    await game.point(ROAD);
+    await game.point(OUTSIDE);
     await shift(held[0]);
     await game.page.mouse.down();
-    await game.point([4.2, 3.5], 4);
+    await game.point([6.6, 3.6], 4);
     await shift(held[1]);
-    await game.point([3.7, 2.5], 4);
+    await game.point([6.2, 2.8], 4);
     await game.page.mouse.up();
     await shift(false);
     const picture = await game.picture();
@@ -86,12 +86,22 @@ test('8.8: the road goes around the middle of the board with the pointer, from a
   const quarter = await game.picture();
   await game.board.focus();
   for (let i = 0; i < 6; i++) await game.board.press('ArrowLeft');
-  for (const place of [[5.5, 3.5], [2.5, 0.5], [0.5, 3.9], [3.5, 5.5]] as const) {
+  // The last of these is on a barrier.
+  for (const place of [OUTSIDE, [3.5, -0.9], [-0.8, 3.5], [2.5, 6.9], [6.3, 5]] as const) {
     await game.dragAround(place, 1);
     await looksLike(game, quarter).toBe(true);
     await game.dragAround(place, -1);
     await looksLike(game, straight).toBe(true);
   }
+  await expect(game.moves).toHaveText('0 moves');
+});
+
+test('8.8: a drag that begins on empty road inside the barriers does not turn the board, even if it goes outside them', async ({ game }) => {
+  const straight = await game.picture();
+  await game.drag(ROAD, [2, 4.5]);
+  await game.drag(ROAD, OUTSIDE);
+  await game.drag(ROAD, [4.7, 7]);
+  expect(await game.alike(await game.picture(), straight)).toBe(true);
   await expect(game.moves).toHaveText('0 moves');
 });
 
@@ -104,19 +114,19 @@ test('8.4, 8.8: the road stays with the pointer when someone scrolls in the midd
   const turned = await game.picture();
   await game.page.reload();
   await expect(game.moves).toHaveText('0 moves');
-  await game.dragAround([5.5, 3.5], 1, () => game.scrollUp());
+  await game.dragAround(OUTSIDE, 1, () => game.scrollUp());
   await looksLike(game, turned).toBe(true);
 });
 
 test('8.8: the board stays wherever the drag leaves it, and can go all the way around', async ({ game }) => {
   const straight = await game.picture();
-  await game.dragAround([5.5, 3.5], 1 / 3);
+  await game.dragAround(OUTSIDE, 1 / 3);
   // The pointer only has the shape for a vehicle where there is one.
-  for (const [place, shape] of [[CAR, 'grab'], [OTHER, 'grab'], [[2.5, 5.5], 'move'], [[3.5, 3.5], 'move']] as const) {
+  for (const [place, shape] of [[CAR, 'grab'], [OTHER, 'grab'], [[2.5, 5.5], 'default'], [[3.5, 3.5], 'default']] as const) {
     await game.point(place);
     await expect(game.board).toHaveCSS('cursor', shape);
   }
-  await game.dragAround([5.5, 3.5], 11 / 3);
+  await game.dragAround(OUTSIDE, 11 / 3);
   await looksLike(game, straight).toBe(true);
 });
 
@@ -135,6 +145,8 @@ test('8.11: the shape of the pointer shows what a drag would do', async ({ game 
   const shape = (cursor: string) => expect(game.board).toHaveCSS('cursor', cursor);
   const { keyboard, mouse } = game.page;
   await game.point(ROAD);
+  await shape('default');
+  await game.point(OUTSIDE);
   await shape('move');
   await game.point(CAR);
   await shape('grab');

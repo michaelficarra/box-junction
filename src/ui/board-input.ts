@@ -27,10 +27,12 @@ type Drag = { pointers: Map<number, Pointer> } & (
   /** There is no grip yet while the pointer is at the very middle of the board, which is in no direction. */
   | { kind: 'turn'; grip: Grip | null }
   | { kind: 'tilt' }
+  /** This does nothing, unless a second finger joins it. */
+  | { kind: 'idle' }
 );
 
 /** What the pointer looks like during each kind of drag. */
-const CURSORS: Record<Drag['kind'], string> = { slide: 'grabbing', turn: 'move', tilt: 'ns-resize' };
+const CURSORS: Record<Drag['kind'], string> = { slide: 'grabbing', turn: 'move', tilt: 'ns-resize', idle: 'default' };
 
 /** How many cells a drag has to cover to tilt the view all the way. */
 const TILT_DRAG = 4;
@@ -56,7 +58,7 @@ export function listenToBoard(view: BoardView, controls: Controls): () => void {
   /** Whether Shift is held, with which a drag tilts the view. */
   let shift = false;
   /** What the pointer looks like where it is, when there is no drag and Shift is not held. */
-  let hovering = 'move';
+  let hovering = 'default';
 
   /** Measures how far along a vehicle's line the pointer is, in cells. */
   const along = (vehicle: number, pointer: Pointer): number | null => {
@@ -66,7 +68,7 @@ export function listenToBoard(view: BoardView, controls: Controls): () => void {
   const under = (pointer: Pointer) => (controls.playable ? view.vehicleAt(pointer) : null);
   const showCursor = () => { canvas.style.cursor = drag ? CURSORS[drag.kind] : shift ? 'ns-resize' : hovering; };
 
-  /** Turns the board so that the grabbed point is between its middle and the pointer. */
+  /** Turns the board so that the point that was grabbed is between its middle and the pointer. */
   const follow = (drag: Drag & { kind: 'turn' }) => {
     const [pointer] = drag.pointers.values();
     const angle = view.angleAt(pointer);
@@ -91,14 +93,16 @@ export function listenToBoard(view: BoardView, controls: Controls): () => void {
     } else {
       const vehicle = under(event);
       const start = vehicle === null ? null : along(vehicle, event);
-      if (vehicle === null || start === null) {
-        drag = { kind: 'turn', pointers, grip: null };
-        follow(drag);
-      } else {
+      if (vehicle !== null && start !== null) {
         const position = controls.positions[vehicle];
         drag = { kind: 'slide', pointers, vehicle, range: controls.range(vehicle), grab: start - position, position };
         // The drag takes over from any glide, so whatever was still gliding has to arrive now.
         view.place(controls.positions);
+      } else if (view.isOutside(event)) {
+        drag = { kind: 'turn', pointers, grip: null };
+        follow(drag);
+      } else {
+        drag = { kind: 'idle', pointers };
       }
     }
     canvas.setPointerCapture(event.pointerId);
@@ -111,7 +115,7 @@ export function listenToBoard(view: BoardView, controls: Controls): () => void {
   canvas.addEventListener('pointermove', event => {
     if (!drag) {
       shift = event.shiftKey;
-      hovering = under(event) === null ? 'move' : 'grab';
+      hovering = under(event) !== null ? 'grab' : view.isOutside(event) ? 'move' : 'default';
       showCursor();
       return;
     }
@@ -124,7 +128,7 @@ export function listenToBoard(view: BoardView, controls: Controls): () => void {
       // With 2 fingers, what counts is how far they go on average.
       const up = (before.clientY - event.clientY) / drag.pointers.size / cellSize(view.clear);
       view.look(view.tilt + up / TILT_DRAG * MAX_TILT, view.turn);
-    } else {
+    } else if (drag.kind === 'slide') {
       const at = along(drag.vehicle, event);
       if (at === null) return;
       drag.position = Math.max(drag.range[0], Math.min(drag.range[1], at - drag.grab));

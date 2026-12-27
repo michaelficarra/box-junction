@@ -101,10 +101,10 @@ These words have a particular meaning here:
 - **8.4** Scrolling up tilts the view, and scrolling down returns to overhead. Dragging up and down does the same with Shift held or with 2 fingers, even on top of a vehicle, and so do the up and down arrow keys when no vehicle is chosen. What Shift does to a drag is settled when the drag begins, and 2 fingers leave a vehicle alone if it is already on its way to other cells.
 - **8.5** The whole board and its exit stay in view, however far the view is tilted and the board is turned, and none of the page's controls cover them.
 - **8.7** Everything fits in the window without scrolling, on any screen from the size of a small phone up, whichever way the phone is held.
-- **8.8** Dragging the road turns the board, as far around as someone likes. The point that was grabbed stays between the middle of the board and the pointer, except that the board holds for a moment wherever it is straight, so that it is easy to stop there. The left and right arrow keys turn the board when no vehicle is chosen.
+- **8.8** Dragging the barriers around the board, or the road outside them, turns the board as far around as someone likes. A drag that begins on empty road inside the barriers does not. The point that was grabbed stays between the middle of the board and the pointer, except that the board holds for a moment wherever it is straight, so that it is easy to stop there. The left and right arrow keys turn the board when no vehicle is chosen.
 - **8.9** EXIT is painted on the way out, facing the cabrio's driver, with an arrow above it that points out.
 - **8.10** The board stays the same size and in the same place while it turns.
-- **8.11** The shape of a mouse's pointer shows what a drag would do: move a vehicle, turn the board, or, with Shift held, tilt the view.
+- **8.11** The shape of a mouse's pointer shows what a drag would do: move a vehicle, turn the board, tilt the view while Shift is held, or nothing.
 
 ## 9. Accessibility
 

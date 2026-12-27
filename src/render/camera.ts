@@ -24,6 +24,8 @@ const ACROSS = 2 * CIRCLES[0].radius;
 
 /** The surface that everything stands on. */
 const ROAD = new Plane(new Vector3(0, 1, 0), 0);
+/** How far the road inside the barriers goes beyond the edge of the board, at most. Any further out is under a barrier or outside. */
+const STRIP = 0.2;
 /** How close to the pivot a place can be before it is in no particular direction from it, in cells. */
 const HUB = 0.1;
 /** The height at which a pointer is taken to touch a vehicle, which is about that of a bonnet. */
@@ -120,6 +122,14 @@ export class BoardCamera {
   /** Finds the place on the board under a place on the screen, at the height where a pointer touches a vehicle. */
   placeAt(point: ScreenPoint): Vector3 | null {
     return this.#ray(point).intersectPlane(new Plane(new Vector3(0, 1, 0), -TOUCH_HEIGHT), new Vector3());
+  }
+
+  /** Whether a place on the screen is outside the board, given the barriers around it, which are outside as well. */
+  isOutside(point: ScreenPoint, barriers: Object3D): boolean {
+    const road = this.#ray(point).intersectPlane(ROAD, new Vector3());
+    if (!road || Math.min(road.x, road.z) < -STRIP || Math.max(road.x, road.z) > SIZE + STRIP) return true;
+    // When the view is tilted, a barrier can be in front of the road inside.
+    return this.#caster.intersectObject(barriers).length > 0;
   }
 
   /**

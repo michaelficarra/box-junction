@@ -35,6 +35,7 @@ export class Stage {
   readonly #renderer: WebGLRenderer;
   readonly #scene = new Scene();
   readonly #view = new BoardCamera();
+  readonly #barriers: Group;
   /** The cones and vehicles of the current level. */
   readonly #models = new Group();
   /** The marks on the road, by the length of the vehicle that they are for. */
@@ -57,7 +58,7 @@ export class Stage {
 
     const diamonds = sheeting();
     cover(diamonds);
-    const edge = barriers({ concrete: concrete(), steel: ribs(), sheeting: diamonds });
+    this.#barriers = barriers({ concrete: concrete(), steel: ribs(), sheeting: diamonds });
     this.#scene.environmentIntensity = 0.62;
     this.restore();
     const sun = new DirectionalLight('#fff4e2', 2.5);
@@ -68,7 +69,7 @@ export class Stage {
     Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
     sun.shadow.normalBias = 0.02;
     sun.shadow.radius = 5;
-    this.#scene.add(sun, sun.target, new HemisphereLight('#eaf3ff', '#8d8a80', 0.75), edge, asphalt(), markings(), this.#models, ...this.#outlines.values(), ...this.#lights.values());
+    this.#scene.add(sun, sun.target, new HemisphereLight('#eaf3ff', '#8d8a80', 0.75), this.#barriers, asphalt(), markings(), this.#models, ...this.#outlines.values(), ...this.#lights.values());
   }
 
   /** Prepares everything that is kept in graphics memory, which the browser can take away while the page is in the background. */
@@ -131,6 +132,11 @@ export class Stage {
   /** Finds the place on the board under a pointer. */
   placeAt(pointer: Pointer): { x: number; z: number } | null {
     return this.#view.placeAt(this.#onScreen(pointer));
+  }
+
+  /** Whether a pointer is on the barriers around the board, or outside them. */
+  isOutside(pointer: Pointer): boolean {
+    return this.#view.isOutside(this.#onScreen(pointer), this.#barriers);
   }
 
   /** Finds how far around the middle of the board a pointer is, in quarter turns anticlockwise from the direction of the exit. */

@@ -105,6 +105,8 @@ export class BoardView {
 
   vehicleAt(pointer: Pointer): number | null { return this.#stage.vehicleAt(pointer); }
   placeAt(pointer: Pointer): { x: number; z: number } | null { return this.#stage.placeAt(pointer); }
+  /** Whether a pointer is on the barriers around the board, or outside them. */
+  isOutside(pointer: Pointer): boolean { return this.#stage.isOutside(pointer); }
   /**
    * Finds how far around the middle of the board a pointer is, in quarter turns anticlockwise from the right as they are on the
    * screen. Returns `null` at the very middle, which is in no direction.
