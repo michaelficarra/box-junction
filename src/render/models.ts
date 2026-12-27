@@ -22,21 +22,24 @@ const SHARED = {
   fabric: { color: '#4b2a33', roughness: 0.9, clearcoat: 0 },
   cone: { color: '#ff5c06', roughness: 0.5 },
   handle: { color: '#dc4a00', roughness: 0.5 },
-  band: { color: '#f4f4f0', roughness: 0.4 },
   battery: { color: '#ffd012', roughness: 0.5 },
   beacon: { color: '#e87400', emissive: '#e85a00', emissiveIntensity: 0.25, roughness: 0.2 },
 } satisfies Record<string, MeshPhysicalMaterialParameters>;
 
 /** A material that every model shares, or 1 of the 3 shades that a vehicle is painted in. */
-type Finish = keyof typeof SHARED | keyof Paint;
+type Finish = keyof typeof SHARED | keyof Paint | 'band';
 
 /** The cabrio's metallic gold. Bare metal has no colour beyond its reflections, so the scenery gives it surroundings to reflect. */
 export const gold = new MeshPhysicalMaterial({ color: '#ebba30', metalness: 1, roughness: 0.11, clearcoat: 0.3, clearcoatRoughness: 0.04 });
+
+/** The reflective white bands around a cone. This is the only finish with a texture, which can only be drawn once there is a page. */
+export const band = new MeshPhysicalMaterial({ roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.25 });
 
 const materials = new Map<string, MeshPhysicalMaterial>();
 
 /** Finds the material for a finish. Without any paint, bodywork is gold and its trim is dark fabric. */
 function materialFor(finish: Finish, paint: Paint | null): MeshPhysicalMaterial {
+  if (finish === 'band') return band;
   if (!paint && (finish === 'base' || finish === 'light')) return gold;
   const name = !paint && finish === 'dark' ? 'fabric' : finish;
   const options: MeshPhysicalMaterialParameters = name in SHARED ? SHARED[name as keyof typeof SHARED] : { color: paint![name as keyof Paint] };
@@ -60,8 +63,8 @@ class Builder {
 
   add(finish: Finish, geometry: BufferGeometry, x = 0, y = 0, z = 0): void {
     const part = (geometry.index ? geometry.toNonIndexed() : geometry).translate(x, y, z);
-    // Nothing has a texture, and joining needs every part to hold the same kinds of data.
-    part.deleteAttribute('uv');
+    // Joining needs every part to hold the same kinds of data, and only the bands have a texture.
+    if (finish !== 'band') part.deleteAttribute('uv');
     this.#parts.set(finish, [...this.#parts.get(finish) ?? [], part]);
   }
 

@@ -4,8 +4,8 @@ import {
 import { SIZE, type Board } from '../engine/board.ts';
 import { turnCone, type Look } from './appearance.ts';
 import { BoardCamera } from './camera.ts';
-import { buildModel, gold } from './models.ts';
-import { asphalt, barriers, concrete, markings, sky, studio } from './scenery.ts';
+import { band, buildModel, gold } from './models.ts';
+import { asphalt, barriers, concrete, markings, sheeting, sky, studio } from './scenery.ts';
 
 /** What to draw, apart from the level itself. */
 export interface View {
@@ -39,6 +39,7 @@ export class Stage {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFShadowMap;
 
+    band.map = sheeting();
     this.#scene.environmentIntensity = 0.62;
     this.restore();
     const sun = new DirectionalLight('#fff4e2', 2.5);

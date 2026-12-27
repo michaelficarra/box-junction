@@ -254,6 +254,32 @@ export function concrete(): Texture {
   return texture(context);
 }
 
+/** Reflective sheeting for the white bands around the cones, which is made up of small diamonds. */
+export function sheeting(): Texture {
+  // Each tile holds 2 x 2 diamonds, in 2 slightly different tones, and the seams between them.
+  const [size, around, up] = [128, 18, 1.5];
+  const context = drawing(size, size);
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, size, size);
+  const half = size / 4;
+  for (let row = 0; row <= 4; row++) {
+    for (let column = row % 2; column <= 4; column += 2) {
+      const [x, y] = [column * half, row * half];
+      context.beginPath();
+      for (const [across, down] of [[0, -half], [half, 0], [0, half], [-half, 0]]) context.lineTo(x + across, y + down);
+      context.closePath();
+      context.fillStyle = row % 2 ? '#e3e8ea' : '#fbfbf8';
+      context.fill();
+      context.strokeStyle = '#a9b2b7';
+      context.lineWidth = 5;
+      context.stroke();
+    }
+  }
+  const map = texture(context);
+  map.repeat.set(around, up);
+  return map;
+}
+
 // --- The road ---------------------------------------------------------------------------------------------------
 
 function drawing(width: number, height: number): CanvasRenderingContext2D {
