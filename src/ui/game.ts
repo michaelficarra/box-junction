@@ -17,6 +17,7 @@ const TILTED = 0.1;
 export class Game implements Controls {
   readonly #view: BoardView;
   readonly #player: Player;
+  readonly #abandonDrag: () => void;
   readonly #undo = find<HTMLButtonElement>('#undo');
   readonly #reset = find<HTMLButtonElement>('#reset');
   readonly #solve = find<HTMLButtonElement>('#solve');
@@ -30,7 +31,7 @@ export class Game implements Controls {
     this.#undo.addEventListener('click', () => { this.#play!.undo(); this.#settle(); });
     this.#reset.addEventListener('click', () => { this.#play!.reset(); this.#settle(); announce('Back to the start.'); });
     this.#solve.addEventListener('click', () => this.#showSolution());
-    listenToBoard(view, this);
+    this.#abandonDrag = listenToBoard(view, this);
     // Tilting ends with a drag or a key, so those are the only times to check whether the hint is still needed.
     for (const type of ['pointermove', 'keydown']) view.canvas.addEventListener(type, () => { if (view.tilt > TILTED) find('#hint').style.visibility = 'hidden'; });
   }
@@ -39,6 +40,7 @@ export class Game implements Controls {
 
   /** Starts a level from the beginning. */
   open(level: Level): void {
+    this.#abandonDrag();
     this.#player.finish();
     this.#level = level;
     this.#play = new Play(level.start);

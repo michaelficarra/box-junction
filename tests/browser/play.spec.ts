@@ -1,4 +1,4 @@
-import { CABRIO, CAR, EASY, expect, LONG, OTHER, ROAD, test } from './page.ts';
+import { CABRIO, CAR, EASIER, EASY, expect, LONG, OTHER, ROAD, test } from './page.ts';
 
 test.beforeEach(({ game }) => game.open());
 
@@ -6,6 +6,17 @@ test('a drag slides a vehicle, and counts as 1 move however far it goes', async 
   await game.drag(CAR, [3.5, 5]);
   await expect(game.moves).toHaveText('1 move');
   await expect(game.announced).toHaveText(/moved down 3\.$/);
+});
+
+test('a finger can slide vehicles and tilt the view, without scrolling the page', async ({ game, hasTouch }) => {
+  test.skip(!hasTouch, 'Only phones have a touchscreen');
+  await game.swipe(CAR, [3.5, 5]);
+  await expect(game.announced).toHaveText(/moved down 3\.$/);
+  const overhead = await game.picture();
+  await game.swipe(ROAD, [4.7, 2]);
+  expect((await game.picture()).equals(overhead)).toBe(false);
+  await expect(game.moves).toHaveText('1 move');
+  expect(await game.page.evaluate(() => scrollY)).toBe(0);
 });
 
 test('a vehicle stops at whatever is in its way', async ({ game }) => {
@@ -71,6 +82,19 @@ test('a vehicle that is still settling goes to its cells when another one is gra
   await game.point(OTHER);
   await game.page.mouse.down();
   expect((await game.board.screenshot()).equals(settled)).toBe(true);
+});
+
+test('a drag ends if another level opens in the middle of it', async ({ game }) => {
+  await game.point(CAR);
+  await game.page.mouse.down();
+  await game.point([3.5, 3]);
+  await game.page.evaluate(id => { location.hash = id; }, EASIER);
+  await expect(game.best).toHaveText('Best possible: 1');
+  const untouched = await game.picture();
+  await game.point([3.5, 5], 4);
+  await game.page.mouse.up();
+  await expect(game.moves).toHaveText('0 moves');
+  expect((await game.picture()).equals(untouched)).toBe(true);
 });
 
 test('the board comes back after the browser takes its graphics memory away', async ({ game }) => {

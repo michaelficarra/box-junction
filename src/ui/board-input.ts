@@ -30,8 +30,11 @@ const ARROWS: Partial<Record<string, readonly [vertical: boolean, step: number]>
   ArrowLeft: [false, -1], ArrowRight: [false, 1], ArrowUp: [true, -1], ArrowDown: [true, 1],
 };
 
-/** Turns drags and key presses on the board into moves. Vehicles are held within their range, so an invalid move cannot be made. */
-export function listenToBoard(view: BoardView, controls: Controls): void {
+/**
+ * Turns drags and key presses on the board into moves. Vehicles are held within their range, so an invalid move cannot be
+ * made. Returns a function that abandons any drag, for when the vehicles are about to be replaced.
+ */
+export function listenToBoard(view: BoardView, controls: Controls): () => void {
   const { canvas } = view;
   let drag: Drag | null = null;
 
@@ -115,4 +118,6 @@ export function listenToBoard(view: BoardView, controls: Controls): void {
     const [low, high] = controls.range(vehicle);
     if (to >= low && to <= high) controls.slide(vehicle, to);
   });
+
+  return () => { drag = null; };
 }

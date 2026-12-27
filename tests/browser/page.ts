@@ -27,6 +27,9 @@ export const OTHER: Place = [1, 5.5];
 /** Somewhere in `EASY` with no vehicle on it. */
 export const ROAD: Place = [4.7, 4.5];
 
+/** The same as `EASY`, except that the car starts 1 cell further up, out of the cabrio's way. It takes 1 move. */
+export const EASIER = boardId(parseBoard('oooBoooooBooAAooooooooooooooooCCoooo'));
+
 /** A level that takes 60 moves, which is long enough to do things while its solution plays. */
 export const LONG = boardId(parseBoard('IBBxooIooLDDJAALooJoKEEMFFKooMGGHHHM'));
 
@@ -62,14 +65,19 @@ export class GamePage {
     return this.page.getByRole('button', { name, exact: true });
   }
 
-  /** Moves the pointer to a place on the board. This is only accurate while the view is straight down. */
-  async point([x, z]: Place, steps = 1): Promise<void> {
+  /** Finds where a place on the board is in the window. This is only accurate while the view is straight down. */
+  async inWindow([x, z]: Place): Promise<{ x: number; y: number }> {
     const box = (await this.board.boundingBox())!;
-    await this.page.mouse.move(
-      box.x + (x - VISIBLE.left) / (VISIBLE.right - VISIBLE.left) * box.width,
-      box.y + (z - VISIBLE.top) / (VISIBLE.bottom - VISIBLE.top) * box.height,
-      { steps },
-    );
+    return {
+      x: box.x + (x - VISIBLE.left) / (VISIBLE.right - VISIBLE.left) * box.width,
+      y: box.y + (z - VISIBLE.top) / (VISIBLE.bottom - VISIBLE.top) * box.height,
+    };
+  }
+
+  /** Moves the mouse to a place on the board. */
+  async point(place: Place, steps = 1): Promise<void> {
+    const { x, y } = await this.inWindow(place);
+    await this.page.mouse.move(x, y, { steps });
   }
 
   /** Drags from 1 place to another. */
@@ -79,6 +87,18 @@ export class GamePage {
     await this.page.mouse.down();
     await this.point(to, 8);
     await this.page.mouse.up();
+  }
+
+  /** Drags with a finger, which the browser could take for scrolling instead. */
+  async swipe(from: Place, to: Place): Promise<void> {
+    const browser = await this.page.context().newCDPSession(this.page);
+    const [start, end] = [await this.inWindow(from), await this.inWindow(to)];
+    await browser.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+    for (let i = 1; i <= 8; i++) {
+      const along = (a: number, b: number) => a + (b - a) * i / 8;
+      await browser.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: along(start.x, end.x), y: along(start.y, end.y) }] });
+    }
+    await browser.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   }
 
   /** Takes a picture of the board once it has stopped moving. */
