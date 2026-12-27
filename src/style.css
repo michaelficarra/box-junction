@@ -40,7 +40,7 @@ button svg { display: block; width: 16px; height: 16px; fill: currentcolor; }
 main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
 .play { padding: 16px; display: grid; gap: 12px; justify-items: center; align-content: start; }
 /* The board is as large as the window allows, with everything about it still in view. Its proportions match VISIBLE in camera.ts. */
-.play > * { width: 100%; max-width: clamp(320px, (100dvh - 230px) * 8.05 / 7, 960px); }
+.play > :not(.hidden) { width: 100%; max-width: clamp(320px, (100dvh - 230px) * 8.05 / 7, 960px); }
 #board { display: block; aspect-ratio: 8.05 / 7; height: auto; border-radius: 8px; background: #4d5158; touch-action: none; }
 .status { display: flex; flex-wrap: wrap; gap: 2px 18px; justify-content: space-between; align-items: baseline; }
 .status b, .find b { font-size: 20px; font-variant-numeric: tabular-nums; }
@@ -79,7 +79,7 @@ dialog::backdrop { background: rgb(0 0 0 / 55%); overflow: hidden; overscroll-be
 @media (max-width: 760px) {
   main { grid-template-columns: minmax(0, 1fr); }
   .play { padding: 10px; }
-  .play > * { max-width: none; }
+  .play > :not(.hidden) { max-width: none; }
   /* This is just narrow enough for all 4 buttons under the board to share a row on most phones. */
   #actions button, #player button { padding-inline: 10px; }
   #player .row { gap: 6px; }

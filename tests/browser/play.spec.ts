@@ -8,8 +8,8 @@ test('a drag slides a vehicle, and counts as 1 move however far it goes', async 
   await expect(game.announced).toHaveText(/moved down 3\.$/);
 });
 
-test('a finger can slide vehicles and tilt the view, without scrolling the page', async ({ game, hasTouch }) => {
-  test.skip(!hasTouch, 'Only phones have a touchscreen');
+test('a finger can slide vehicles and tilt the view, without scrolling the page', async ({ game, hasTouch, browserName }) => {
+  test.skip(!hasTouch || browserName !== 'chromium', 'Only Chromium can imitate a finger that moves');
   await game.swipe(CAR, [3.5, 5]);
   await expect(game.announced).toHaveText(/moved down 3\.$/);
   const overhead = await game.picture();
@@ -45,6 +45,7 @@ test('undo takes back 1 move, and reset takes back all of them', async ({ game }
   await expect(game.moves).toHaveText('3 moves');
   await game.button('Undo').click();
   await expect(game.moves).toHaveText('2 moves');
+  await expect(game.announced).toHaveText('Took back a move. 2 moves so far.');
   await game.button('Reset').click();
   await expect(game.moves).toHaveText('0 moves');
   await expect(game.button('Undo')).toBeDisabled();
@@ -199,9 +200,18 @@ test.describe('with reduced motion', () => {
   });
 });
 
-test('the link can be copied', async ({ game, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('the link can be copied', async ({ game }) => {
+  // Reading the real clipboard needs a permission that only some browsers can grant to a test.
+  await game.page.evaluate(() => {
+    navigator.clipboard.writeText = text => { document.body.dataset.copied = text; return Promise.resolve(); };
+  });
   await game.button('Copy link').click();
-  await expect(game.page.getByText('Link copied').first()).toBeVisible();
-  expect(await game.page.evaluate(() => navigator.clipboard.readText())).toBe(`${game.page.url().split('#')[0]}#${EASY}`);
+  await expect(game.page.getByRole('button', { name: 'Link copied' })).toBeVisible();
+  await expect(game.page.locator('body')).toHaveAttribute('data-copied', `${game.page.url().split('#')[0]}#${EASY}`);
+});
+
+test('a link that cannot be copied says where else to find it', async ({ game }) => {
+  await game.page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('Not allowed')); });
+  await game.button('Copy link').click();
+  await expect(game.message).toHaveText('The link could not be copied, but it is also in the address bar.');
 });

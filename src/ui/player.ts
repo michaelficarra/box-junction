@@ -104,7 +104,7 @@ export class Player {
     const { positions } = playback.board;
     const moved = positions.flatMap((position, i) => (position === before[i] ? [] : [describeMove(this.#looks[i].name, this.#vehicles[i], before[i], position)]));
     // Scrubbing can pass over many moves at once, and then only the step is worth saying.
-    announce(`Move ${playback.step} of ${playback.length}. ${moved.length === 1 ? moved[0] : ''}`);
+    announce([`Move ${playback.step} of ${playback.length}.`, ...moved.length === 1 ? moved : []].join(' '));
   }
 
   #update(): void {

@@ -28,7 +28,7 @@ export class Game implements Controls {
   constructor(view: BoardView) {
     this.#view = view;
     this.#player = new Player(view, () => this.#closeSolution());
-    this.#undo.addEventListener('click', () => { this.#play!.undo(); this.#settle(); });
+    this.#undo.addEventListener('click', () => { this.#play!.undo(); this.#settle(); announce(`Took back a move. ${movesText(this.#play!.moves)} so far.`); });
     this.#reset.addEventListener('click', () => { this.#play!.reset(); this.#settle(); announce('Back to the start.'); });
     this.#solve.addEventListener('click', () => this.#showSolution());
     this.#abandonDrag = listenToBoard(view, this);

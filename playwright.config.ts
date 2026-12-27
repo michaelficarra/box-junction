@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import { SITE } from './tests/browser/site.ts';
 
-// A headless browser draws in software unless it is told otherwise, which makes every test several times slower. CI has no
+// Headless Chromium draws in software unless it is told otherwise, which makes every test several times slower. CI has no
 // graphics card to use instead.
 const args = process.platform === 'darwin' && !process.env.CI ? ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'] : [];
 
@@ -19,6 +19,8 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 860 } } },
     { name: 'phone', use: { ...devices['Pixel 7'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 860 }, launchOptions: {} } },
+    { name: 'iphone', use: { ...devices['iPhone 15'], launchOptions: {} } },
   ],
   webServer: { command: 'node tests/browser/serve.ts', url: SITE, reuseExistingServer: false },
 });

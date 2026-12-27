@@ -45,7 +45,7 @@ async function reply({ number, request, catalogue }: Call): Promise<void> {
   try {
     postMessage({ number, result: await answer(library, request), failed: false } satisfies Reply);
   } catch (error) {
-    console.error(error);
+    console.error('The level library failed.', error);
     postMessage({ number, failed: true } satisfies Reply);
   }
 }

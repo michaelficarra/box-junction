@@ -26,7 +26,7 @@ npm run dev
 | `npm run dev` | Serves the game locally, and reloads it as files change |
 | `npm run build` | Writes the finished site to `dist/` |
 | `npm run check` | Checks types and code style, and runs the fast tests |
-| `npm run test:browser` | Tests the site in `dist/` in a browser, which `npx playwright install chromium-headless-shell` downloads |
+| `npm run test:browser` | Tests the site in `dist/` in Chromium, Firefox, and WebKit, which `npx playwright install` downloads |
 
 The code is in 4 layers, and each one only depends on those above it:
 
@@ -60,7 +60,7 @@ npm run pack -- rush.txt.gz
 npm run verify -- rush.txt.gz
 ```
 
-Packing explores every level's cluster, which takes about an hour on half the cores of a laptop. An interrupted run carries on from where it stopped. Verifying works out every level's start again from the packed files, compares it with the database, and takes about as long.
+Packing explores every level's cluster, which takes about 35 minutes on half the cores of a laptop. An interrupted run carries on from where it stopped. Verifying works out every level's start again from the packed files, compares it with the database, and takes about as long.
 
 ## Credits
 

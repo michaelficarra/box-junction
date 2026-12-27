@@ -79,7 +79,7 @@ test.describe('links', () => {
 });
 
 test.describe('without the catalogue', () => {
-  test.use({ expectedErrors: /Failed to load resource|Failed to fetch/ });
+  test.use({ expectedErrors: /Failed to load resource|The level library failed/ });
 
   test('links still work, and the list of levels can be asked for again', async ({ game }) => {
     await game.page.route('**/data/**', route => route.abort());
@@ -114,7 +114,8 @@ test.describe('without the catalogue', () => {
 
 test('About explains the game and credits its sources, and closes again', async ({ game }) => {
   await game.open();
-  await game.button('About').click();
+  // Focus goes back to whatever had it before, and not every browser gives it to a button that is clicked.
+  await game.button('About').press('Enter');
   const dialog = game.page.getByRole('dialog', { name: 'About Box Junction' });
   await expect(dialog.getByRole('link', { name: 'research on sliding puzzles' })).toHaveAttribute('href', 'https://www.michaelfogleman.com/rush/');
   await expect(dialog.getByRole('link', { name: 'code that goes with it' })).toHaveAttribute('href', 'https://github.com/fogleman/rush');
