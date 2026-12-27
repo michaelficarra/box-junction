@@ -31,10 +31,11 @@ export class Game implements Controls {
   constructor(view: BoardView) {
     this.#view = view;
     this.#player = new Player(view, () => this.#closeSolution());
-    this.#undo.addEventListener('click', () => { this.#play!.undo(); this.#settle(); announce(`Took back a move. ${movesText(this.#play!.moves)} so far.`); });
+    const undo = () => { this.#play!.undo(); this.#settle(); announce(`Took back a move. ${movesText(this.#play!.moves)} so far.`); };
     const reset = () => { this.#play!.reset(); this.#settle(); announce('Back to the start.'); };
+    this.#undo.addEventListener('click', undo);
     this.#reset.addEventListener('click', reset);
-    this.#win = new WinMessage(view.canvas, reset);
+    this.#win = new WinMessage(view.canvas, undo, reset);
     this.#solve.addEventListener('click', () => this.#showSolution());
     this.#abandonDrag = listenToBoard(view, this);
   }

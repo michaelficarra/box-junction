@@ -8,8 +8,9 @@ export class WinMessage {
   readonly #reset = find<HTMLButtonElement>('#win-reset');
   readonly #random = find<HTMLButtonElement>('#win-random');
 
-  constructor(board: HTMLElement, reset: () => void) {
+  constructor(board: HTMLElement, undo: () => void, reset: () => void) {
     this.#board = board;
+    find('#win-undo').addEventListener('click', undo);
     this.#reset.addEventListener('click', reset);
   }
 

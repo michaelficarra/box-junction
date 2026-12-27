@@ -81,12 +81,18 @@ test.describe('the message', () => {
     await expect(game.win.getByRole('button', { name: 'Reset' })).toBeFocused();
   });
 
-  test('4.7: goes away along with the last move', async ({ game }) => {
-    await game.solve();
-    await expect(game.win).toBeVisible();
-    await game.button('Undo').click();
-    await expect(game.win).toBeHidden();
-    await expect(game.moves).toHaveText('1 move');
+  test('4.7: goes away along with the last move, with either Undo', async ({ game }) => {
+    for (const place of [game.win, game.page.locator('#actions')]) {
+      await game.solve();
+      await expect(game.win).toBeVisible();
+      await place.getByRole('button', { name: 'Undo' }).click();
+      await expect(game.win).toBeHidden();
+      await expect(game.moves).toHaveText('1 move');
+      // Wait for the cabrio to drive back, because only a vehicle's place on the screen can be grabbed.
+      await game.picture();
+      await game.button('Reset').click();
+      await game.picture();
+    }
   });
 
   test('4.8: takes the focus from the board, and gives it back afterwards', async ({ game }) => {

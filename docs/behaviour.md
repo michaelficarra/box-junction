@@ -49,7 +49,7 @@ These words have a particular meaning here:
 - **4.4** The vehicles cannot be moved while the message is there.
 - **4.5** Reset in the message starts the level again.
 - **4.6** Random in the message opens another level that matches the filters. It is off when no level matches them.
-- **4.7** Undo takes away the message along with the last move.
+- **4.7** Undo takes away the message along with the last move. The message has an Undo button of its own.
 - **4.8** For someone playing from the keyboard, the message takes over the focus, and gives it back to the board afterwards.
 
 ## 5. Watching the solution
