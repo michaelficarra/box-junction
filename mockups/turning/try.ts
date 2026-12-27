@@ -25,7 +25,7 @@ parts.querySelector('script')!.remove();
 document.body.append(parts);
 document.body.prepend(find('#board'), find('.board'));
 
-const chosen = () => SCHEMES.find(({ id }) => id === location.hash.slice(1)) ?? SCHEMES[1];
+const chosen = () => SCHEMES.find(({ id }) => id === location.hash.slice(1)) ?? SCHEMES.at(-1)!;
 const buttons = SCHEMES.map(({ id, name }, i) => {
   const button = document.createElement('button');
   button.type = 'button';

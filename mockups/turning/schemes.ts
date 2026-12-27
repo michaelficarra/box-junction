@@ -25,6 +25,8 @@ export interface Scheme {
   move(motion: Motion): { turn: number; tilt: number };
   /** Whether the board always comes to rest where it is straight. */
   settles?: boolean;
+  /** Whether the grabbed point stays exactly between the middle and the pointer, which leaves tilting to the scroll wheel. */
+  grips?: boolean;
 }
 
 /** How many cells a drag to the side has to cover to turn the board by a quarter. */
@@ -74,5 +76,11 @@ export const SCHEMES: readonly Scheme[] = [
       if (second === 'finger') return { turn: around, tilt: 0 };
       return second === 'key' ? { turn: right / QUARTER, tilt: 0 } : { turn: 0, tilt: up };
     },
+  },
+  {
+    id: 'grabbed-point', name: 'Grabbed point follows',
+    how: 'The point you grab stays between the pointer and the middle of the board. To tilt, use the scroll wheel, or move 2 fingers up or down.',
+    move: ({ around }) => ({ turn: around, tilt: 0 }),
+    grips: true,
   },
 ];
