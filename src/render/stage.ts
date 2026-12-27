@@ -10,6 +10,9 @@ import { buildCone, cover } from './cone.ts';
 import { buildVehicle, gold, putOnBoard } from './models.ts';
 import { asphalt, barriers, concrete, markings, ribs, sheeting, sky, studio } from './scenery.ts';
 
+/** Where a pointer is in the window. */
+export type Pointer = Pick<PointerEvent, 'clientX' | 'clientY'>;
+
 /** What to draw, apart from the level itself. */
 export interface View {
   /** Where each vehicle is. A vehicle that is on the move can be part of the way between 2 cells. */
@@ -121,16 +124,21 @@ export class Stage {
   }
 
   /** Finds the vehicle under a pointer. */
-  vehicleAt(pointer: PointerEvent): number | null {
+  vehicleAt(pointer: Pointer): number | null {
     return this.#board && this.#view.vehicleAt(this.#onScreen(pointer), this.#vehicles, { vehicles: this.#board.vehicles, positions: this.#positions });
   }
 
   /** Finds the place on the board under a pointer. */
-  placeAt(pointer: PointerEvent): { x: number; z: number } | null {
+  placeAt(pointer: Pointer): { x: number; z: number } | null {
     return this.#view.placeAt(this.#onScreen(pointer));
   }
 
-  #onScreen({ clientX, clientY }: PointerEvent): { x: number; y: number } {
+  /** Finds how far around the middle of the board a pointer is, in quarter turns anticlockwise from the direction of the exit. */
+  angleAt(pointer: Pointer): number | null {
+    return this.#view.angleAt(this.#onScreen(pointer));
+  }
+
+  #onScreen({ clientX, clientY }: Pointer): { x: number; y: number } {
     const { left, top, width, height } = this.#canvas.getBoundingClientRect();
     return { x: (clientX - left) / width * 2 - 1, y: 1 - (clientY - top) / height * 2 };
   }

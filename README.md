@@ -5,8 +5,8 @@ A sliding-vehicle traffic puzzle that runs entirely in the browser. Clear a way 
 ## How to play
 
 - **Slide a vehicle** by dragging it, and let go once the cells where you want it light up. Cars and trucks only move along their own length, and cones never move. A slide of any distance counts as 1 move.
-- **Tilt the view** by dragging the road up. Dragging it down returns to overhead.
-- **Turn the board** by dragging the road left or right.
+- **Turn the board** by dragging the road, which goes around the middle of the board with the pointer.
+- **Tilt the view** by scrolling up. Scrolling down returns to overhead. Dragging up and down does the same with Shift held, or with 2 fingers.
 - **Find a level** by setting how many moves it should need, and how many trucks, cars, and cones it should have. Random opens one of the levels that match.
 - **Share a game** with Copy link, or come back to it later. The address holds the whole board and every move so far, so a link never stops working, and it carries on from the same place. To share a level without your moves, use Reset first.
 - **See how it is done** with Show solution, which plays a solution with the fewest possible moves. Closing it puts your own game back.

@@ -98,12 +98,13 @@ These words have a particular meaning here:
 - **8.1** The edge of the board is closed all the way around, apart from an opening at the exit.
 - **8.2** Every vehicle and cone is drawn within the cells that it takes up, and fills most of them.
 - **8.3** The cabrio can be told apart from every other vehicle.
-- **8.4** Dragging the road up tilts the view, and dragging it down returns to overhead. The up and down arrow keys do the same when no vehicle is chosen.
+- **8.4** Scrolling up tilts the view, and scrolling down returns to overhead. Dragging up and down does the same with Shift held or with 2 fingers, even on top of a vehicle, and so do the up and down arrow keys when no vehicle is chosen. What Shift does to a drag is settled when the drag begins, and 2 fingers leave a vehicle alone if it is already on its way to other cells.
 - **8.5** The whole board and its exit stay in view, however far the view is tilted and the board is turned, and none of the page's controls cover them.
 - **8.7** Everything fits in the window without scrolling, on any screen from the size of a small phone up, whichever way the phone is held.
-- **8.8** Dragging the road left or right turns the board, as far around as someone likes. The road goes the same way as the pointer, and it is easy to stop where the board is straight. The left and right arrow keys turn the board when no vehicle is chosen.
+- **8.8** Dragging the road turns the board, as far around as someone likes. The point that was grabbed stays between the middle of the board and the pointer, except that the board holds for a moment wherever it is straight, so that it is easy to stop there. The left and right arrow keys turn the board when no vehicle is chosen.
 - **8.9** EXIT is painted on the way out, facing the cabrio's driver, with an arrow above it that points out.
 - **8.10** The board stays the same size and in the same place while it turns.
+- **8.11** The shape of a mouse's pointer shows what a drag would do: move a vehicle, turn the board, or, with Shift held, tilt the view.
 
 ## 9. Accessibility
 
@@ -116,6 +117,7 @@ These words have a particular meaning here:
 - **9.7** A screen reader announces each step that someone goes to in the solution, and the end of the solution.
 - **9.8** For someone who has asked their device for less motion, vehicles go straight to where they belong instead of sliding there.
 - **9.9** Announcements give directions as they are on the screen, however the board is turned.
+- **9.10** The board is outlined while the keyboard controls it, but not while someone uses a mouse or a finger, even with Shift held.
 
 ## 10. When something goes wrong
 

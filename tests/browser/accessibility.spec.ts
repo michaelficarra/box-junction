@@ -1,4 +1,4 @@
-import { CABRIO, CAR, EASIER, EASY, expect, test } from './page.ts';
+import { CABRIO, CAR, EASIER, EASY, expect, ROAD, test } from './page.ts';
 
 test.beforeEach(({ game }) => game.open());
 
@@ -60,4 +60,29 @@ test.describe('with less motion', () => {
     await expect(game.announced).toHaveText('Gold cabrio moved right 1.');
     expect(await game.alike(await game.picture(), moved)).toBe(true);
   });
+});
+
+test('9.10: the board is outlined for the keyboard, and not for a drag with Shift held', async ({ game, browserName }) => {
+  const outline = (style: string) => expect(game.board).toHaveCSS('outline-style', style);
+  await game.drag(ROAD, [4.7, 4]);
+  await outline('none');
+  await game.page.keyboard.down('Shift');
+  await game.drag(ROAD, [4.7, 4]);
+  await outline('none');
+  await game.page.keyboard.up('Shift');
+  if (browserName === 'firefox') {
+    // It only outlines something that the keyboard has moved the focus to.
+    await game.page.keyboard.press('Shift+Tab');
+    await game.page.keyboard.press('Tab');
+    await outline('solid');
+    return;
+  }
+  await game.page.keyboard.press('Space');
+  await outline('solid');
+  await game.drag(ROAD, [4.7, 4]);
+  await outline('none');
+  // Leaving the board and coming back begins again.
+  await game.button('About').focus();
+  await game.board.focus();
+  await outline('solid');
 });

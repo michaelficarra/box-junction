@@ -106,7 +106,9 @@ export class GamePage {
 
   /** Tilts the view as far as it goes. */
   async tilt(): Promise<void> {
+    await this.page.keyboard.down('Shift');
     await this.drag(ROAD, [4.7, -0.5]);
+    await this.page.keyboard.up('Shift');
     this.#tilt = MAX_TILT;
   }
 
@@ -115,6 +117,33 @@ export class GamePage {
     await this.board.focus();
     for (let i = 0; i < 6; i++) await this.board.press('ArrowRight');
     this.#turn = 1;
+  }
+
+  /** Tilts the view as far as it goes by scrolling, and waits until it is there. */
+  async scrollUp(): Promise<void> {
+    await this.page.mouse.wheel(0, -2000);
+    await expect(async () => {
+      const before = await this.clear.screenshot();
+      await this.page.waitForTimeout(100);
+      expect(await this.alike(await this.clear.screenshot(), before)).toBe(true);
+    }).toPass();
+    this.#tilt = MAX_TILT;
+  }
+
+  /**
+   * Turns the board by dragging a place on the road around its middle, by a number of quarters anticlockwise. Something else
+   * can happen halfway.
+   */
+  async dragAround(place: Place, quarters: number, halfway?: () => Promise<void>): Promise<void> {
+    await this.point(place);
+    await this.page.mouse.down();
+    const [from, steps] = [this.#turn, Math.ceil(Math.abs(quarters) * 6)];
+    for (let i = 1; i <= steps; i++) {
+      this.#turn = from + quarters * i / steps;
+      await this.point(place);
+      if (i === Math.ceil(steps / 2)) await halfway?.();
+    }
+    await this.page.mouse.up();
   }
 
   /** Stops the page's clock, so that nothing moves by itself until the clock does. */
@@ -146,14 +175,26 @@ export class GamePage {
 
   /** Drags with a finger, which the browser could take for scrolling instead. */
   async swipe(from: Place, to: Place): Promise<void> {
+    await this.touch([from], [to]);
+  }
+
+  /** Moves fingers from one step to the next, and then lifts them. Each step has a place for every finger, and can add more of them. */
+  async touch(...steps: readonly (readonly Place[])[]): Promise<void> {
     const browser = await this.page.context().newCDPSession(this.page);
-    const [start, end] = [await this.inWindow(from), await this.inWindow(to)];
-    await browser.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
-    for (let i = 1; i <= 8; i++) {
-      const along = (a: number, b: number) => a + (b - a) * i / 8;
-      await browser.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: along(start.x, end.x), y: along(start.y, end.y) }] });
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: readonly { x: number; y: number }[]) => (
+      browser.send('Input.dispatchTouchEvent', { type, touchPoints: points.map((point, id) => ({ ...point, id })) })
+    );
+    let last: { x: number; y: number }[] = [];
+    for (const step of steps) {
+      const next = await Promise.all(step.map(place => this.inWindow(place)));
+      for (let i = 1; last.length && i <= 8; i++) {
+        const along = (a: number, b: number) => a + (b - a) * i / 8;
+        await send('touchMove', last.map(({ x, y }, finger) => ({ x: along(x, next[finger].x), y: along(y, next[finger].y) })));
+      }
+      if (next.length > last.length) await send('touchStart', next);
+      last = next;
     }
-    await browser.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await send('touchEnd', []);
   }
 
   /** Takes a picture of the board once it has stopped moving. */

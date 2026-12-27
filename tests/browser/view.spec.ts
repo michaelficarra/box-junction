@@ -1,14 +1,71 @@
-import { expect, OTHER, ROAD, test, type GamePage } from './page.ts';
+import { CAR, expect, OTHER, ROAD, test, type GamePage } from './page.ts';
 
 test.beforeEach(({ game }) => game.open());
 
-test('8.4: dragging the road tilts the view, and dragging it back returns to overhead', async ({ game }) => {
+/** Whether the board looks as it did in a picture, once whatever is under way has come to an end. */
+const looksLike = (game: GamePage, picture: Buffer) => expect.poll(async () => game.alike(await game.picture(), picture));
+
+test('8.4: scrolling up tilts the view, and scrolling down returns to overhead', async ({ game, isMobile, browserName }) => {
+  test.skip(isMobile && browserName === 'webkit', 'Playwright has no scroll wheel for phones with Safari');
   const overhead = await game.picture();
-  await game.drag(ROAD, [4.7, 2]);
-  expect(await game.alike(await game.picture(), overhead)).toBe(false);
-  await game.drag([4.7, 0.5], [4.7, 6]);
-  expect(await game.alike(await game.picture(), overhead)).toBe(true);
+  await game.point(ROAD);
+  await game.page.mouse.wheel(0, -300);
+  await looksLike(game, overhead).toBe(false);
+  await game.page.mouse.wheel(0, 2000);
+  await looksLike(game, overhead).toBe(true);
+});
+
+test('8.4: dragging up and down with Shift held tilts the view, on the road or on a vehicle', async ({ game }) => {
+  const overhead = await game.picture();
+  await game.page.keyboard.down('Shift');
+  for (const [x, z] of [ROAD, CAR]) {
+    await game.drag([x, z], [x, z - 2]);
+    await looksLike(game, overhead).toBe(false);
+    await game.drag([x, z], [x, z + 3]);
+    await looksLike(game, overhead).toBe(true);
+  }
   await expect(game.moves).toHaveText('0 moves');
+});
+
+test('8.4: Shift only matters to a drag when it begins', async ({ game }) => {
+  /** Drags the road diagonally, with Shift held for either half of the way. */
+  const drag = async (...held: readonly [boolean, boolean]) => {
+    const shift = (down: boolean) => game.page.keyboard[down ? 'down' : 'up']('Shift');
+    await game.point(ROAD);
+    await shift(held[0]);
+    await game.page.mouse.down();
+    await game.point([4.2, 3.5], 4);
+    await shift(held[1]);
+    await game.point([3.7, 2.5], 4);
+    await game.page.mouse.up();
+    await shift(false);
+    const picture = await game.picture();
+    await game.page.reload();
+    await expect(game.moves).toHaveText('0 moves');
+    return picture;
+  };
+  const [tilted, turned] = [await drag(true, true), await drag(false, false)];
+  expect(await game.alike(tilted, turned)).toBe(false);
+  expect(await game.alike(await drag(true, false), tilted)).toBe(true);
+  expect(await game.alike(await drag(false, true), turned)).toBe(true);
+});
+
+test.describe('with 2 fingers', () => {
+  test.skip(({ hasTouch, browserName }) => !hasTouch || browserName !== 'chromium', 'Only Chromium can imitate fingers that move');
+
+  test('8.4: moving them up and down tilts the view, even if one of them is on a vehicle', async ({ game }) => {
+    const overhead = await game.picture();
+    await game.touch([CAR], [CAR, ROAD], [[3.5, 0], [4.7, 2.5]]);
+    await looksLike(game, overhead).toBe(false);
+    await game.touch([ROAD], [ROAD, CAR], [[4.7, 7.5], [3.5, 5]]);
+    await looksLike(game, overhead).toBe(true);
+    await expect(game.moves).toHaveText('0 moves');
+  });
+
+  test('8.4: a second finger does not stop a vehicle that is already on its way', async ({ game }) => {
+    await game.touch([CAR], [[3.5, 4]], [[3.5, 4], ROAD], [[3.5, 5], [4.7, 5.5]]);
+    await expect(game.announced).toHaveText(/moved down 3\.$/);
+  });
 });
 
 test('8.4: the up and down arrow keys tilt the view when no vehicle is chosen', async ({ game }) => {
@@ -20,18 +77,47 @@ test('8.4: the up and down arrow keys tilt the view when no vehicle is chosen', 
   expect(await game.alike(await game.picture(), overhead)).toBe(true);
 });
 
-test('8.8: dragging the road sideways turns the board, and dragging it back puts it straight', async ({ game }) => {
+test('8.8: the road goes around the middle of the board with the pointer, from any side', async ({ game }) => {
   const straight = await game.picture();
-  // Dragging the road by 4 cells is a quarter turn. The road below the middle goes to the right with the pointer.
-  await game.drag([0.6, 4.5], [4.6, 4.5]);
-  const turned = await game.picture();
-  expect(await game.alike(turned, straight)).toBe(false);
-  await game.drag([4.6, 4.5], [0.6, 4.5]);
-  expect(await game.alike(await game.picture(), straight)).toBe(true);
-  // To turn the same way from above the middle, the road has to go to the left. This stops a little short of straight.
-  await game.drag([4.6, 0.5], [0.8, 0.5]);
-  expect(await game.alike(await game.picture(), turned)).toBe(true);
+  await game.board.focus();
+  for (let i = 0; i < 6; i++) await game.board.press('ArrowRight');
+  // The mark around the board that has the keyboard's focus would be in the picture.
+  await game.board.blur();
+  const quarter = await game.picture();
+  await game.board.focus();
+  for (let i = 0; i < 6; i++) await game.board.press('ArrowLeft');
+  for (const place of [[5.5, 3.5], [2.5, 0.5], [0.5, 3.9], [3.5, 5.5]] as const) {
+    await game.dragAround(place, 1);
+    await looksLike(game, quarter).toBe(true);
+    await game.dragAround(place, -1);
+    await looksLike(game, straight).toBe(true);
+  }
   await expect(game.moves).toHaveText('0 moves');
+});
+
+test('8.4, 8.8: the road stays with the pointer when someone scrolls in the middle of a drag', async ({ game, isMobile, browserName }) => {
+  test.skip(isMobile && browserName === 'webkit', 'Playwright has no scroll wheel for phones with Safari');
+  await game.board.focus();
+  for (let i = 0; i < 8; i++) await game.board.press('ArrowUp');
+  for (let i = 0; i < 6; i++) await game.board.press('ArrowRight');
+  await game.board.blur();
+  const turned = await game.picture();
+  await game.page.reload();
+  await expect(game.moves).toHaveText('0 moves');
+  await game.dragAround([5.5, 3.5], 1, () => game.scrollUp());
+  await looksLike(game, turned).toBe(true);
+});
+
+test('8.8: the board stays wherever the drag leaves it, and can go all the way around', async ({ game }) => {
+  const straight = await game.picture();
+  await game.dragAround([5.5, 3.5], 1 / 3);
+  // The pointer only has the shape for a vehicle where there is one.
+  for (const [place, shape] of [[CAR, 'grab'], [OTHER, 'grab'], [[2.5, 5.5], 'move'], [[3.5, 3.5], 'move']] as const) {
+    await game.point(place);
+    await expect(game.board).toHaveCSS('cursor', shape);
+  }
+  await game.dragAround([5.5, 3.5], 11 / 3);
+  await looksLike(game, straight).toBe(true);
 });
 
 test('8.8: the left and right arrow keys turn the board when no vehicle is chosen, and it can go all the way around', async ({ game }) => {
@@ -43,6 +129,34 @@ test('8.8: the left and right arrow keys turn the board when no vehicle is chose
   expect(await game.alike(await game.picture(), straight)).toBe(true);
   for (let i = 0; i < 4; i++) await game.turn();
   expect(await game.alike(await game.picture(), straight)).toBe(true);
+});
+
+test('8.11: the shape of the pointer shows what a drag would do', async ({ game }) => {
+  const shape = (cursor: string) => expect(game.board).toHaveCSS('cursor', cursor);
+  const { keyboard, mouse } = game.page;
+  await game.point(ROAD);
+  await shape('move');
+  await game.point(CAR);
+  await shape('grab');
+  // Shift changes it at once, without waiting for the pointer to move.
+  await keyboard.down('Shift');
+  await shape('ns-resize');
+  await keyboard.up('Shift');
+  await shape('grab');
+
+  // While a drag is under way, it shows what that one is doing.
+  await mouse.down();
+  await game.point([3.5, 2.2]);
+  await shape('grabbing');
+  await keyboard.down('Shift');
+  await shape('grabbing');
+  await mouse.up();
+  await shape('ns-resize');
+  await mouse.down();
+  await keyboard.up('Shift');
+  await shape('ns-resize');
+  await mouse.up();
+  await shape('grab');
 });
 
 test("8.9: EXIT faces the cabrio's driver, and the arrow above it points out", async ({ game }) => {

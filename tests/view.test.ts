@@ -1,12 +1,13 @@
 import { Box3, Texture, Vector3, type Mesh, type MeshPhysicalMaterial, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { EXIT_ROW, parseBoard, SIZE, type Board } from '../src/engine/board.ts';
-import { BoardCamera, MAX_TILT, WAY_OUT, type Area } from '../src/render/camera.ts';
+import { BoardCamera, MAX_TILT, PIVOT, WAY_OUT, type Area } from '../src/render/camera.ts';
 import { COLOURS } from '../src/render/colours.ts';
 import { buildCone } from '../src/render/cone.ts';
 import { buildVehicle, loadVehicles, putOnBoard, VEHICLES } from '../src/render/models.ts';
 import { barriers } from '../src/render/scenery.ts';
 import { readPublic } from './fixtures.ts';
+import { Grip } from '../src/ui/grip.ts';
 
 await loadVehicles(readPublic);
 
@@ -154,6 +155,17 @@ describe.each(tilts.flatMap(tilt => turns.map(turn => ({ tilt, turn }))))('with 
     expect(Math.hypot(turned.middle.x - straight.middle.x, turned.middle.y - straight.middle.y)).toBeLessThan(straight.cell / 4);
   });
 
+  test('8.8: a place on the road is at the same angle around the middle of the board, however it is seen', () => {
+    for (const quarters of [-1.9, -1, -0.4, 0, 0.5, 1, 1.7]) {
+      for (const cells of [0.5, 2, 4.5]) {
+        const angle = quarters * Math.PI / 2;
+        const place = new Vector3(PIVOT.x + cells * Math.cos(angle), 0, PIVOT.z - cells * Math.sin(angle));
+        expect(view.angleAt(place.project(view.camera))).toBeCloseTo(quarters, 6);
+      }
+    }
+    expect(view.angleAt(PIVOT.clone().project(view.camera))).toBeNull();
+  });
+
   test('2.5: pointing at the middle of a vehicle finds that vehicle', () => {
     const board = parseBoard('IKBBCCIKDDooAAMNooJLMNEEJLFFOPGGHHOP');
     const vehicles = build(board);
@@ -204,5 +216,41 @@ describe('with the view tilted all the way', () => {
     // The whole view is 2 units tall, and each cell is about 0.25.
     expect(view.vehicleAt({ x: across, y: top + 0.006 }, scenery, scene)).toBe(behind);
     expect(view.vehicleAt({ x: across, y: top - 0.03 }, scenery, scene)).toBe(front);
+  });
+});
+
+describe('dragging the road', () => {
+  test.each([0, 0.5, 1, -1.3])('8.8: the board turns as far as the pointer goes around it, from %f quarters', turn => {
+    const grip = new Grip(turn, 0.25);
+    // The first of these leaves the notch where the board is straight, if it began in one.
+    for (const [angle, expected] of [[0.65, turn + 0.4], [-0.05, turn - 0.3], [0.45, turn + 0.2]]) {
+      if (Math.abs(expected - Math.round(expected)) > 0.15) expect(grip.follow(angle)).toBeCloseTo(expected, 6);
+      else grip.follow(angle);
+    }
+  });
+
+  test('8.8: the board holds wherever it is straight, and then catches up with the pointer', () => {
+    const grip = new Grip(0, 0);
+    for (const [angle, turn] of [[0.05, 0], [-0.05, 0], [0.96, 1], [1.04, 1], [2.05 - 4, 2]]) expect(grip.follow(angle)).toBeCloseTo(turn, 6);
+    // It never goes backwards on the way out of a notch, or turns further than the pointer.
+    const steps = Array.from({ length: 41 }, (_, i) => i / 200);
+    const turns = steps.map(step => new Grip(0, 0).follow(step));
+    turns.forEach((turn, i) => {
+      expect(turn).toBeGreaterThanOrEqual(turns[i - 1] ?? 0);
+      expect(turn).toBeLessThanOrEqual(steps[i]);
+    });
+    expect(turns.at(-1)).toBe(steps.at(-1));
+  });
+
+  test('8.8: taking hold of the board does not turn it', () => {
+    for (let turn = -2; turn <= 2; turn += 0.01) expect(new Grip(turn, 1.2).follow(1.2)).toBeCloseTo(turn, 6);
+  });
+
+  test('8.8: the pointer can go around the board any number of times', () => {
+    const grip = new Grip(0, 1.5);
+    let turn = 0;
+    // Angles on the screen start again from -2 quarters after 2.
+    for (let around = 0.3; around < 9.4; around += 0.3) turn = grip.follow((1.5 + around + 2) % 4 - 2);
+    expect(turn).toBeCloseTo(9.3, 6);
   });
 });

@@ -45,6 +45,8 @@ main { --side: 158px; --edge: 16px; position: relative; display: grid; height: 1
 /* The road is behind the rest of the page, and can be dragged from anywhere that has no button. */
 #board { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 #board:focus-visible { outline-offset: -3px; }
+/* A browser can take Shift to mean that the board is being used from the keyboard, but it can be held for a drag as well. */
+#board.pointed { outline: none; }
 header, .status, .notice, .board { pointer-events: none; }
 header button, .notice button, #win { pointer-events: auto; }
 header, .status { user-select: none; text-shadow: var(--shade); }

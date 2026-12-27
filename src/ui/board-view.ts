@@ -1,7 +1,7 @@
 import type { Board } from '../engine/board.ts';
 import type { Look } from '../render/appearance.ts';
 import { MAX_TILT, type Area } from '../render/camera.ts';
-import { Stage, type View } from '../render/stage.ts';
+import { Stage, type Pointer, type View } from '../render/stage.ts';
 import { reducedMotion } from './dom.ts';
 
 /**
@@ -103,8 +103,16 @@ export class BoardView {
     return true;
   }
 
-  vehicleAt(pointer: PointerEvent): number | null { return this.#stage.vehicleAt(pointer); }
-  placeAt(pointer: PointerEvent): { x: number; z: number } | null { return this.#stage.placeAt(pointer); }
+  vehicleAt(pointer: Pointer): number | null { return this.#stage.vehicleAt(pointer); }
+  placeAt(pointer: Pointer): { x: number; z: number } | null { return this.#stage.placeAt(pointer); }
+  /**
+   * Finds how far around the middle of the board a pointer is, in quarter turns anticlockwise from the right as they are on the
+   * screen. Returns `null` at the very middle, which is in no direction.
+   */
+  angleAt(pointer: Pointer): number | null {
+    const angle = this.#stage.angleAt(pointer);
+    return angle === null ? null : angle + this.#turn;
+  }
 
   #draw(): void {
     this.#stage.draw({ positions: this.#positions, chosen: this.#chosen, landing: this.#landing, clear: this.clear, tilt: this.#tilt, turn: this.#turn });

@@ -8,7 +8,7 @@ export const MAX_TILT = Math.PI / 4;
 export const WAY_OUT = 1.58;
 
 /** The place on the road that the board turns around. It is nearer to the exit than the middle is, to show more of the way out. */
-const PIVOT = new Vector3(SIZE / 2 + 0.1, 0, SIZE / 2);
+export const PIVOT = new Vector3(SIZE / 2 + 0.1, 0, SIZE / 2);
 
 /**
  * The circles around the pivot that have to be in view, so that nothing goes out of view as it turns. The one on the road
@@ -22,6 +22,10 @@ const STEP = Math.PI / 12;
 /** How many cells of the road are in view from overhead, along the shorter side of the area that the circles have to fit in. */
 const ACROSS = 2 * CIRCLES[0].radius;
 
+/** The surface that everything stands on. */
+const ROAD = new Plane(new Vector3(0, 1, 0), 0);
+/** How close to the pivot a place can be before it is in no particular direction from it, in cells. */
+const HUB = 0.1;
 /** The height at which a pointer is taken to touch a vehicle, which is about that of a bonnet. */
 const TOUCH_HEIGHT = 0.3;
 
@@ -104,7 +108,7 @@ export class BoardCamera {
     });
     if (found !== null) return found;
 
-    const road = ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), new Vector3());
+    const road = ray.intersectPlane(ROAD, new Vector3());
     if (!road) return null;
     const beside = vehicles.findIndex(({ vertical, line, length }, i) => {
       const [along, across] = vertical ? [road.z, road.x] : [road.x, road.z];
@@ -116,6 +120,17 @@ export class BoardCamera {
   /** Finds the place on the board under a place on the screen, at the height where a pointer touches a vehicle. */
   placeAt(point: ScreenPoint): Vector3 | null {
     return this.#ray(point).intersectPlane(new Plane(new Vector3(0, 1, 0), -TOUCH_HEIGHT), new Vector3());
+  }
+
+  /**
+   * Finds how far around the pivot the road under a place on the screen is, in quarter turns anticlockwise from the direction
+   * of the exit. Returns `null` at the pivot itself.
+   */
+  angleAt(point: ScreenPoint): number | null {
+    const road = this.#ray(point).intersectPlane(ROAD, new Vector3());
+    if (!road) return null;
+    const [right, up] = [road.x - PIVOT.x, PIVOT.z - road.z];
+    return Math.hypot(right, up) < HUB ? null : Math.atan2(up, right) / (Math.PI / 2);
   }
 
   #ray({ x, y }: ScreenPoint): Ray {

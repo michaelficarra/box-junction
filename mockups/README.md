@@ -34,3 +34,9 @@ These also ran the game as it was at the time, so they only run at commit `30b1e
 A glow with a rim light, in the colour of the vehicle, took the place of a white patch. It began with 25 ideas, from glows and road paint to ghosts and holograms. Those came down to 5 marks, each with a solid vehicle and with a wireframe one. The choice, on 27 December 2026, was number 4, with a solid vehicle, and with both the glow and the rim a little more subtle.
 
 These also ran the game as it was at the time. All of the first ideas are in `mockups/drop/` at commit `e41c78f3`, and the last 10 are there at commit `5d58fb08`.
+
+## Turning and tilting
+
+Dragging the road to the right used to turn the board one way above the middle of the screen, and the other way below it, which came as a surprise near the line between them. This and 8 other ways to drag could be tried on the real board, and the choice, on 27 December 2026, was number 9. The point that was grabbed stays between the middle of the board and the pointer, and the board still rests for a moment at each quarter turn. Tilting moved to the scroll wheel, to dragging with Shift held, and to 2 fingers.
+
+These also ran the game as it was at the time, so they only run at commit `a500846f`, in `mockups/turning/`.
