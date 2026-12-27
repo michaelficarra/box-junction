@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <title>Box Junction</title>
+  <meta name="description" content="A sliding-vehicle puzzle. Clear the traffic so that the gold cabrio can drive out, with 2.5 million levels to search.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f57a8">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="top">
+    <h1>Box Junction</h1>
+    <button type="button" id="about-open">About</button>
+  </header>
+
+  <main>
+    <section class="play">
+      <h2 class="hidden">Board</h2>
+      <canvas id="board" tabindex="0" role="application" aria-label="Puzzle board" aria-describedby="keys"></canvas>
+      <p id="keys" class="hidden">Press Space to choose a vehicle, and the arrow keys to slide it. Press Escape to let go. The up and down arrow keys then tilt the view.</p>
+      <div class="status">
+        <b id="moves">Loading…</b>
+        <span id="best"></span>
+      </div>
+      <p id="message" role="status"></p>
+
+      <div id="actions" class="row">
+        <button type="button" id="undo" disabled>Undo</button>
+        <button type="button" id="reset" disabled>Reset</button>
+        <button type="button" id="solve" disabled>Show solution</button>
+        <button type="button" id="copy" disabled>Copy link</button>
+      </div>
+
+      <div id="player" class="player" hidden>
+        <input id="scrubber" type="range" min="0" value="0" aria-label="Position in the solution">
+        <div class="row">
+          <button type="button" id="back" aria-label="Previous move"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 2v12L3 8z"/></svg></button>
+          <button type="button" id="toggle" class="primary">Play</button>
+          <button type="button" id="forward" aria-label="Next move"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2v12l9-6z"/></svg></button>
+          <button type="button" id="speed">1×</button>
+          <button type="button" id="close">Close</button>
+          <span id="step"></span>
+        </div>
+      </div>
+      <p id="hint" class="quiet">Drag the road up to tilt the view.</p>
+    </section>
+
+    <section class="find">
+      <h2 class="hidden">Find a level</h2>
+      <div id="filters"></div>
+      <p id="matches"><b id="count">…</b> levels match</p>
+      <p id="unlisted" hidden>The list of levels could not be loaded. <button type="button" id="retry">Try again</button></p>
+      <div class="row">
+        <button type="button" id="default">Default</button>
+        <button type="button" id="clear">Clear filters</button>
+        <button type="button" id="random" class="primary" disabled>Random</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="about" closedby="any" aria-labelledby="about-title">
+    <h1 id="about-title">About Box Junction</h1>
+    <p>Clear the traffic, so that the gold cabrio can drive out through the exit. Cars and trucks only slide along their own length, and cones never move. A slide of any distance counts as 1 move.</p>
+    <p>On a keyboard, choose the board, and then press Space to go through the vehicles and the arrow keys to slide them.</p>
+    <p>The levels come from Michael Fogleman's <a href="https://www.michaelfogleman.com/rush/">research on sliding puzzles</a>. There are 2,577,412 of them, and each one starts from the hardest arrangement that its vehicles can reach. The rule for choosing that arrangement follows the <a href="https://github.com/fogleman/rush">code that goes with it</a>.</p>
+    <p>The models and artwork are original. A printed set by Martin Kozak, with traffic cones added by pajonk85, inspired the idea of a cabrio and cones.</p>
+    <form method="dialog"><button class="primary" autofocus>Close</button></form>
+  </dialog>
+
+  <div id="announce" class="hidden" aria-live="polite"></div>
+  <noscript>Box Junction needs JavaScript.</noscript>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+import type { Vehicle } from '../engine/board.ts';
+import { DRIVEN_OUT, Play, shownPositions } from '../game/play.ts';
+import { describeChoice, describeMove, movesText } from '../game/words.ts';
+import { GOAL } from '../engine/board.ts';
+import type { Level } from '../levels/library.ts';
+import { dress, type Look } from '../render/appearance.ts';
+import { listenToBoard, type Controls } from './board-input.ts';
+import type { BoardView } from './board-view.ts';
+import { announce, find } from './dom.ts';
+import { Player } from './player.ts';
+
+/** How long a vehicle takes to settle into its cells, in milliseconds. */
+const SETTLE = 160;
+/** How far the view has to tilt before the hint about it has done its job, in radians. */
+const TILTED = 0.1;
+
+/** The board and everything beneath it. */
+export class Game implements Controls {
+  readonly #view: BoardView;
+  readonly #player: Player;
+  readonly #undo = find<HTMLButtonElement>('#undo');
+  readonly #reset = find<HTMLButtonElement>('#reset');
+  readonly #solve = find<HTMLButtonElement>('#solve');
+  #level: Level | null = null;
+  #play: Play | null = null;
+  #looks: readonly Look[] = [];
+
+  constructor(view: BoardView) {
+    this.#view = view;
+    this.#player = new Player(view, () => this.#closeSolution());
+    this.#undo.addEventListener('click', () => { this.#play!.undo(); this.#settle(); });
+    this.#reset.addEventListener('click', () => { this.#play!.reset(); this.#settle(); announce('Back to the start.'); });
+    this.#solve.addEventListener('click', () => this.#showSolution());
+    listenToBoard(view, this);
+    // Tilting ends with a drag or a key, so those are the only times to check whether the hint is still needed.
+    for (const type of ['pointermove', 'keydown']) view.canvas.addEventListener(type, () => { if (view.tilt > TILTED) find('#hint').style.visibility = 'hidden'; });
+  }
+
+  get level(): Level | null { return this.#level; }
+
+  /** Starts a level from the beginning. */
+  open(level: Level): void {
+    this.#player.finish();
+    this.#level = level;
+    this.#play = new Play(level.start);
+    // The end of the ID varies the most from level to level.
+    this.#looks = dress(level.start, level.id.charCodeAt(level.id.length - 1));
+    this.#view.show(level.start, this.#looks);
+    find('#best').textContent = `Best possible: ${level.solution.length}`;
+    this.#update();
+    announce(`New level. The best possible is ${movesText(level.solution.length)}.`);
+  }
+
+  // --- Controls for the board -----------------------------------------------------------------------------------
+
+  get vehicles(): readonly Vehicle[] { return this.#level?.start.vehicles ?? []; }
+  get playable(): boolean { return this.#play !== null && !this.#player.open; }
+  position(vehicle: number): number { return shownPositions(this.#play!.board)[vehicle]; }
+
+  range(vehicle: number): [low: number, high: number] {
+    const [low, high] = this.#play!.range(vehicle);
+    return [low, vehicle === 0 && high === GOAL ? DRIVEN_OUT : high];
+  }
+
+  slide(vehicle: number, to: number): void {
+    const play = this.#play!;
+    const from = play.board.positions[vehicle];
+    // Nothing can stop the cabrio once it reaches the exit, so it drives the rest of the way out by itself.
+    play.slide(vehicle, Math.min(to, this.#play!.range(vehicle)[1]));
+    const reached = play.board.positions[vehicle];
+    this.#settle();
+    if (reached === from) return;
+    announce(describeMove(this.#looks[vehicle].name, this.vehicles[vehicle], from, reached) + (play.solved ? ` Solved in ${movesText(play.moves)}.` : ''));
+  }
+
+  choose(vehicle: number): void {
+    const { board } = this.#play!;
+    announce(describeChoice(this.#looks[vehicle].name, this.vehicles[vehicle], board.positions[vehicle], this.#play!.range(vehicle)));
+  }
+
+  // --- The page -------------------------------------------------------------------------------------------------
+
+  #settle(): void {
+    void this.#view.glide(shownPositions(this.#play!.board), SETTLE);
+    this.#update();
+  }
+
+  #showSolution(): void {
+    this.#view.chosen = null;
+    find('#actions').hidden = true;
+    this.#player.start(this.#level!, this.#looks);
+    this.#update();
+  }
+
+  /** Puts the player's own game back. */
+  #closeSolution(): void {
+    this.#player.finish();
+    this.#view.place(shownPositions(this.#play!.board));
+    this.#update();
+    this.#solve.focus();
+  }
+
+  #update(): void {
+    const { moves, solved } = this.#play!;
+    find('#moves').textContent = this.#player.open ? 'Solution' : solved ? `Solved in ${movesText(moves)}` : movesText(moves);
+    find('#actions').hidden = this.#player.open;
+    this.#undo.disabled = this.#reset.disabled = moves === 0;
+    this.#solve.disabled = find<HTMLButtonElement>('#copy').disabled = false;
+  }
+}

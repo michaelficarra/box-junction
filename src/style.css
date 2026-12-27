@@ -1,0 +1,85 @@
+/* Road-sign blue for structure, plain panels, and road-paint yellow for the main action only. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#ffffff, #23262b);
+  --tint: light-dark(#e9e8e4, #2c3036);
+  --panel: light-dark(#ffffff, #31363d);
+  --ink: light-dark(#1b2027, #f2f1ed);
+  --quiet: light-dark(#535a64, #b9bec6);
+  --line: light-dark(#c4c5c4, #4d545e);
+  /* The unselected part of a slider has to stand out from the panel behind it. */
+  --track: light-dark(#85888c, #7f8792);
+  --sign: light-dark(#0f57a8, #0d4c94);
+  --accent: light-dark(#0f57a8, #8fc0f5);
+  --paint: #f5c400;
+  --on-paint: #1b2027;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: var(--page); color: var(--ink); font: 16px/1.5 Barlow, "Helvetica Neue", Arial, sans-serif; }
+h1 { margin: 0; font: 800 26px/1.05 "Barlow Condensed", "Arial Narrow", sans-serif; }
+p { margin: 0; max-width: 68ch; text-wrap: pretty; }
+a { color: var(--accent); }
+.hidden { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.quiet { font-size: 15px; color: var(--quiet); }
+
+button { font: inherit; font-weight: 600; line-height: 1.2; min-height: 44px; padding: 8px 14px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; border-color: var(--line); }
+button svg { display: block; width: 16px; height: 16px; fill: currentcolor; }
+.primary, .primary:disabled { background: var(--paint); border-color: var(--paint); color: var(--on-paint); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 16px; background: var(--sign); color: #fff; }
+.top button { background: none; border-color: transparent; color: #fff; }
+.top button:hover { border-color: #fff; }
+.top :focus-visible { outline-color: #fff; }
+
+/* The search panel sits beside the board, or beneath it on a phone. */
+main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+.play { padding: 16px; display: grid; gap: 12px; justify-items: center; align-content: start; }
+/* The board is as large as the window allows, with everything about it still in view. Its proportions match VISIBLE in camera.ts. */
+.play > * { width: 100%; max-width: clamp(320px, (100dvh - 230px) * 8.05 / 7, 960px); }
+#board { display: block; aspect-ratio: 8.05 / 7; height: auto; border-radius: 8px; background: #4d5158; touch-action: none; }
+.status { display: flex; flex-wrap: wrap; gap: 2px 18px; justify-content: space-between; align-items: baseline; }
+.status b, .find b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.status span { color: var(--quiet); }
+#message:empty { display: none; }
+.find { padding: 16px; display: grid; gap: 16px; align-content: start; background: var(--tint); }
+.find .primary { margin-inline-start: auto; }
+
+/* Each filter is a pair of native sliders laid over each other, under a histogram. */
+#filters { display: grid; gap: 14px; }
+fieldset { border: 0; padding: 0; margin: 0; }
+legend { display: flex; width: 100%; justify-content: space-between; padding: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bars { display: flex; align-items: end; gap: 1px; height: 46px; margin-inline: 11px; }
+.bars i { flex: 1; min-height: 1px; background: var(--line); }
+.bars i.in { background: var(--accent); }
+.dual { position: relative; height: 30px; margin-top: -3px; }
+.dual::before { content: ""; position: absolute; inset: 13px 0 auto; height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--track) var(--from), var(--accent) var(--from) var(--to), var(--track) var(--to)); }
+.dual input { position: absolute; inset: 0; width: 100%; height: 30px; margin: 0; appearance: none; background: none; pointer-events: none; }
+.dual input::-webkit-slider-runnable-track { height: 30px; background: none; }
+.dual input::-moz-range-track { height: 30px; background: none; }
+.dual input::-webkit-slider-thumb { appearance: none; pointer-events: auto; width: 24px; height: 24px; margin-top: 3px; border-radius: 50%; border: 3px solid var(--accent); background: var(--panel); cursor: grab; }
+.dual input::-moz-range-thumb { pointer-events: auto; box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--accent); background: var(--panel); cursor: grab; }
+
+.player { display: grid; gap: 10px; }
+#scrubber { width: 100%; height: 30px; margin: 0; accent-color: var(--accent); }
+#toggle { min-width: 84px; }
+#speed { min-width: 60px; font-variant-numeric: tabular-nums; }
+#step { margin-inline-start: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+dialog { width: min(560px, 100vw - 32px); max-height: calc(100dvh - 32px); padding: 24px; border: 0; border-radius: 10px; background: var(--page); color: var(--ink); }
+dialog[open] { display: grid; gap: 14px; }
+dialog h1 { font-size: 32px; }
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { background: rgb(0 0 0 / 55%); overflow: hidden; overscroll-behavior: contain; }
+
+@media (max-width: 760px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  .play { padding: 10px; }
+  .play > * { max-width: none; }
+  /* This is just narrow enough for all 4 buttons under the board to share a row on most phones. */
+  #actions button { padding-inline: 10px; }
+}

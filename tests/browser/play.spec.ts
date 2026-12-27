@@ -1,0 +1,152 @@
+import { CABRIO, CAR, EASY, expect, LONG, OTHER, ROAD, test } from './page.ts';
+
+test.beforeEach(({ game }) => game.open());
+
+test('a drag slides a vehicle, and counts as 1 move however far it goes', async ({ game }) => {
+  await game.drag(CAR, [3.5, 5]);
+  await expect(game.moves).toHaveText('1 move');
+  await expect(game.announced).toHaveText(/moved down 3\.$/);
+});
+
+test('a vehicle stops at whatever is in its way', async ({ game }) => {
+  await game.drag(CABRIO, [5.5, 2.5]);
+  await expect(game.announced).toHaveText('Gold cabrio moved right 1.');
+});
+
+test('a vehicle only slides along its own length', async ({ game }) => {
+  await game.drag(OTHER, [1, 3.5]);
+  await expect(game.moves).toHaveText('0 moves');
+});
+
+test('getting the cabrio to the exit solves the level, and it drives out by itself', async ({ game }) => {
+  await expect(game.best).toHaveText('Best possible: 2');
+  await game.drag(CAR, [3.5, 5]);
+  await game.drag(CABRIO, [5, 2.5]);
+  await expect(game.moves).toHaveText('Solved in 2 moves');
+  await expect(game.announced).toHaveText(/Solved in 2 moves\.$/);
+});
+
+test('undo takes back 1 move, and reset takes back all of them', async ({ game }) => {
+  await expect(game.button('Undo')).toBeDisabled();
+  await game.drag(CAR, [3.5, 5]);
+  await game.drag(OTHER, [3, 5.5]);
+  await game.drag(CABRIO, [2, 2.5]);
+  await expect(game.moves).toHaveText('3 moves');
+  await game.button('Undo').click();
+  await expect(game.moves).toHaveText('2 moves');
+  await game.button('Reset').click();
+  await expect(game.moves).toHaveText('0 moves');
+  await expect(game.button('Undo')).toBeDisabled();
+});
+
+test('the whole game can be played from the keyboard', async ({ game }) => {
+  await game.board.focus();
+  await game.board.press('Space');
+  await expect(game.announced).toHaveText('Gold cabrio, row 3, columns 1 to 2. It can move right 1.');
+  await game.board.press('Space');
+  await expect(game.announced).toHaveText(/column 4, rows 2 to 3\. It can move up 1 or down 3\.$/);
+  for (let i = 0; i < 2; i++) await game.board.press('ArrowDown');
+  await expect(game.moves).toHaveText('1 move');
+  // The car cannot go sideways, so this does nothing.
+  await game.board.press('ArrowRight');
+  await expect(game.moves).toHaveText('1 move');
+  await game.board.press('Shift+Space');
+  for (let i = 0; i < 4; i++) await game.board.press('ArrowRight');
+  await expect(game.moves).toHaveText('Solved in 2 moves');
+});
+
+test('dragging the road up tilts the view, and dragging it down returns to overhead', async ({ game }) => {
+  const overhead = await game.picture();
+  await game.drag(ROAD, [4.7, 2]);
+  const tilted = await game.picture();
+  expect(tilted.equals(overhead)).toBe(false);
+  await game.drag([4.7, 0.5], [4.7, 6]);
+  expect((await game.picture()).equals(overhead)).toBe(true);
+  await expect(game.moves).toHaveText('0 moves');
+});
+
+test('the up and down arrow keys tilt the view when no vehicle is chosen', async ({ game }) => {
+  await game.board.focus();
+  const overhead = await game.picture();
+  await game.board.press('ArrowUp');
+  expect((await game.picture()).equals(overhead)).toBe(false);
+  await game.board.press('ArrowDown');
+  expect((await game.picture()).equals(overhead)).toBe(true);
+});
+
+test.describe('solution playback', () => {
+  test('runs from the start to the exit, and then gives the board back as it was', async ({ game }) => {
+    await game.drag(OTHER, [3, 5.5]);
+    const before = await game.picture();
+    await game.button('Show solution').click();
+    await expect(game.moves).toHaveText('Solution');
+    await expect(game.step).toHaveText('2 of 2');
+    await expect(game.button('Replay')).toBeVisible();
+    await game.button('Close').click();
+    await expect(game.moves).toHaveText('1 move');
+    await expect(game.button('Show solution')).toBeFocused();
+    // The focus ring is outside the board, so the picture only changes if the board does.
+    expect((await game.picture()).equals(before)).toBe(true);
+  });
+
+  test('can be paused, stepped, and scrubbed', async ({ game }) => {
+    await game.open(LONG);
+    await game.button('Show solution').click();
+    await game.button('Pause').click();
+    await expect(game.button('Play')).toBeVisible();
+    const scrubber = game.page.getByRole('slider', { name: 'Position in the solution' });
+    await scrubber.fill('0');
+    await expect(game.step).toHaveText('0 of 60');
+    await expect(game.button('Previous move')).toBeDisabled();
+    await game.button('Next move').click();
+    await expect(game.step).toHaveText('1 of 60');
+    await expect(game.announced).toHaveText(/^Move 1 of 60\. .+ moved (up|down|left|right) \d\.$/);
+    await scrubber.fill('60');
+    await expect(game.button('Next move')).toBeDisabled();
+  });
+
+  test('has 3 speeds', async ({ game }) => {
+    await game.button('Show solution').click();
+    const speed = game.page.locator('#speed');
+    for (const label of ['1×', '2×', '0.5×', '1×']) {
+      await expect(speed).toHaveText(label);
+      await speed.click();
+    }
+  });
+
+  test('vehicles cannot be moved while it is open', async ({ game }) => {
+    await game.button('Show solution').click();
+    await expect(game.button('Replay')).toBeVisible();
+    await game.drag(OTHER, [3, 5.5]);
+    await game.button('Close').click();
+    await expect(game.moves).toHaveText('0 moves');
+  });
+});
+
+test.describe('with reduced motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+  test('playback jumps from move to move, without sliding', async ({ game }) => {
+    await game.button('Show solution').click();
+    await expect(game.button('Replay')).toBeVisible();
+    await game.page.getByRole('slider', { name: 'Position in the solution' }).fill('0');
+    const steps = await game.page.evaluate(async () => {
+      // Every frame of a slide would ask for the next one.
+      let frames = 0;
+      const request = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = callback => { frames++; return request(callback); };
+      document.querySelector<HTMLButtonElement>('#forward')!.click();
+      await new Promise(resolve => setTimeout(resolve, 400));
+      return frames;
+    });
+    expect(steps).toBeLessThan(3);
+    await expect(game.step).toHaveText('1 of 2');
+  });
+});
+
+test('the link can be copied', async ({ game, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await game.button('Copy link').click();
+  await expect(game.page.getByText('Link copied').first()).toBeVisible();
+  expect(await game.page.evaluate(() => navigator.clipboard.readText())).toBe(`${game.page.url().split('#')[0]}#${EASY}`);
+});

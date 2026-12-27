@@ -1,0 +1,21 @@
+import { defineConfig, devices } from '@playwright/test';
+import { SITE } from './tests/browser/site.ts';
+
+// A headless browser draws in software unless it is told otherwise, which makes every test several times slower. CI has no
+// graphics card to use instead.
+const args = process.platform === 'darwin' ? ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'] : [];
+
+// Runs against the production build in `dist`, so run `npm run build` first.
+export default defineConfig({
+  testDir: 'tests/browser',
+  outputDir: 'test-results',
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  workers: process.env.CI ? 2 : 4,
+  use: { baseURL: SITE, trace: 'retain-on-failure', launchOptions: { args } },
+  projects: [
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 860 } } },
+    { name: 'phone', use: { ...devices['Pixel 7'] } },
+  ],
+  webServer: { command: 'node tests/browser/serve.ts', url: SITE, reuseExistingServer: false },
+});

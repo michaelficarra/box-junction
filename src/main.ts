@@ -1,0 +1,139 @@
+import '@fontsource/barlow/latin-400.css';
+import '@fontsource/barlow/latin-600.css';
+import '@fontsource/barlow/latin-700.css';
+import '@fontsource/barlow-condensed/latin-800.css';
+import './style.css';
+import { DEFAULT_FILTERS, pickLevel, type Bucket, type Filters } from './catalogue/search.ts';
+import { LevelClient } from './levels/client.ts';
+import type { Level, LinkProblem } from './levels/library.ts';
+import { openAbout } from './ui/about.ts';
+import { BoardView } from './ui/board-view.ts';
+import { announce, find } from './ui/dom.ts';
+import { Game } from './ui/game.ts';
+import { SearchPanel } from './ui/search.ts';
+
+/** What the game opens with when there is no link: a random level that is easy enough to be a first one. */
+const FIRST_LEVEL: Filters = { ...DEFAULT_FILTERS, moves: [6, 12] };
+/** How long a level can take before the page says that it is loading, in milliseconds. */
+const SLOW = 400;
+
+const PROBLEMS: Record<LinkProblem, string> = {
+  unknown: 'That link does not lead to a level.',
+  unsolvable: 'The level in that link cannot be solved.',
+};
+const NOT_LOADED = 'That level could not be loaded. Check your connection, and then try again.';
+
+const say = (text: string) => { find('#message').textContent = text; };
+const linkedId = () => location.hash.slice(1);
+
+const levels = new LevelClient();
+let game: Game | null = null;
+/** Counts the levels that were asked for, so that only the last one is shown if several are on their way. */
+let requests = 0;
+
+/** Waits for a level and shows it. Returns whatever is wrong with it instead, or `null` if nothing is. */
+async function show(request: Promise<Level | LinkProblem>, address: 'push' | 'replace' | 'keep'): Promise<string | null> {
+  const number = ++requests;
+  say('');
+  const slow = setTimeout(() => say('Loading a level…'), SLOW);
+  let problem: string | null = null;
+  try {
+    const level = await request;
+    if (number !== requests) return null;
+    if (typeof level === 'string') problem = PROBLEMS[level];
+    else {
+      if (address === 'push') history.pushState(null, '', `#${level.id}`);
+      if (address === 'replace') history.replaceState(null, '', `#${level.id}`);
+      game!.open(level);
+    }
+  } catch {
+    if (number !== requests) return null;
+    problem = NOT_LOADED;
+  } finally {
+    clearTimeout(slow);
+  }
+  say(problem ?? '');
+  return problem;
+}
+
+let last: ReturnType<typeof pickLevel> = null;
+
+/** Picks a random level, and a different one from the last time unless there is only 1. */
+function pick(buckets: readonly Bucket[], filters: Filters): Promise<Level> {
+  let choice = pickLevel(buckets, filters, Math.random)!;
+  for (let tries = 0; tries < 20 && choice.bucket === last?.bucket && choice.offset === last.offset; tries++) choice = pickLevel(buckets, filters, Math.random)!;
+  last = choice;
+  return levels.pick(choice.bucket, choice.offset);
+}
+
+/** Opens the level in the address, or a first level if there is none or it is no good. */
+async function openFirst(buckets: Promise<readonly Bucket[]>): Promise<void> {
+  const problem = linkedId() ? await show(levels.open(linkedId()), 'keep') : null;
+  if (game!.level) return;
+  await show(buckets.then(list => pick(list, FIRST_LEVEL)), 'replace');
+  if (problem && game!.level) say(problem);
+}
+
+const search = new SearchPanel((buckets, filters) => void show(pick(buckets, filters), 'push'));
+
+/** Loads the list of levels into the search panel. */
+async function loadBuckets(): Promise<readonly Bucket[]> {
+  find('#unlisted').hidden = true;
+  find('#matches').hidden = false;
+  try {
+    const buckets = await levels.buckets();
+    search.show(buckets);
+    return buckets;
+  } catch (error) {
+    find('#unlisted').hidden = false;
+    find('#matches').hidden = true;
+    throw error;
+  }
+}
+
+async function start(): Promise<void> {
+  openAbout();
+  const buckets = loadBuckets();
+  // The panel already says when this fails, and so does anything that waits for it.
+  buckets.catch(() => null);
+  // EXIT is painted onto the road with this font, so wait for it, but not for long.
+  await Promise.race([document.fonts.load('800 40px "Barlow Condensed"'), new Promise(resolve => { setTimeout(resolve, 2500); })]).catch(() => null);
+  try {
+    game = new Game(new BoardView(find<HTMLCanvasElement>('#board')));
+  } catch (error) {
+    console.warn(error);
+    find('#moves').textContent = '';
+    say('The board needs WebGL, which this browser has turned off or does not support.');
+    return;
+  }
+  find('#retry').addEventListener('click', () => {
+    const again = loadBuckets();
+    again.catch(() => null);
+    if (!game!.level) void openFirst(again);
+  });
+  find('#copy').addEventListener('click', () => void copyLink());
+  addEventListener('hashchange', () => {
+    if (linkedId() && linkedId() !== game!.level?.id) void show(levels.open(linkedId()), 'keep');
+  });
+  await openFirst(buckets);
+}
+
+let copied: number | undefined;
+
+async function copyLink(): Promise<void> {
+  const button = find('#copy');
+  const url = new URL(`#${game!.level!.id}`, location.href).href;
+  let text = 'Link copied';
+  try {
+    await navigator.clipboard.writeText(url);
+  } catch {
+    text = 'Copy failed';
+    say('The link could not be copied, but it is also in the address bar.');
+  }
+  button.textContent = text;
+  announce(text);
+  clearTimeout(copied);
+  copied = window.setTimeout(() => { button.textContent = 'Copy link'; }, 2000);
+}
+
+void start();

@@ -52,7 +52,7 @@ describe('levels from a link', () => {
   });
 
   test('a board that cannot be solved says so', () => {
-    // A cone and a truck keep the car across the lane.
+    // 2 cones keep the car across the lane.
     expect(new Library(offline).open(boardId(parseBoard('oooooxoooooBAAoooBoooooxoooooooooooo')))).toBe('unsolvable');
   });
 });

@@ -1,9 +1,9 @@
 import {
-  DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, NeutralToneMapping, Path, PCFSoftShadowMap, Scene, Shape, ShapeGeometry, WebGLRenderer,
+  DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, NeutralToneMapping, Path, PCFShadowMap, Scene, Shape, ShapeGeometry, WebGLRenderer,
 } from 'three';
 import { SIZE, type Board } from '../engine/board.ts';
 import type { Look } from './appearance.ts';
-import { BoardCamera, VISIBLE } from './camera.ts';
+import { BoardCamera } from './camera.ts';
 import { buildModel, gold } from './models.ts';
 import { asphalt, barriers, markings, sky, studio } from './scenery.ts';
 
@@ -37,11 +37,10 @@ export class Stage {
     renderer.toneMapping = NeutralToneMapping;
     renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = PCFSoftShadowMap;
+    renderer.shadowMap.type = PCFShadowMap;
 
-    this.#scene.environment = sky(renderer);
     this.#scene.environmentIntensity = 0.62;
-    gold.envMap = studio(renderer);
+    this.restore();
     const sun = new DirectionalLight('#fff4e2', 2.5);
     sun.position.set(-1.5, 10, -2.5);
     sun.target.position.set(3.5, 0, 3);
@@ -51,6 +50,12 @@ export class Stage {
     sun.shadow.normalBias = 0.02;
     sun.shadow.radius = 5;
     this.#scene.add(sun, sun.target, new HemisphereLight('#eaf3ff', '#8d8a80', 0.75), barriers(), asphalt(), markings(), this.#models, ...this.#outlines.values());
+  }
+
+  /** Prepares everything that is kept in graphics memory, which the browser can take away while the page is in the background. */
+  restore(): void {
+    this.#scene.environment = sky(this.#renderer);
+    gold.envMap = studio(this.#renderer);
   }
 
   /** Puts a level's cones and vehicles on the board. */
@@ -72,14 +77,13 @@ export class Stage {
   }
 
   draw({ positions, chosen, tilt }: View): void {
-    const width = this.#canvas.clientWidth;
-    if (!width || !this.#board) return;
-    const ratio = (VISIBLE.right - VISIBLE.left) / (VISIBLE.bottom - VISIBLE.top);
+    const { clientWidth: width, clientHeight: height } = this.#canvas;
+    if (!width || !height || !this.#board) return;
     // More than 2 pixels to a point would cost a lot to draw, for a difference that is too small to see.
     const scale = Math.min(devicePixelRatio, 2);
-    const [across, down] = [Math.round(width * scale), Math.round(width * scale / ratio)];
+    const [across, down] = [Math.round(width * scale), Math.round(height * scale)];
     if (this.#canvas.width !== across || this.#canvas.height !== down) this.#renderer.setSize(across, down, false);
-    this.#view.frame(ratio, tilt);
+    this.#view.frame(width / height, tilt);
 
     this.#positions = positions;
     this.#board.vehicles.forEach(({ vertical, line, length }, i) => {
