@@ -1,22 +1,27 @@
-import { Box3, Texture, Vector3, type BufferAttribute, type BufferGeometry, type Mesh, type MeshStandardMaterial } from 'three';
+import { Box3, DoubleSide, Raycaster, Texture, Vector3, type BufferAttribute, type BufferGeometry, type Mesh, type MeshStandardMaterial, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { EXIT_ROW, SIZE } from '../../src/engine/board.ts';
 import { buildModel } from '../../src/render/models.ts';
 import { barriers } from '../../src/render/scenery.ts';
 
 describe('the barriers', () => {
-  const pieces = barriers(new Texture()).children;
-  const boxes = pieces.map(piece => new Box3().setFromObject(piece, true));
+  const group = barriers(new Texture());
+  group.updateMatrixWorld();
+  const pieces = group.children;
+  /** The concrete of each barrier, which comes first, and then everything that is fixed to it. */
+  const bodies = pieces.map(piece => piece.children[0] as Mesh<BufferGeometry, MeshStandardMaterial>);
+  const boxes = bodies.map(body => new Box3().setFromObject(body, true));
   /** Whether a barrier is around the board itself, and not along the way out. */
   const isAround = (_: unknown, i: number) => pieces[i].position.x < SIZE + 0.5;
   const around = boxes.filter(isAround);
   const carWidth = new Box3().setFromObject(buildModel('car', 0, 0), true).getSize(new Vector3()).z;
-  const bodies = pieces.map(piece => piece.children[0] as Mesh<BufferGeometry, MeshStandardMaterial>);
 
   test('leave every cell and the way out clear', () => {
     const board = new Box3(new Vector3(0, -1, 0), new Vector3(SIZE, 1, SIZE));
     const wayOut = new Box3(new Vector3(SIZE, -1, EXIT_ROW), new Vector3(SIZE + 7, 1, EXIT_ROW + 1));
-    expect(boxes.filter(box => box.intersectsBox(board) || box.intersectsBox(wayOut))).toEqual([]);
+    // This includes whatever is fixed to the barriers.
+    const whole = pieces.map(piece => new Box3().setFromObject(piece, true));
+    expect(whole.filter(box => box.intersectsBox(board) || box.intersectsBox(wayOut))).toEqual([]);
   });
 
   test('do not run into each other', () => {
@@ -47,12 +52,13 @@ describe('the barriers', () => {
     ];
     const gaps = sides.flatMap(({ across, at }) => {
       const [along, over] = across ? ['x', 'z'] as const : ['z', 'x'] as const;
-      const spans = around.filter(box => box.min[over] < at && box.max[over] > at).map(box => [box.min[along], box.max[along]]).sort(([a], [b]) => a - b);
+      const spans = boxes.filter(box => box.min[over] < at && box.max[over] > at).map(box => [box.min[along], box.max[along]]).sort(([a], [b]) => a - b);
       return spans.slice(1).map(([from], i) => ({ from: spans[i][1], width: from - spans[i][1] }));
     });
     const wide = gaps.filter(({ width }) => width > carWidth / 4);
     expect(wide).toHaveLength(1);
-    expect(Math.round(wide[0].from)).toBe(EXIT_ROW);
+    expect(wide[0].from).toBeCloseTo(EXIT_ROW, 1);
+    expect(wide[0].width).toBeLessThan(1.2);
   });
 
   test('each have a tone and an angle of their own, and a stretch of concrete that no other barrier around the board has', () => {
@@ -67,8 +73,50 @@ describe('the barriers', () => {
     const beside = around.filter(box => box.min.x > SIZE);
     for (const edge of [EXIT_ROW - 0.22, EXIT_ROW + 1.22]) {
       const first = wayOut.filter(box => box.min.z < edge && box.max.z > edge).reduce((a, b) => (a.min.x < b.min.x ? a : b));
-      expect(beside.filter(box => box.min.z < first.max.z && box.max.z > first.min.z)).toHaveLength(1);
+      const apart = beside.map(box => Math.hypot(...(['x', 'z'] as const).map(axis => Math.max(0, box.min[axis] - first.max[axis], first.min[axis] - box.max[axis]))));
+      expect(Math.min(...apart)).toBeLessThan(0.06);
     }
+  });
+
+  describe('have steel loops', () => {
+    /** Every point on the steel of a barrier, in cells from the middle of its underside. */
+    const steel = (piece: Object3D) => piece.getObjectsByProperty('name', 'steel').flatMap(object => {
+      const { geometry, matrix } = object as Mesh;
+      const points = geometry.getAttribute('position');
+      return Array.from({ length: points.count }, (_, i) => new Vector3().fromBufferAttribute(points, i).applyMatrix4(matrix));
+    });
+    const box = new Box3().setFromBufferAttribute(bodies[0].geometry.getAttribute('position') as BufferAttribute);
+
+    test('at both ends, and in the middle of the top', () => {
+      for (const piece of pieces) {
+        const points = steel(piece);
+        expect(points.some(({ z }) => z > box.max.z + 0.03)).toBe(true);
+        expect(points.some(({ z }) => z < box.min.z - 0.03)).toBe(true);
+        const above = points.filter(({ y }) => y > box.max.y + 0.02);
+        expect(above.length).toBeGreaterThan(0);
+        expect(Math.max(...above.map(({ z }) => Math.abs(z)))).toBeLessThan(0.15);
+      }
+    });
+
+    test('at different heights at each end, so that neighbours interlock without touching', () => {
+      const points = steel(pieces[0]);
+      const [one, other] = [points.filter(({ z }) => z > box.max.z), points.filter(({ z }) => z < box.min.z)];
+      const apart = one.flatMap(a => other.map(b => Math.abs(a.y - b.y)));
+      expect(apart.reduce((least, distance) => Math.min(least, distance))).toBeGreaterThan(0.005);
+    });
+
+    test('that never reach into the concrete of another barrier', () => {
+      // A point is inside something solid if a line from it crosses the surface an odd number of times.
+      const ray = new Raycaster();
+      for (const { material } of bodies) material.side = DoubleSide;
+      const inside = pieces.flatMap((piece, i) => steel(piece).filter((_, point) => point % 7 === 0).flatMap(point => {
+        const place = point.applyMatrix4(piece.matrixWorld);
+        const close = bodies.filter((_, j) => j !== i && boxes[j].containsPoint(place));
+        ray.set(place, new Vector3(0.36, 0.8, 0.48));
+        return close.filter(body => ray.intersectObject(body).length % 2 === 1).map(() => i);
+      }));
+      expect(inside).toEqual([]);
+    });
   });
 
   test('look the same every time', () => {

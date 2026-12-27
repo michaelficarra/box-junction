@@ -98,6 +98,20 @@ export function bonnet({ rear, front, half, nose = half, radius }: Outline, from
   return { panel: surface(position, index), gap: new TubeGeometry(curve, 90, 0.0055, 6) };
 }
 
+/**
+ * A round bar that is bent into a U and stands upside down, `width` across and `height` tall between the middles of the bar.
+ * Its legs carry on for a little way below y = 0, so that they can be sunk into something.
+ */
+export function hoop(width: number, height: number, radius: number): BufferGeometry {
+  const bend = width / 2;
+  const arc = Array.from({ length: 9 }, (_, i) => {
+    const angle = Math.PI * (1 - i / 8);
+    return new Vector3(Math.cos(angle) * bend, height + (Math.sin(angle) - 1) * bend, 0);
+  });
+  const legs = Math.min(0, height - bend) - 0.03;
+  return new TubeGeometry(new CatmullRomCurve3([new Vector3(-bend, legs, 0), ...arc, new Vector3(bend, legs, 0)]), 28, radius, 8);
+}
+
 /** A cylinder that lies along the vehicle. */
 export const rod = (radius: number, length: number) => new CylinderGeometry(radius, radius, length, 32).rotateZ(Math.PI / 2);
 /** A cylinder that stands upright. */

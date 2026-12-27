@@ -2,7 +2,9 @@ import {
   BoxGeometry, CanvasTexture, Color, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PMREMGenerator,
   RepeatWrapping, Scene, Shape, SRGBColorSpace, Vector2, type BufferGeometry, type Texture, type WebGLRenderer,
 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EXIT_ROW, SIZE } from '../engine/board.ts';
+import { hoop } from './shapes.ts';
 
 /** Returns a source of numbers from 0 to 1 that look random, but that are the same every time. */
 function dice(seed: number): () => number {
@@ -14,9 +16,11 @@ function dice(seed: number): () => number {
 /** Half of the room for a barrier's width, which is also how far its middle is from the edge of the board. */
 const BARRIER = 0.21;
 /** How long every barrier is. */
-const LENGTH = 1.55;
+const LENGTH = 1.53;
 /** How far a barrier's edges are rounded off. */
 const BEVEL = 0.012;
+/** Half of the thickness of the steel bar in a barrier's loops. */
+const BAR = 0.013;
 /** How high a barrier is. */
 const TOP = 0.484;
 /**
@@ -35,6 +39,13 @@ export function barriers(map: Texture): Group {
   const profile = new Shape([[-0.17, 0], [-0.17, 0.06], [-0.105, 0.16], [-0.06, 0.46], [0.06, 0.46], [0.105, 0.16], [0.17, 0.06], [0.17, 0]].map(([x, y]) => new Vector2(x, y)));
   const cast = new ExtrudeGeometry(profile, { depth: LENGTH - 2 * BEVEL, bevelEnabled: true, bevelSize: BEVEL, bevelThickness: BEVEL, bevelSegments: 2 }).translate(0, BEVEL, BEVEL - LENGTH / 2);
   const stud = new BoxGeometry(0.06, 0.03, 0.1);
+  // The loops at each end lie flat, at heights that let them interlock with the next barrier's, so that a pin could hold
+  // them together. The loop on top is for lifting.
+  const joints = mergeGeometries([[1, 0.21], [1, 0.33], [-1, 0.27], [-1, 0.39]].map(([end, height]) => (
+    hoop(0.09, 0.045, BAR).rotateX(end * Math.PI / 2).translate(0, height, end * LENGTH / 2)
+  )));
+  const handle = hoop(0.17, 0.08, BAR).rotateY(Math.PI / 2);
+  const rust = new MeshStandardMaterial({ color: '#8a5538', roughness: 0.7, metalness: 0.2 });
   const reflector = new MeshStandardMaterial({ color: '#ffb300', emissive: '#ff9a00', emissiveIntensity: 0.4 });
 
   /**
@@ -47,6 +58,12 @@ export function barriers(map: Texture): Group {
       const tone = new Color('#e9e5dc').offsetHSL((random() - 0.5) * 0.03, (random() - 0.5) * 0.08, (random() - 0.5) * 0.11);
       const piece = new Group();
       piece.add(new Mesh(wrap(cast.clone(), (group.children.length + 0.5) * LENGTH), new MeshStandardMaterial({ map, color: tone, roughness: 0.92 })));
+      const [joint, lift] = [new Mesh(joints, rust), new Mesh(handle, rust)];
+      joint.name = lift.name = 'steel';
+      lift.position.y = TOP;
+      // Lifting bends the loop over to 1 side.
+      lift.rotation.z = random() - 0.5;
+      piece.add(joint, lift);
       for (const side of [-0.42, 0.42]) {
         const mesh = new Mesh(stud, reflector);
         mesh.position.set(0, TOP, side);
@@ -65,11 +82,11 @@ export function barriers(map: Texture): Group {
   row(true, near, -1, 4, inner, SIZE + outer);
   row(true, far, 1, 4, -outer, SIZE - inner);
   row(false, near, -1, 4, -outer, SIZE - inner);
-  // The exit splits this side, which leaves it with wider gaps than the others. The barrier above the exit is as far up as
-  // it can go while its lower end still reaches the barriers along the way out.
-  row(false, far, 1, 1, EXIT_ROW - 0.34 - LENGTH, EXIT_ROW - 0.34);
+  // The exit splits the last side. There is only room for 1 barrier above it, and the way out begins right at the edge of the
+  // board there, so that it covers the end of that barrier.
+  row(false, far, 1, 1, inner, inner + LENGTH);
   row(false, far, 1, 2, EXIT_ROW + 1.12, SIZE + outer);
-  row(true, EXIT_ROW - 0.22, -1, 5, SIZE + 0.43, SIZE + 8.4);
+  row(true, EXIT_ROW - 0.22, -1, 5, SIZE + 0.08, SIZE + 8.05);
   row(true, EXIT_ROW + 1.22, 1, 5, SIZE + 0.43, SIZE + 8.4);
   group.traverse(object => { object.castShadow = object.receiveShadow = true; });
   return group;
