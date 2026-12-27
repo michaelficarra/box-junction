@@ -28,6 +28,8 @@ const linkedId = () => location.hash.slice(1);
 
 const levels = new LevelClient();
 let game: Game | null = null;
+/** Settles once there is a game to open levels in. */
+const ready = Promise.withResolvers<null>();
 /** Counts the levels that were asked for, so that only the last one is shown if several are on their way. */
 let requests = 0;
 
@@ -35,7 +37,7 @@ let requests = 0;
 async function show(request: Promise<Level | LinkProblem>, address: 'push' | 'replace' | 'keep'): Promise<string | null> {
   const number = ++requests;
   say('');
-  const slow = setTimeout(() => say('Loading a level…'), SLOW);
+  const slow = setTimeout(() => { if (number === requests) say('Loading a level…'); }, SLOW);
   let problem: string | null = null;
   try {
     const level = await request;
@@ -84,6 +86,8 @@ async function loadBuckets(): Promise<readonly Bucket[]> {
   find('#matches').hidden = false;
   try {
     const buckets = await levels.buckets();
+    // The panel can only open levels once it has been given the list.
+    await ready.promise;
     search.show(buckets);
     return buckets;
   } catch (error) {
@@ -102,9 +106,11 @@ async function start(): Promise<void> {
   await Promise.race([document.fonts.load('800 40px "Barlow Condensed"'), new Promise(resolve => { setTimeout(resolve, 2500); })]).catch(() => null);
   try {
     game = new Game(new BoardView(find<HTMLCanvasElement>('#board')));
+    ready.resolve(null);
   } catch (error) {
     console.warn(error);
-    find('#moves').textContent = '';
+    // Everything else on the page needs a board, so leave only the explanation.
+    for (const part of ['#board', '.status', '#actions', '#hint', '.find']) find(part).hidden = true;
     say('The board needs WebGL, which this browser has turned off or does not support.');
     return;
   }

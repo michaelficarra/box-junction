@@ -45,6 +45,30 @@ test.describe('searching', () => {
     await expect(game.button('Random')).toBeDisabled();
   });
 
+  test('only the last of several slow levels opens, and nothing goes on saying that it is loading', async ({ game }) => {
+    await expect(count(game.page)).toHaveText('2,504,508');
+    const held = Promise.withResolvers<null>();
+    await game.page.route('**/*-10.bin', async route => { await held.promise; await route.continue(); });
+    // Ask for a level with 10 moves, and then straight away for one with 12.
+    await game.page.evaluate(() => {
+      const [fewest, most] = document.querySelectorAll<HTMLInputElement>('#filters fieldset:first-child input');
+      for (const moves of [10, 12]) {
+        for (const slider of [most, fewest, most]) {
+          slider.valueAsNumber = moves;
+          slider.dispatchEvent(new Event('input'));
+        }
+        document.querySelector<HTMLButtonElement>('#random')!.click();
+      }
+    });
+    await expect(game.best).toHaveText('Best possible: 12');
+    // Longer than it takes for the page to say that a level is loading.
+    await game.page.waitForTimeout(600);
+    await expect(game.message).toBeEmpty();
+    held.resolve(null);
+    await game.page.waitForTimeout(300);
+    await expect(game.best).toHaveText('Best possible: 12');
+  });
+
   test('Back returns to the level before', async ({ game }) => {
     await expect(count(game.page)).toHaveText('2,504,508');
     await game.button('Random').click();
@@ -52,6 +76,18 @@ test.describe('searching', () => {
     await game.page.goBack();
     await expect(game.best).toHaveText('Best possible: 2');
   });
+});
+
+test('Random waits until there is a board to show a level on', async ({ game }) => {
+  const held = Promise.withResolvers<null>();
+  // The board waits for the font that EXIT is painted with.
+  await game.page.route('**/*condensed*.woff2', async route => { await held.promise; await route.continue(); });
+  await game.page.goto(`#${EASY}`, { waitUntil: 'commit' });
+  await game.page.waitForTimeout(800);
+  await expect(game.button('Random')).toBeDisabled();
+  held.resolve(null);
+  await expect(game.button('Random')).toBeEnabled();
+  await expect(game.moves).toHaveText('0 moves');
 });
 
 test.describe('links', () => {
@@ -144,5 +180,8 @@ test.describe('without WebGL', () => {
     await game.page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
     await game.page.goto(`#${EASY}`);
     await expect(game.message).toHaveText('The board needs WebGL, which this browser has turned off or does not support.');
+    // Without a board, there is nothing to find levels for.
+    await expect(game.button('Random')).toBeHidden();
+    await expect(game.button('Undo')).toBeHidden();
   });
 });
