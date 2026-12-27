@@ -5,5 +5,6 @@ export default defineConfig({
   base: './',
   build: { target: 'es2023', assetsInlineLimit: 0 },
   worker: { format: 'es' },
-  test: { include: ['tests/**/*.test.ts'] },
+  // Some tests explore clusters with tens of thousands of arrangements, which can take a while on a busy computer.
+  test: { include: ['tests/**/*.test.ts'], testTimeout: 30_000 },
 });

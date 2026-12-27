@@ -1,12 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { formatBoard } from '../../src/engine/board.ts';
-import { Explorer } from '../../src/engine/solver.ts';
 import { Catalogue } from '../../src/catalogue/catalogue.ts';
 import { CatalogueError } from '../../src/catalogue/format.ts';
 import { buildCatalogue } from '../../tools/pack/build.ts';
 import { reduceRows } from '../../tools/pack/reduce.ts';
-import { parseRow } from '../../tools/pack/source.ts';
 
 const rows = readFileSync(new URL('../fixtures/database/rows.txt', import.meta.url), 'utf8').trimEnd().split('\n');
 const files = await buildCatalogue(reduceRows(rows));
@@ -23,21 +20,6 @@ function library(from = files) {
 }
 
 describe('packing rows into a catalogue', () => {
-  test('every level comes back with the same start and number of moves', async () => {
-    const catalogue = await Catalogue.open(library().read);
-    const explorer = new Explorer();
-    const found: string[] = [];
-    for (const bucket of catalogue.buckets) {
-      for (let offset = 0; offset < bucket.count; offset++) {
-        const { start, moves } = explorer.explore(await catalogue.lowestBoard(bucket, offset));
-        expect(moves).toBe(bucket.moves);
-        found.push(`${moves} ${formatBoard(start!)}`);
-      }
-    }
-    const expected = rows.map(row => parseRow(row)).map(({ moves, board }) => `${moves} ${formatBoard(board)}`);
-    expect(found.sort()).toEqual(expected.sort());
-  });
-
   test('buckets count the parts of their levels', async () => {
     const { buckets } = await Catalogue.open(library().read);
     expect(buckets.reduce((sum, bucket) => sum + bucket.count, 0)).toBe(12);

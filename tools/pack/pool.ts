@@ -26,6 +26,7 @@ export async function runJobs<Job, Result>(script: URL, jobs: Iterable<Job>, don
 }
 
 /** Handles jobs in a worker thread that `runJobs` started. */
-export function handleJobs<Job, Result>(handle: (job: Job) => Result): void {
-  parentPort!.on('message', (job: Job) => parentPort!.postMessage(handle(job)));
+export function handleJobs<Job, Result>(handle: (job: Job) => Result | Promise<Result>): void {
+  // A failure is left unhandled, so that it stops the worker and reaches `runJobs` as an error.
+  parentPort!.on('message', (job: Job) => void Promise.resolve(handle(job)).then(result => parentPort!.postMessage(result)));
 }
