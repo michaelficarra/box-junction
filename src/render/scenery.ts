@@ -272,7 +272,7 @@ export function markings(): Mesh {
   for (const z of [EXIT_ROW, EXIT_ROW + 1]) wear(context, random, 0, z - 0.06, SIZE + 6.5, 0.12);
   wear(context, random, word.x, word.z, word.width, word.height);
 
-  context.strokeStyle = 'rgb(255 255 255 / 42%)';
+  context.strokeStyle = 'rgb(255 255 255 / 30%)';
   context.lineWidth = 0.035;
   context.beginPath();
   for (let x = 1; x < SIZE; x++) {
