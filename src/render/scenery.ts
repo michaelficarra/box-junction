@@ -342,10 +342,14 @@ export function markings(): Mesh {
   context.stroke();
   context.setLineDash([]);
 
-  const word = { x: SIZE + 0.46, z: EXIT_ROW + 0.24, width: 0.983, height: 0.52 };
+  // The cabrio's driver reads the word on the way out, so it runs across the lane, with its top furthest from the board.
+  const word = { x: SIZE + 0.55, z: EXIT_ROW + 0.1, width: 0.62, height: 0.8 };
+  const scale = word.height / STENCIL_WIDTH;
   context.save();
-  context.translate(word.x, word.z);
-  stencilExit(context, word.height);
+  context.translate(word.x + word.width, word.z);
+  context.rotate(Math.PI / 2);
+  context.scale(scale, scale);
+  stencilExit(context, word.width / scale);
   context.restore();
 
   // Only the yellow paint has been driven over enough to wear, so this comes before the crosses.
@@ -379,12 +383,15 @@ export function markings(): Mesh {
   return mesh;
 }
 
+/** How wide the word is that `stencilExit` paints. */
+const STENCIL_WIDTH = 0.983;
+
 /**
  * Paints EXIT as if through a road stencil, from the top left corner of the word. A stencil is held together by narrow
  * bridges, which leave gaps in the letters.
  */
 function stencilExit(context: CanvasRenderingContext2D, tall: number): void {
-  const [thick, bridge] = [0.09, 0.028];
+  const [thick, bridge] = [0.1, 0.028];
   const area = (...points: [x: number, y: number][]) => {
     context.beginPath();
     for (const [x, y] of points) context.lineTo(x, y);
@@ -398,7 +405,7 @@ function stencilExit(context: CanvasRenderingContext2D, tall: number): void {
   context.fillRect(thick + bridge, tall - thick, 0.1, thick);
 
   // X: 1 stroke is whole, and a bridge on each side of it interrupts the other.
-  const [left, right, slant] = [0.278, 0.538, 0.1];
+  const [left, right, slant] = [0.278, 0.538, 0.11];
   area([left, 0], [left + slant, 0], [right, tall], [right - slant, tall]);
   context.globalCompositeOperation = 'destination-out';
   area([right - slant - bridge, 0], [right + bridge, 0], [left + slant + bridge, tall], [left - bridge, tall]);

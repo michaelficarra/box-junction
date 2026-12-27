@@ -50,6 +50,18 @@ test('8.8: the left and right arrow keys turn the board when no vehicle is chose
   expect(await game.alike(await game.picture(), straight)).toBe(true);
 });
 
+test("8.9: EXIT faces the cabrio's driver", async ({ game }) => {
+  // The driver sees the E on the left, which is at the top of the screen, and the T on the right. This looks at the places
+  // that only have paint on them if the word is that way around: the upright of the E, and the ends of the bar of the T.
+  const [left, right] = [2.14, 2.87];
+  const [near, middle, far] = [6.6, 6.75, 7.13];
+  const bright = async (x: number, z: number) => await game.brightness([x, z]) > 125;
+  expect(await bright(middle, left)).toBe(true);
+  expect(await bright(middle, right)).toBe(false);
+  expect(await bright(far, right)).toBe(true);
+  expect(await bright(near, right)).toBe(false);
+});
+
 test.describe('on a narrow screen', () => {
   test('8.7: the page does not scroll sideways', async ({ game }) => {
     for (const width of [320, 390, 768, 1280]) {

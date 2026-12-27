@@ -98,6 +98,7 @@ These words have a particular meaning here:
 - **8.6** A hint explains how to tilt the view and turn the board, until someone does either.
 - **8.7** Everything fits on a screen that is 320 pixels wide, without scrolling sideways.
 - **8.8** Dragging the road left or right turns the board, as far around as someone likes. The road goes the same way as the pointer, and it is easy to stop where the board is straight. The left and right arrow keys turn the board when no vehicle is chosen.
+- **8.9** EXIT is painted on the way out, facing the cabrio's driver.
 
 ## 9. Accessibility
 
