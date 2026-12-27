@@ -38,8 +38,8 @@ export class Game implements Controls {
     this.#win = new WinMessage(view.canvas, reset);
     this.#solve.addEventListener('click', () => this.#showSolution());
     this.#abandonDrag = listenToBoard(view, this);
-    // Tilting ends with a drag or a key, so those are the only times to check whether the hint is still needed.
-    for (const type of ['pointermove', 'keydown']) view.canvas.addEventListener(type, () => { if (view.tilt > TILTED) find('#hint').style.visibility = 'hidden'; });
+    // Only a drag or a key can change the view, so those are the only times to check whether the hint is still needed.
+    for (const type of ['pointermove', 'keydown']) view.canvas.addEventListener(type, () => { if (view.tilt > TILTED || view.turn) find('#hint').style.visibility = 'hidden'; });
   }
 
   get level(): Level | null { return this.#level; }
@@ -81,12 +81,12 @@ export class Game implements Controls {
     const reached = play.board.positions[vehicle];
     this.#settle();
     if (reached === from) return;
-    announce(describeMove(this.#looks[vehicle].name, this.vehicles[vehicle], from, reached) + (play.solved ? ` Solved in ${movesText(play.moves)}.` : ''));
+    announce(describeMove(this.#looks[vehicle].name, this.vehicles[vehicle], from, reached, this.#view.quarters) + (play.solved ? ` Solved in ${movesText(play.moves)}.` : ''));
   }
 
   choose(vehicle: number): void {
     const play = this.#play!;
-    announce(describeChoice(this.#looks[vehicle].name, this.vehicles[vehicle], play.board.positions[vehicle], play.range(vehicle)));
+    announce(describeChoice(this.#looks[vehicle].name, this.vehicles[vehicle], play.board.positions[vehicle], play.range(vehicle), this.#view.quarters));
   }
 
   // --- The page -------------------------------------------------------------------------------------------------

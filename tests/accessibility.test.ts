@@ -29,7 +29,17 @@ describe('announcements', () => {
     [other, 0, 1, 'Lemon estate moved right 1.'],
     [other, 4, 2, 'Lemon estate moved left 2.'],
   ])('9.3: a move, with its direction and distance (%#)', (vehicle, from, to, text) => {
-    expect(describeMove('Lemon estate', vehicle, from, to)).toBe(text);
+    expect(describeMove('Lemon estate', vehicle, from, to, 0)).toBe(text);
+  });
+
+  // The board turns anticlockwise, so what was on its right goes to the top first.
+  test.each([
+    [1, 'moved right 3.', 'moved up 1.'],
+    [2, 'moved up 3.', 'moved left 1.'],
+    [3, 'moved left 3.', 'moved down 1.'],
+  ])('9.9: directions on the screen, once the board has turned by %i quarters', (quarters, down, right) => {
+    expect(describeMove('Lemon estate', car, 1, 4, quarters)).toBe(`Lemon estate ${down}`);
+    expect(describeMove('Lemon estate', other, 0, 1, quarters)).toBe(`Lemon estate ${right}`);
   });
 
   test.each([
@@ -37,6 +47,10 @@ describe('announcements', () => {
     [car, 1, [0, 4], 'Gold cabrio, column 4, rows 2 to 3. It can move up 1 or down 3.'],
     [other, 0, [0, 0], 'Gold cabrio, row 6, columns 1 to 2. It cannot move.'],
   ] as const)('9.4: a chosen vehicle, with its place and where it can go (%#)', (vehicle, position, range, text) => {
-    expect(describeChoice('Gold cabrio', vehicle, position, range)).toBe(text);
+    expect(describeChoice('Gold cabrio', vehicle, position, range, 0)).toBe(text);
+  });
+
+  test('9.9: where a chosen vehicle can go on the screen, once the board has turned', () => {
+    expect(describeChoice('Gold cabrio', car, 1, [0, 4], 1)).toBe('Gold cabrio, column 4, rows 2 to 3. It can move left 1 or right 3.');
   });
 });

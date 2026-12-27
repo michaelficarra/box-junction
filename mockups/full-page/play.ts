@@ -98,13 +98,13 @@ function measure(): void {
   find('#win').style.padding = `${safe.top}px ${innerWidth - safe.left - safe.width}px ${innerHeight - safe.top - safe.height}px ${safe.left}px`;
   const tall = innerHeight > innerWidth;
   if (layout.ground) Object.assign(VISIBLE, tall ? layout.ground.tall : layout.ground.wide);
-  view.tilt = view.tilt;
+  view.look(view.tilt, view.turn);
 }
 
 const frame = BoardCamera.prototype.frame;
-BoardCamera.prototype.frame = function (_ratio, tilt) {
+BoardCamera.prototype.frame = function (_ratio, tilt, turn) {
   this.camera.clearViewOffset();
-  frame.call(this, safe.width / safe.height, tilt);
+  frame.call(this, safe.width / safe.height, tilt, turn);
   // The camera sees the clear part of the window as its whole view, and this extends that out to the rest.
   this.camera.setViewOffset(safe.width, safe.height, -safe.left, -safe.top, innerWidth, innerHeight);
   follow(this.camera);
@@ -152,7 +152,7 @@ ui.querySelector('#tip')?.addEventListener('click', () => {
   const [from, to, begun] = [view.tilt, view.tilt > 0.1 ? 0 : 0.6, performance.now()];
   const step = (now: number) => {
     const progress = Math.max(0, Math.min(1, (now - begun) / 350));
-    view.tilt = from + (to - from) * progress ** 2 * (3 - 2 * progress);
+    view.look(from + (to - from) * progress ** 2 * (3 - 2 * progress), view.turn);
     if (progress < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);

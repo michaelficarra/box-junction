@@ -30,6 +30,16 @@ test.describe('dragging', () => {
     await expect(game.announced).toHaveText(/moved right 1\.$/);
   });
 
+  test('2.5, 9.9: a vehicle follows the pointer when the board is turned', async ({ game }) => {
+    await game.tilt();
+    await game.turn();
+    // The exit is at the top now, so what was down is to the right, and what was right is up.
+    await game.drag(CAR, [3.5, 5]);
+    await expect(game.announced).toHaveText(/moved right 3\.$/);
+    await game.drag(OTHER, [2, 5.5]);
+    await expect(game.announced).toHaveText(/moved up 1\.$/);
+  });
+
   test('2.7: the cells where a vehicle would land are marked until it is let go', async ({ game }) => {
     // The keyboard takes the car to the same place without marking where it lands.
     await game.board.press('Space');
@@ -108,6 +118,21 @@ test.describe('the keyboard', () => {
     await expect(game.moves).toHaveText('1 move');
     await game.board.press('Space');
     for (let i = 0; i < 4; i++) await game.board.press('ArrowRight');
+    await expect(game.moves).toHaveText('Solved in 2 moves');
+  });
+
+  test('2.12, 9.9: an arrow key slides a vehicle the way that it points, however the board is turned', async ({ game }) => {
+    await game.turn();
+    await game.board.press('Space');
+    await game.board.press('Space');
+    await expect(game.announced).toHaveText(/It can move left 1 or right 3\.$/);
+    // The car was one that goes up and down until the board was turned.
+    await game.board.press('ArrowDown');
+    await expect(game.moves).toHaveText('0 moves');
+    for (let i = 0; i < 3; i++) await game.board.press('ArrowRight');
+    await expect(game.announced).toHaveText(/moved right 1\.$/);
+    await game.board.press('Shift+Space');
+    for (let i = 0; i < 4; i++) await game.board.press('ArrowUp');
     await expect(game.moves).toHaveText('Solved in 2 moves');
   });
 

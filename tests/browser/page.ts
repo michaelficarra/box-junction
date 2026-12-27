@@ -51,6 +51,8 @@ export class GamePage {
   readonly announced: Locator;
   /** How far the view is tilted, in radians. */
   #tilt = 0;
+  /** How far the board is turned, in quarter turns. */
+  #turn = 0;
 
   constructor(page: Page) {
     this.page = page;
@@ -82,7 +84,7 @@ export class GamePage {
   async inWindow([x, z]: Place): Promise<{ x: number; y: number }> {
     const box = (await this.board.boundingBox())!;
     const view = new BoardCamera();
-    view.frame(box.width / box.height, this.#tilt);
+    view.frame(box.width / box.height, this.#tilt, this.#turn);
     const { x: across, y: up } = new Vector3(x, 0, z).project(view.camera);
     return { x: box.x + (1 + across) / 2 * box.width, y: box.y + (1 - up) / 2 * box.height };
   }
@@ -91,6 +93,13 @@ export class GamePage {
   async tilt(): Promise<void> {
     await this.drag(ROAD, [4.7, 0.5]);
     this.#tilt = MAX_TILT;
+  }
+
+  /** Turns the board anticlockwise by a quarter, which puts the exit at the top. */
+  async turn(): Promise<void> {
+    await this.board.focus();
+    for (let i = 0; i < 6; i++) await this.board.press('ArrowRight');
+    this.#turn = 1;
   }
 
   /** Stops the page's clock, so that nothing moves by itself until the clock does. */

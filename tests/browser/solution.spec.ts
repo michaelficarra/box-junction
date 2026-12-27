@@ -1,4 +1,4 @@
-import { expect, LONG, OTHER, test } from './page.ts';
+import { CAR, expect, LONG, OTHER, test } from './page.ts';
 
 test.beforeEach(({ game }) => game.open());
 
@@ -88,9 +88,12 @@ test('5.5: the vehicles cannot be moved while the solution is open', async ({ ga
   await expect(game.button('Replay')).toBeVisible();
   await game.slider('Position in the solution').fill('0');
   const start = await game.picture();
-  await game.drag(OTHER, [3, 5.5]);
+  // Every drag is for the view while the solution is open, and dragging down does nothing to a view from overhead.
+  await game.drag(CAR, [3.5, 5]);
+  // Space would choose a vehicle and mark it. Without one, the arrow keys turn the board and then put it straight again.
   await game.board.press('Space');
   await game.board.press('ArrowRight');
+  await game.board.press('ArrowLeft');
   await game.board.blur();
   expect(await game.alike(await game.picture(), start)).toBe(true);
   await game.button('Close').click();

@@ -19,6 +19,8 @@ export interface View {
   landing: { vehicle: number; position: number } | null;
   /** How far the view leans away from straight down, in radians. */
   tilt: number;
+  /** How far the board is turned anticlockwise, in quarter turns. */
+  turn: number;
 }
 
 /** Draws the board onto a canvas, and finds what is under a pointer. */
@@ -84,14 +86,14 @@ export class Stage {
     this.#models.add(...this.#vehicles);
   }
 
-  draw({ positions, chosen, landing, tilt }: View): void {
+  draw({ positions, chosen, landing, tilt, turn }: View): void {
     const { clientWidth: width, clientHeight: height } = this.#canvas;
     if (!width || !height || !this.#board) return;
     // More than 2 pixels to a point would cost a lot to draw, for a difference that is too small to see.
     const scale = Math.min(devicePixelRatio, 2);
     const [across, down] = [Math.round(width * scale), Math.round(height * scale)];
     if (this.#canvas.width !== across || this.#canvas.height !== down) this.#renderer.setSize(across, down, false);
-    this.#view.frame(width / height, tilt);
+    this.#view.frame(width / height, tilt, turn);
 
     this.#positions = positions;
     const { vehicles } = this.#board;

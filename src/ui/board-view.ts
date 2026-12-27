@@ -12,6 +12,7 @@ export class BoardView {
   #landing: View['landing'] = null;
   #chosen: number | null = null;
   #tilt = 0;
+  #turn = 0;
   /** Counts the changes of position, so that a glide can tell when something else has taken over. */
   #changes = 0;
 
@@ -26,9 +27,17 @@ export class BoardView {
     });
   }
 
+  /** How far the view leans away from straight down, in radians. */
   get tilt(): number { return this.#tilt; }
-  set tilt(tilt: number) {
+  /** How far the board is turned anticlockwise, in quarter turns. Going all the way around adds 4. */
+  get turn(): number { return this.#turn; }
+  /** The nearest number of whole quarter turns to where the board is, from 0 to 3. */
+  get quarters(): number { return (Math.round(this.#turn) % 4 + 4) % 4; }
+
+  /** Looks at the board from somewhere else. The tilt stops at its limits, while the turn has none. */
+  look(tilt: number, turn: number): void {
     this.#tilt = Math.max(0, Math.min(MAX_TILT, tilt));
+    this.#turn = turn;
     this.#draw();
   }
 
@@ -85,6 +94,6 @@ export class BoardView {
   placeAt(pointer: PointerEvent): { x: number; z: number } | null { return this.#stage.placeAt(pointer); }
 
   #draw(): void {
-    this.#stage.draw({ positions: this.#positions, chosen: this.#chosen, landing: this.#landing, tilt: this.#tilt });
+    this.#stage.draw({ positions: this.#positions, chosen: this.#chosen, landing: this.#landing, tilt: this.#tilt, turn: this.#turn });
   }
 }

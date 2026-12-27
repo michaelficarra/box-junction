@@ -12,18 +12,22 @@ export function describeWin(moves: number, fewest: number): { perfect: boolean; 
     : { perfect, title: 'You made it out!', detail: `You did it in ${movesText(moves)}. The fewest possible is ${fewest}.` };
 }
 
-const direction = ({ vertical }: Vehicle, forwards: boolean) => (vertical ? ['up', 'down'] : ['left', 'right'])[Number(forwards)];
+/** Names the direction that a vehicle goes in on the screen, once the board has turned anticlockwise by some number of quarters. */
+function direction({ vertical }: Vehicle, forwards: boolean, quarters: number): string {
+  const clockwise = ['right', 'down', 'left', 'up'];
+  return clockwise[(Number(vertical) + (forwards ? 0 : 2) + 4 - quarters) % 4];
+}
 
-export function describeMove(name: string, vehicle: Vehicle, from: number, to: number): string {
-  return `${name} moved ${direction(vehicle, to > from)} ${Math.abs(to - from)}.`;
+export function describeMove(name: string, vehicle: Vehicle, from: number, to: number, quarters: number): string {
+  return `${name} moved ${direction(vehicle, to > from, quarters)} ${Math.abs(to - from)}.`;
 }
 
 /** Says where a vehicle is, and how far it can go. Rows and columns are counted from 1. */
-export function describeChoice(name: string, vehicle: Vehicle, position: number, [low, high]: readonly [number, number]): string {
+export function describeChoice(name: string, vehicle: Vehicle, position: number, [low, high]: readonly [number, number], quarters: number): string {
   const [line, along] = vehicle.vertical ? ['column', 'rows'] : ['row', 'columns'];
   const options = [
-    low < position && `${direction(vehicle, false)} ${position - low}`,
-    high > position && `${direction(vehicle, true)} ${high - position}`,
+    low < position && `${direction(vehicle, false, quarters)} ${position - low}`,
+    high > position && `${direction(vehicle, true, quarters)} ${high - position}`,
   ].filter(Boolean);
   return `${name}, ${line} ${vehicle.line + 1}, ${along} ${position + 1} to ${position + vehicle.length}. ${options.length ? `It can move ${options.join(' or ')}` : 'It cannot move'}.`;
 }

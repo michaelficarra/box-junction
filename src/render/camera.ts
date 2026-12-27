@@ -7,6 +7,9 @@ export const MAX_TILT = 0.6;
 /** The part of the ground that is always in view: the board, its barriers, and the start of the way out. */
 export const VISIBLE = { left: -0.5, right: SIZE + 1.55, top: -0.5, bottom: SIZE + 0.5 };
 
+/** How much room there is above the board, which is enough for any vehicle. */
+const HEADROOM = 1.15;
+
 /** The height at which a pointer is taken to touch a vehicle, which is about that of a bonnet. */
 const TOUCH_HEIGHT = 0.3;
 
@@ -18,13 +21,22 @@ export class BoardCamera {
   readonly camera = new PerspectiveCamera(24, 1, 1, 90);
   readonly #caster = new Raycaster();
 
-  /** Points the camera from an angle of `tilt` away from straight down, at the distance where the visible area just fits. */
-  frame(ratio: number, tilt: number): void {
+  /**
+   * Points the camera from an angle of `tilt` away from straight down, at the distance where the visible area just fits.
+   * The board appears to have turned anticlockwise by `turn` quarters, because the camera goes around it the other way.
+   */
+  frame(ratio: number, tilt: number, turn: number): void {
     const { camera } = this;
     const { left, right, top, bottom } = VISIBLE;
     const aim = new Vector3((left + right) / 2, 0, (top + bottom) / 2);
-    const away = new Vector3(0, Math.cos(tilt), Math.sin(tilt));
+    // These are the directions along the ground that point up and to the right on the screen.
+    const angle = turn * Math.PI / 2;
+    const up = new Vector3(Math.sin(angle), 0, -Math.cos(angle));
+    const across = new Vector3(Math.cos(angle), 0, Math.sin(angle));
+    const away = new Vector3(0, Math.cos(tilt), 0).addScaledVector(up, -Math.sin(tilt));
     const corners = [left, right].flatMap(x => [top, bottom].map(z => new Vector3(x, 0, z)));
+    // A tilted view shows whatever is at the back higher up than the road that it stands on.
+    corners.push(...[0, SIZE + 1].flatMap(x => [0, SIZE].map(z => new Vector3(x, HEADROOM, z))));
     const project = () => corners.map(corner => corner.clone().project(camera));
     const place = (distance: number) => {
       camera.position.copy(aim).addScaledVector(away, distance);
@@ -32,7 +44,7 @@ export class BoardCamera {
       camera.updateMatrixWorld();
     };
     camera.aspect = ratio;
-    camera.up.set(0, 0, -1);
+    camera.up.copy(up);
     camera.updateProjectionMatrix();
 
     const fit = () => {
@@ -45,12 +57,14 @@ export class BoardCamera {
       place(far);
     };
 
-    // Perspective makes a tilted board look larger at the bottom, so aiming at its centre would waste space. Each round
-    // aims closer to the middle of what is actually visible.
+    // Perspective makes whatever is nearest look larger, so aiming at the centre of a tilted board would waste space. Each
+    // round aims closer to the middle of what is actually visible.
     fit();
     for (let round = 0; round < 6; round++) {
-      const heights = project().map(({ y }) => y);
-      aim.z -= (Math.max(...heights) + Math.min(...heights)) / 4 * (bottom - top);
+      const seen = project();
+      const middle = (places: readonly number[]) => (Math.max(...places) + Math.min(...places)) / 4;
+      aim.addScaledVector(up, middle(seen.map(({ y }) => y)) * (bottom - top));
+      aim.addScaledVector(across, middle(seen.map(({ x }) => x)) * (right - left));
       fit();
     }
   }

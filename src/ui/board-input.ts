@@ -18,20 +18,42 @@ export interface Controls {
   choose(vehicle: number): void;
 }
 
-/** A drag that is under way: of 1 vehicle, or of the road, which tilts the view. */
+/** A drag that is under way: of 1 vehicle, or of the road, which tilts the view and turns the board. */
 type Drag = { pointer: number } & (
   | { vehicle: number; range: readonly [number, number]; grab: number; position: number }
-  | { vehicle: null; y: number; tilt: number }
+  | { vehicle: null; x: number; y: number; tilt: number; dragged: number; way: 1 | -1 }
 );
 
 /** How much of the board's height a drag has to cover to tilt the view all the way. */
 const TILT_DRAG = 0.45;
 /** How many presses of an arrow key tilt the view all the way. */
 const TILT_PRESSES = 6;
+/** How much of the board's width a drag has to cover to turn the board by a quarter. */
+const TURN_DRAG = 0.5;
+/** How many presses of an arrow key turn the board by a quarter. */
+const TURN_PRESSES = 6;
+/** How much of a quarter turn can be dragged, to each side of where the board is straight, before it starts to turn. */
+const REST = 0.09;
 
-const ARROWS: Partial<Record<string, readonly [vertical: boolean, step: number]>> = {
-  ArrowLeft: [false, -1], ArrowRight: [false, 1], ArrowUp: [true, -1], ArrowDown: [true, 1],
-};
+/** The arrow keys, clockwise. A quarter turn of the board puts each of its directions where the one before it was. */
+const ARROWS = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'];
+
+/**
+ * Works out how far the board turns, in quarters, once the road has been dragged by some number of them. The board rests
+ * wherever it is straight, so that it is easy to stop there, and so that tilting the view does not turn the board as well.
+ */
+function turnFor(dragged: number): number {
+  const straight = Math.round(dragged);
+  const past = dragged - straight;
+  return straight + Math.sign(past) * Math.max(0, Math.abs(past) - REST) / (1 - 2 * REST);
+}
+
+/** Works out how far the road would have been dragged for the board to have turned this far. */
+function dragFor(turn: number): number {
+  const straight = Math.round(turn);
+  const past = turn - straight;
+  return straight + past * (1 - 2 * REST) + Math.sign(past) * REST;
+}
 
 /**
  * Turns drags and key presses on the board into moves. Vehicles are held within their range, so an invalid move cannot be
@@ -53,8 +75,11 @@ export function listenToBoard(view: BoardView, controls: Controls): () => void {
     const pointer = event.pointerId;
     const vehicle = under(event);
     const start = vehicle === null ? null : along(vehicle, event);
-    if (vehicle === null || start === null) drag = { pointer, vehicle: null, y: event.clientY, tilt: view.tilt };
-    else {
+    if (vehicle === null || start === null) {
+      // The road goes the same way as the pointer, so what turns the board clockwise above the middle does the opposite below it.
+      const way = event.offsetY > canvas.clientHeight / 2 ? 1 : -1;
+      drag = { pointer, vehicle: null, x: event.clientX, y: event.clientY, tilt: view.tilt, dragged: dragFor(view.turn), way };
+    } else {
       const position = controls.positions[vehicle];
       drag = { pointer, vehicle, range: controls.range(vehicle), grab: start - position, position };
       // The drag takes over from any glide, so whatever was still gliding has to arrive now.
@@ -68,12 +93,14 @@ export function listenToBoard(view: BoardView, controls: Controls): () => void {
 
   canvas.addEventListener('pointermove', event => {
     if (!drag) {
-      canvas.style.cursor = under(event) === null ? 'ns-resize' : 'grab';
+      canvas.style.cursor = under(event) === null ? 'move' : 'grab';
       return;
     }
     if (event.pointerId !== drag.pointer) return;
     if (drag.vehicle === null) {
-      view.tilt = drag.tilt + (drag.y - event.clientY) / (canvas.clientHeight * TILT_DRAG) * MAX_TILT;
+      const up = (drag.y - event.clientY) / (canvas.clientHeight * TILT_DRAG);
+      const right = (event.clientX - drag.x) / (canvas.clientWidth * TURN_DRAG);
+      view.look(drag.tilt + up * MAX_TILT, turnFor(drag.dragged + right * drag.way));
       return;
     }
     const at = along(drag.vehicle, event);
@@ -107,17 +134,21 @@ export function listenToBoard(view: BoardView, controls: Controls): () => void {
       view.chosen = null;
       return;
     }
-    const arrow = ARROWS[event.key];
-    if (!arrow) return;
+    const arrow = ARROWS.indexOf(event.key);
+    if (arrow < 0) return;
     event.preventDefault();
-    const [vertical, step] = arrow;
     const vehicle = view.chosen;
     if (vehicle === null) {
-      if (vertical) view.tilt -= step * MAX_TILT / TILT_PRESSES;
+      const up = event.key === 'ArrowUp' ? 1 : event.key === 'ArrowDown' ? -1 : 0;
+      const right = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+      // Counting in whole presses keeps rounding errors from adding up, so the board can always get back to being straight.
+      view.look(view.tilt + up * MAX_TILT / TILT_PRESSES, Math.round(view.turn * TURN_PRESSES + right) / TURN_PRESSES);
       return;
     }
-    if (controls.vehicles[vehicle].vertical !== vertical) return;
-    const to = controls.positions[vehicle] + step;
+    // The arrow points somewhere on the screen, and this is where that is on the board.
+    const direction = (arrow + view.quarters) % 4;
+    if (controls.vehicles[vehicle].vertical !== (direction % 2 === 1)) return;
+    const to = controls.positions[vehicle] + (direction < 2 ? 1 : -1);
     const [low, high] = controls.range(vehicle);
     if (to >= low && to <= high) controls.slide(vehicle, to);
   });

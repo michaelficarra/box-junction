@@ -79,13 +79,19 @@ function build({ vehicles, positions }: Board, variant: (vehicle: number) => num
   });
 }
 
-describe.each([0, 0.2, MAX_TILT])('with the view tilted by %f', tilt => {
+const tallest = Math.max(...models.map(({ kind, variant }) => boxOf(buildVehicle(kind, variant, 0)).max.y));
+const tilts = [0, 0.2, MAX_TILT];
+// These include every way that the board can be straight, and a few in between.
+const turns = [0, 0.3, 0.5, 1, 1.5, 2, 2.8, 3];
+describe.each(tilts.flatMap(tilt => turns.map(turn => ({ tilt, turn }))))('with the view tilted by $tilt, and the board turned by $turn quarters', ({ tilt, turn }) => {
   const view = new BoardCamera();
-  view.frame(ratio, tilt);
+  view.frame(ratio, tilt, turn);
 
   test('8.5: the whole board and its exit are in view', () => {
-    for (const [x, z] of [[0, 0], [SIZE, 0], [0, SIZE], [SIZE, SIZE], [SIZE + 1, EXIT_ROW], [SIZE + 1, EXIT_ROW + 1]]) {
-      const { x: across, y: up } = new Vector3(x, 0, z).project(view.camera);
+    const corners = [[0, 0], [SIZE, 0], [0, SIZE], [SIZE, SIZE], [SIZE + 1, EXIT_ROW], [SIZE + 1, EXIT_ROW + 1]];
+    // The tallest vehicle can be in any corner, and leans out of view the most when it is at the back.
+    for (const [x, y, z] of corners.flatMap(([x, z]) => [[x, 0, z], [x, tallest, z]])) {
+      const { x: across, y: up } = new Vector3(x, y, z).project(view.camera);
       expect(Math.max(Math.abs(across), Math.abs(up))).toBeLessThanOrEqual(1);
     }
   });
@@ -99,6 +105,11 @@ describe.each([0, 0.2, MAX_TILT])('with the view tilted by %f', tilt => {
       expect(view.vehicleAt(middle, vehicles, board)).toBe(i);
     });
   });
+});
+
+describe.each(tilts)('with the view tilted by %f', tilt => {
+  const view = new BoardCamera();
+  view.frame(ratio, tilt, 0);
 
   test('2.6: pointing at the road in the cells of a vehicle finds that vehicle, and pointing outside them does not', () => {
     const board = parseBoard('ooooooooooooAAoooooooooooooooooooooo');
@@ -113,7 +124,7 @@ describe.each([0, 0.2, MAX_TILT])('with the view tilted by %f', tilt => {
 // This is where a vehicle hides the most of what is behind it, including the far edge of its own cells.
 describe('with the view tilted all the way', () => {
   const view = new BoardCamera();
-  view.frame(ratio, MAX_TILT);
+  view.frame(ratio, MAX_TILT, 0);
 
   // Each model stands in front of a car. The cabrio is out of the way.
   const pairs = (['car', 'truck'] as const).flatMap(kind => VEHICLES[kind].map(({ name }, variant) => ({

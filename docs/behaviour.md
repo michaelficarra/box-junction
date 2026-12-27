@@ -23,13 +23,14 @@ These words have a particular meaning here:
 - **2.2** A vehicle cannot leave the board, apart from the cabrio through the exit.
 - **2.3** A vehicle cannot pass through another vehicle or a cone.
 - **2.4** Vehicles can be dragged with a mouse or a finger. Dragging with a finger does not scroll the page.
-- **2.5** A drag moves whichever vehicle is in view under the pointer, even when the view is tilted and one vehicle partly hides another.
+- **2.5** A drag moves whichever vehicle is in view under the pointer, even when the board is turned, or the view is tilted and one vehicle partly hides another.
 - **2.6** A drag that begins on the road moves the vehicle whose cells it begins in, if there is one.
 - **2.7** During a drag, the cells where the vehicle would land are marked. Once letting go would solve the level, the way out is marked instead.
 - **2.8** A vehicle that is let go between cells lands in the nearest ones that it can reach.
 - **2.9** A vehicle can be grabbed while the last one is still sliding into its cells, and the last one still ends up there.
 - **2.10** The whole game can be played from the keyboard. Space chooses the next vehicle, Shift and Space the one before, the arrow keys slide the chosen vehicle 1 cell at a time, and Escape lets go of it.
 - **2.11** The vehicle that was chosen from the keyboard is marked on the board until it is let go.
+- **2.12** An arrow key slides the chosen vehicle the way that the arrow points on the screen, however the board is turned.
 
 ## 3. Counting moves
 
@@ -93,9 +94,10 @@ These words have a particular meaning here:
 - **8.2** Every vehicle and cone is drawn within the cells that it takes up, and fills most of them.
 - **8.3** The cabrio can be told apart from every other vehicle.
 - **8.4** Dragging the road up tilts the view, and dragging it down returns to overhead. The up and down arrow keys do the same when no vehicle is chosen.
-- **8.5** The whole board and its exit stay in view, however far the view is tilted.
-- **8.6** A hint explains how to tilt the view, until someone does.
+- **8.5** The whole board and its exit stay in view, however far the view is tilted and the board is turned.
+- **8.6** A hint explains how to tilt the view and turn the board, until someone does either.
 - **8.7** Everything fits on a screen that is 320 pixels wide, without scrolling sideways.
+- **8.8** Dragging the road left or right turns the board, as far around as someone likes. The road goes the same way as the pointer, and it is easy to stop where the board is straight. The left and right arrow keys turn the board when no vehicle is chosen.
 
 ## 9. Accessibility
 
@@ -107,6 +109,7 @@ These words have a particular meaning here:
 - **9.6** A screen reader announces how many levels match whenever the filters change.
 - **9.7** A screen reader announces each step that someone goes to in the solution, and the end of the solution.
 - **9.8** For someone who has asked their device for less motion, vehicles go straight to where they belong instead of sliding there.
+- **9.9** Announcements give directions as they are on the screen, however the board is turned.
 
 ## 10. When something goes wrong
 
