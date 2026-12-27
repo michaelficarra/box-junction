@@ -5,7 +5,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Kind } from '../engine/board.ts';
 import { shades, type Paint } from './colours.ts';
-import { bonnet, loft, post, rod, surround, type Outline } from './shapes.ts';
+import { bonnet, hoop, loft, post, rod, surround, type Outline } from './shapes.ts';
 
 // Every model is built from code, in units of 1 cell, with its front towards +x and the road at y = 0.
 
@@ -20,8 +20,10 @@ const SHARED = {
   tail: { color: '#e2354a', emissive: '#c01028', emissiveIntensity: 0.3 },
   leather: { color: '#a02c44', roughness: 0.55, clearcoat: 0.2 },
   fabric: { color: '#4b2a33', roughness: 0.9, clearcoat: 0 },
-  cone: { color: '#ff7a24', roughness: 0.55 },
-  band: { color: '#fbf6ea', roughness: 0.5 },
+  cone: { color: '#ff5c06', roughness: 0.5 },
+  band: { color: '#f4f4f0', roughness: 0.4 },
+  battery: { color: '#ffd012', roughness: 0.5 },
+  beacon: { color: '#e87400', emissive: '#e85a00', emissiveIntensity: 0.25, roughness: 0.2 },
 } satisfies Record<string, MeshPhysicalMaterialParameters>;
 
 /** A material that every model shares, or 1 of the 3 shades that a vehicle is painted in. */
@@ -280,12 +282,26 @@ function tipper(b: Builder): void {
   }
 }
 
+/** A cone in the style of a traffic drum: striped, on a rubber base, with a handle and a warning lamp on top. */
 function trafficCone(b: Builder): void {
-  b.block('cone', [-0.34, 0.34], 0.34, [0.02, 0.09], 0.08);
-  const rings: [Finish, bottom: number, top: number, wide: number, narrow: number][] = [
-    ['cone', 0.09, 0.25, 0.25, 0.195], ['band', 0.25, 0.42, 0.195, 0.135], ['cone', 0.42, 0.55, 0.135, 0.09], ['band', 0.55, 0.67, 0.09, 0.05],
-  ];
-  for (const [finish, bottom, top, wide, narrow] of rings) b.add(finish, post(wide, top - bottom, narrow), 0, (bottom + top) / 2);
+  /** Adds a surface that is round when seen from above, from its bottom edge to its top. */
+  const round = (finish: Finish, edge: readonly (readonly [radius: number, y: number])[]) => {
+    b.add(finish, new LatheGeometry(edge.map(([radius, y]) => new Vector2(radius, y)), 56));
+  };
+  round('tyre', [[0.41, 0], [0.42, 0.012], [0.415, 0.03], [0.33, 0.05], [0.3, 0.055]]);
+  round('cone', [[0.315, 0.05], [0.32, 0.065], [0.312, 0.085], [0.302, 0.095], [0.297, 0.18], [0.29, 0.186]]);
+  // The white bands do most of the narrowing, so that they also show from straight above.
+  round('band', [[0.287, 0.184], [0.247, 0.29]]);
+  round('cone', [[0.246, 0.284], [0.254, 0.288], [0.254, 0.296], [0.246, 0.302], [0.242, 0.38], [0.236, 0.386]]);
+  round('band', [[0.232, 0.384], [0.192, 0.49]]);
+  round('cone', [[0.191, 0.484], [0.199, 0.488], [0.199, 0.496], [0.191, 0.502], [0.187, 0.565], [0.178, 0.579], [0.162, 0.585], [0, 0.585]]);
+
+  b.add('cone', hoop(0.13, 0.06, 0.019), 0.075, 0.585);
+  b.block('battery', [-0.185, -0.025], 0.058, [0.575, 0.645], 0.025);
+  // The lamp leans back, so that its face shows both from above and when the view is tilted.
+  const lean = -0.75;
+  b.add('beacon', new SphereGeometry(1, 32, 16).scale(0.092, 0.092, 0.04).rotateX(lean), -0.105, 0.715);
+  b.add('battery', new TorusGeometry(0.09, 0.013, 10, 40).rotateX(lean), -0.105, 0.715);
 }
 
 // --- Models -----------------------------------------------------------------------------------------------------
