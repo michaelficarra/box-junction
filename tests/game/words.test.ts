@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parseBoard } from '../../src/engine/board.ts';
-import { describeChoice, describeMove, movesText } from '../../src/game/words.ts';
+import { describeChoice, describeMove, describeWin, movesText } from '../../src/game/words.ts';
 
 //   o o o o o o
 //   o o o B o o
@@ -14,6 +14,16 @@ const [cabrio, car, other] = vehicles;
 describe('numbers of moves', () => {
   test.each([[0, '0 moves'], [1, '1 move'], [2, '2 moves']])('%i is "%s"', (count, text) => {
     expect(movesText(count)).toBe(text);
+  });
+});
+
+describe('a win is described by how close it came to the fewest possible moves', () => {
+  test.each([
+    [8, 8, 'A perfect run!', 'You did it in 8 moves, the fewest possible.'],
+    [9, 8, 'You made it out!', 'You did it in 9 moves. The fewest possible is 8.'],
+    [1, 1, 'A perfect run!', 'You did it in 1 move, the fewest possible.'],
+  ])('%i moves out of %i', (moves, fewest, title, detail) => {
+    expect(describeWin(moves, fewest)).toEqual({ perfect: moves === fewest, title, detail });
   });
 });
 

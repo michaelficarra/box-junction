@@ -119,11 +119,11 @@ describe('solving', () => {
 });
 
 describe('driving out', () => {
-  test('the cabrio is shown halfway through the exit once the level is solved, and in its own cells until then', () => {
+  test('the cabrio is shown all the way through the exit once the level is solved, and in its own cells until then', () => {
     const play = new Play(start);
     expect(shownPositions(play.board)).toEqual([0, 1, 0]);
     for (const { vehicle, to } of solve(start)!) play.slide(vehicle, to);
-    expect(shownPositions(play.board)).toEqual(play.board.positions.with(cabrio, 5));
+    expect(shownPositions(play.board)).toEqual(play.board.positions.with(cabrio, 6));
     expect(play.moves).toBe(2);
   });
 });

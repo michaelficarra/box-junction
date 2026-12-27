@@ -4,6 +4,14 @@ import type { Vehicle } from '../engine/board.ts';
 
 export const movesText = (count: number) => `${count} ${count === 1 ? 'move' : 'moves'}`;
 
+/** Congratulates the player, with special words for a win that took no more moves than it had to. */
+export function describeWin(moves: number, fewest: number): { perfect: boolean; title: string; detail: string } {
+  const perfect = moves === fewest;
+  return perfect
+    ? { perfect, title: 'A perfect run!', detail: `You did it in ${movesText(moves)}, the fewest possible.` }
+    : { perfect, title: 'You made it out!', detail: `You did it in ${movesText(moves)}. The fewest possible is ${fewest}.` };
+}
+
 const direction = ({ vertical }: Vehicle, forwards: boolean) => (vertical ? ['up', 'down'] : ['left', 'right'])[Number(forwards)];
 
 export function describeMove(name: string, vehicle: Vehicle, from: number, to: number): string {

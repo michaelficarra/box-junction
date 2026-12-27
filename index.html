@@ -17,7 +17,19 @@
   <main>
     <section class="play">
       <h2 class="hidden">Board</h2>
-      <canvas id="board" tabindex="0" role="application" aria-label="Puzzle board" aria-describedby="keys"></canvas>
+      <div class="board">
+        <canvas id="board" tabindex="0" role="application" aria-label="Puzzle board" aria-describedby="keys"></canvas>
+        <div id="win" role="group" aria-labelledby="win-title" aria-describedby="win-detail" hidden>
+          <div class="sign">
+            <h3 id="win-title"></h3>
+            <p id="win-detail"></p>
+            <div class="row">
+              <button type="button" id="win-reset">Reset</button>
+              <button type="button" id="win-random" class="primary" disabled>Random</button>
+            </div>
+          </div>
+        </div>
+      </div>
       <p id="keys" class="hidden">Press Space to choose a vehicle, and the arrow keys to slide it. Press Escape to let go. The up and down arrow keys then tilt the view.</p>
       <div class="status">
         <b id="moves">Loading…</b>

@@ -17,7 +17,7 @@
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 body { margin: 0; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: var(--page); color: var(--ink); font: 16px/1.5 Barlow, "Helvetica Neue", Arial, sans-serif; }
-h1 { margin: 0; font: 800 26px/1.05 "Barlow Condensed", "Arial Narrow", sans-serif; }
+h1, h3 { margin: 0; font: 800 26px/1.05 "Barlow Condensed", "Arial Narrow", sans-serif; }
 p { margin: 0; max-width: 68ch; text-wrap: pretty; }
 a { color: var(--accent); }
 .hidden { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -41,7 +41,25 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
 .play { padding: 16px; display: grid; gap: 12px; justify-items: center; align-content: start; }
 /* The board is as large as the window allows, with everything about it still in view. Its proportions match VISIBLE in camera.ts. */
 .play > :not(.hidden) { width: 100%; max-width: clamp(320px, (100dvh - 230px) * 8.05 / 7, 960px); }
-#board { display: block; aspect-ratio: 8.05 / 7; height: auto; border-radius: 8px; background: #4d5158; touch-action: none; }
+#board { display: block; width: 100%; aspect-ratio: 8.05 / 7; height: auto; border-radius: 8px; background: #4d5158; touch-action: none; }
+
+/* The message for a win looks like a road sign, in road-paint yellow for a perfect one. */
+.board { position: relative; }
+#win { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; border-radius: 8px; background: rgb(0 0 0 / 45%); }
+.sign { --plate: var(--sign); --legend: #fff; display: grid; gap: 10px; justify-items: center; max-width: 380px; margin: 4px; padding: 20px 24px; border: 3px solid var(--legend); border-radius: 12px; box-shadow: 0 0 0 4px var(--plate); background: var(--plate); color: var(--legend); text-align: center; }
+.perfect .sign { --plate: var(--paint); --legend: var(--on-paint); }
+.perfect .primary { background: var(--sign); border-color: var(--sign); color: #fff; }
+.sign h3 { font-size: clamp(28px, 9vw, 36px); }
+.sign p { text-wrap: balance; }
+.sign .row { justify-content: center; margin-top: 4px; }
+.sign :focus-visible { outline-color: var(--legend); }
+@media (prefers-reduced-motion: no-preference) {
+  #win { animation: appear .2s ease-out; }
+  .sign { animation: arrive .25s ease-out; }
+}
+@keyframes appear { from { opacity: 0; } }
+@keyframes arrive { from { transform: translateY(12px); } }
+
 .status { display: flex; flex-wrap: wrap; gap: 2px 18px; justify-content: space-between; align-items: baseline; }
 .status b, .find b { font-size: 20px; font-variant-numeric: tabular-nums; }
 .status span { color: var(--quiet); }

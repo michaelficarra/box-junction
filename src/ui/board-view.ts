@@ -64,6 +64,7 @@ export class BoardView {
     }
     const change = ++this.#changes;
     const from = this.#positions;
+    if (from.every((position, i) => position === to[i])) return true;
     const begun = performance.now();
     for (let progress = 0; progress < 1;) {
       const now = await new Promise(requestAnimationFrame);

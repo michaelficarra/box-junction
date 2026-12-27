@@ -12,7 +12,7 @@ To open them, run `python3 -m http.server --directory mockups` from the project 
 - **Vehicles:** 1 smooth, everyday style. The cars are a saloon, an estate, a pickup, and a coupé. The trucks are a tanker, a semi truck, a cement mixer, and a tipper.
 - **Colours:** 15 pastels in a fixed order, each with a light and a dark shade. The cabrio is always polished yellow gold.
 - **Dragging:** vehicles stay on the road, and only the cursor changes. A vehicle chosen from the keyboard gets a white outline.
-- **Finish:** the cabrio drives out until its front half is through the gap.
+- **Finish:** the cabrio drives out until its front half is through the gap. The game has since gone further than this prototype: all of the cabrio drives out, and a message then covers the board.
 - **Solution playback:** a scrubber with transport controls.
 
 All models were made for this project.

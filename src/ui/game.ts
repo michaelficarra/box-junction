@@ -7,9 +7,12 @@ import { listenToBoard, type Controls } from './board-input.ts';
 import type { BoardView } from './board-view.ts';
 import { announce, find } from './dom.ts';
 import { Player } from './player.ts';
+import { WinMessage } from './win.ts';
 
 /** How long a vehicle takes to settle into its cells, in milliseconds. */
 const SETTLE = 160;
+/** How long the cabrio takes to drive out, in milliseconds. */
+const DRIVE_OUT = 450;
 /** How far the view has to tilt before the hint about it has done its job, in radians. */
 const TILTED = 0.1;
 
@@ -18,6 +21,7 @@ export class Game implements Controls {
   readonly #view: BoardView;
   readonly #player: Player;
   readonly #abandonDrag: () => void;
+  readonly #win: WinMessage;
   readonly #undo = find<HTMLButtonElement>('#undo');
   readonly #reset = find<HTMLButtonElement>('#reset');
   readonly #solve = find<HTMLButtonElement>('#solve');
@@ -29,7 +33,9 @@ export class Game implements Controls {
     this.#view = view;
     this.#player = new Player(view, () => this.#closeSolution());
     this.#undo.addEventListener('click', () => { this.#play!.undo(); this.#settle(); announce(`Took back a move. ${movesText(this.#play!.moves)} so far.`); });
-    this.#reset.addEventListener('click', () => { this.#play!.reset(); this.#settle(); announce('Back to the start.'); });
+    const reset = () => { this.#play!.reset(); this.#settle(); announce('Back to the start.'); };
+    this.#reset.addEventListener('click', reset);
+    this.#win = new WinMessage(view.canvas, reset);
     this.#solve.addEventListener('click', () => this.#showSolution());
     this.#abandonDrag = listenToBoard(view, this);
     // Tilting ends with a drag or a key, so those are the only times to check whether the hint is still needed.
@@ -81,10 +87,18 @@ export class Game implements Controls {
 
   // --- The page -------------------------------------------------------------------------------------------------
 
+  /** Moves the vehicles to where they belong, and then celebrates if that solved the level. */
   #settle(): void {
-    void this.#view.glide(this.positions, SETTLE);
     this.#update();
+    void this.#view.glide(this.positions, this.#play!.solved ? DRIVE_OUT : SETTLE).then(arrived => { if (arrived) this.#celebrate(); });
   }
+
+  #celebrate(): void {
+    if (this.#won) this.#win.show(this.#play!.moves, this.#level!.solution.length);
+  }
+
+  /** Whether the player's own game is in view, and is solved. */
+  get #won(): boolean { return this.#play!.solved && !this.#player.open; }
 
   #showSolution(): void {
     this.#view.chosen = null;
@@ -99,12 +113,14 @@ export class Game implements Controls {
     this.#view.place(this.positions);
     this.#update();
     this.#solve.focus();
+    this.#celebrate();
   }
 
   #update(): void {
     const { moves, solved } = this.#play!;
     find('#moves').textContent = this.#player.open ? 'Solution' : solved ? `Solved in ${movesText(moves)}` : movesText(moves);
     find('#actions').hidden = this.#player.open;
+    if (!this.#won) this.#win.hide();
     this.#undo.disabled = this.#reset.disabled = moves === 0;
     this.#solve.disabled = find<HTMLButtonElement>('#copy').disabled = false;
   }

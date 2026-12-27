@@ -40,6 +40,8 @@ export class GamePage {
   readonly moves: Locator;
   readonly best: Locator;
   readonly message: Locator;
+  /** The message over the board once the level is solved. */
+  readonly win: Locator;
   /** How far the playback of a solution has got. */
   readonly step: Locator;
   /** What a screen reader was last told. */
@@ -51,6 +53,7 @@ export class GamePage {
     this.moves = page.locator('#moves');
     this.best = page.locator('#best');
     this.message = page.locator('#message');
+    this.win = page.locator('#win');
     this.step = page.locator('#step');
     this.announced = page.locator('#announce');
   }
@@ -87,6 +90,12 @@ export class GamePage {
     await this.page.mouse.down();
     await this.point(to, 8);
     await this.page.mouse.up();
+  }
+
+  /** Solves `EASY` in the fewest possible moves. */
+  async solve(): Promise<void> {
+    await this.drag(CAR, [3.5, 5]);
+    await this.drag(CABRIO, [5, 2.5]);
   }
 
   /** Drags with a finger, which the browser could take for scrolling instead. */

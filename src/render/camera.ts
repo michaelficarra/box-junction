@@ -4,7 +4,7 @@ import { SIZE, type Vehicle } from '../engine/board.ts';
 /** The furthest that the view can tilt away from straight down, in radians. */
 export const MAX_TILT = 0.6;
 
-/** The part of the ground that is always in view: the board, its barriers, and enough of the way out for half of the cabrio. */
+/** The part of the ground that is always in view: the board, its barriers, and the start of the way out. */
 export const VISIBLE = { left: -0.5, right: SIZE + 1.55, top: -0.5, bottom: SIZE + 0.5 };
 
 /** The height at which a pointer is taken to touch a vehicle, which is about that of a bonnet. */

@@ -110,7 +110,7 @@ async function start(): Promise<void> {
   } catch (error) {
     console.warn(error);
     // Everything else on the page needs a board, so leave only the explanation.
-    for (const part of ['#board', '.status', '#actions', '#hint', '.find']) find(part).hidden = true;
+    for (const part of ['.board', '.status', '#actions', '#hint', '.find']) find(part).hidden = true;
     say('The board needs WebGL, which this browser has turned off or does not support.');
     return;
   }

@@ -10,7 +10,8 @@ const number = (value: number) => value.toLocaleString('en-GB');
 /** The panel that narrows down the levels. */
 export class SearchPanel {
   readonly #controls = new Map<Filter, FilterControl>();
-  readonly #random = find<HTMLButtonElement>('#random');
+  /** The panel's own button, and the one in the message for a win. */
+  readonly #randoms = [find<HTMLButtonElement>('#random'), find<HTMLButtonElement>('#win-random')];
   #buckets: readonly Bucket[] | null = null;
   #filters = DEFAULT_FILTERS;
 
@@ -26,7 +27,7 @@ export class SearchPanel {
     }
     find('#default').addEventListener('click', () => this.#set(DEFAULT_FILTERS));
     find('#clear').addEventListener('click', () => this.#set(FILTER_LIMITS));
-    this.#random.addEventListener('click', () => random(this.#buckets!, this.#filters));
+    for (const button of this.#randoms) button.addEventListener('click', () => random(this.#buckets!, this.#filters));
     this.#update();
   }
 
@@ -47,7 +48,7 @@ export class SearchPanel {
     for (const [name, control] of this.#controls) control.show(this.#filters[name], histogram(buckets, this.#filters, name));
     const count = countMatches(buckets, this.#filters);
     if (this.#buckets) find('#count').textContent = number(count);
-    this.#random.disabled = count === 0;
+    for (const button of this.#randoms) button.disabled = count === 0;
   }
 }
 
