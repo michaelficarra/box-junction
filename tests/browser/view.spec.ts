@@ -49,20 +49,20 @@ test("8.9: EXIT faces the cabrio's driver, and the arrow above it points out", a
   // The driver sees the E on the left, which is at the top of the screen, and the T on the right. This looks at the places
   // that only have paint on them if the word is that way around: the upright of the E, and the ends of the bar of the T.
   // Its bar is so thin that a place at its very end would be partly road, so `bar` is a little further in than `right`.
-  const [left, bar, right] = [2.195, 2.79, 2.828];
-  const [near, middle, far] = [6.29, 6.41, 6.725];
+  const [left, bar, right] = [2.096, 2.89, 2.93];
+  const [near, middle, far] = [6.21, 6.36, 6.774];
   const bright = async (x: number, z: number) => await game.brightness([x, z]) > 125;
   expect(await bright(middle, left)).toBe(true);
   expect(await bright(middle, right)).toBe(false);
   expect(await bright(far, bar)).toBe(true);
   expect(await bright(near, right)).toBe(false);
   // The arrow is wide at the back of its head, and narrow both before that and towards its tip.
-  for (const side of [2.39, 2.61]) {
-    expect(await bright(7.02, side)).toBe(false);
-    expect(await bright(7.24, side)).toBe(true);
-    expect(await bright(7.44, side)).toBe(false);
+  for (const side of [2.37, 2.63]) {
+    expect(await bright(7, side)).toBe(false);
+    expect(await bright(7.19, side)).toBe(true);
+    expect(await bright(7.39, side)).toBe(false);
   }
-  expect(await bright(7.02, 2.5)).toBe(true);
+  expect(await bright(7, 2.5)).toBe(true);
 });
 
 test.describe('on every size of screen', () => {
