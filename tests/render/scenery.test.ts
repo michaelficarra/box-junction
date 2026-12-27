@@ -40,7 +40,7 @@ describe('the barriers', () => {
     expect(Math.max(all.max.x, all.max.z)).toBeLessThan(SIZE + 0.45);
   });
 
-  test('leave no gap that a car could fit through, apart from the exit', () => {
+  test('leave no gap wider than a quarter of a car, apart from the exit', () => {
     // Look along the middle of each side, from 1 corner to the next.
     const sides = [
       { across: true, at: -0.21 }, { across: true, at: SIZE + 0.21 }, { across: false, at: -0.21 }, { across: false, at: SIZE + 0.21 },
@@ -50,7 +50,7 @@ describe('the barriers', () => {
       const spans = around.filter(box => box.min[over] < at && box.max[over] > at).map(box => [box.min[along], box.max[along]]).sort(([a], [b]) => a - b);
       return spans.slice(1).map(([from], i) => ({ from: spans[i][1], width: from - spans[i][1] }));
     });
-    const wide = gaps.filter(({ width }) => width > carWidth * 0.6);
+    const wide = gaps.filter(({ width }) => width > carWidth / 4);
     expect(wide).toHaveLength(1);
     expect(Math.round(wide[0].from)).toBe(EXIT_ROW);
   });
@@ -60,6 +60,15 @@ describe('the barriers', () => {
     expect(distinct(bodies.map(body => body.material.color.toArray().join()))).toBe(pieces.length);
     expect(distinct(pieces.map(piece => (piece.rotation.y % (Math.PI / 2)).toFixed(6)))).toBe(pieces.length);
     expect(distinct(bodies.filter(isAround).map(body => (body.geometry.getAttribute('uv').getX(0) % 1).toFixed(4)))).toBe(around.length);
+  });
+
+  test('close the corners on both sides of the exit', () => {
+    const wayOut = boxes.filter((_, i) => !isAround(_, i));
+    const beside = around.filter(box => box.min.x > SIZE);
+    for (const edge of [EXIT_ROW - 0.22, EXIT_ROW + 1.22]) {
+      const first = wayOut.filter(box => box.min.z < edge && box.max.z > edge).reduce((a, b) => (a.min.x < b.min.x ? a : b));
+      expect(beside.filter(box => box.min.z < first.max.z && box.max.z > first.min.z)).toHaveLength(1);
+    }
   });
 
   test('look the same every time', () => {

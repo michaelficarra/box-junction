@@ -65,8 +65,9 @@ export function barriers(map: Texture): Group {
   row(true, near, -1, 4, inner, SIZE + outer);
   row(true, far, 1, 4, -outer, SIZE - inner);
   row(false, near, -1, 4, -outer, SIZE - inner);
-  // The exit splits this side, which leaves it with wider gaps than the others. They are still too narrow for a car.
-  row(false, far, 1, 1, EXIT_ROW - 0.12 - LENGTH, EXIT_ROW - 0.12);
+  // The exit splits this side, which leaves it with wider gaps than the others. The barrier above the exit is as far up as
+  // it can go while its lower end still reaches the barriers along the way out.
+  row(false, far, 1, 1, EXIT_ROW - 0.34 - LENGTH, EXIT_ROW - 0.34);
   row(false, far, 1, 2, EXIT_ROW + 1.12, SIZE + outer);
   row(true, EXIT_ROW - 0.22, -1, 5, SIZE + 0.43, SIZE + 8.4);
   row(true, EXIT_ROW + 1.22, 1, 5, SIZE + 0.43, SIZE + 8.4);
