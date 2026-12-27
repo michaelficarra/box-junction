@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.DS_Store
+# Source material that is downloaded or supplied locally, and never republished
+rush.txt.gz
+*.3mf

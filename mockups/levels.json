@@ -1,0 +1,14 @@
+[
+{"board":"ooIJJCooIoGCKAADGBKExDoBKEoHHHLLFFMM","moves":15,"trucks":2,"cars":10,"cones":1,"solution":["H-1","B+1","C+1","J+1","D-2","A+1","E-3","A-1","K-1","H-2","D+3","G+2","J-1","C-1","A+3"]},
+{"board":"oJJKKoooHFEEAAHFoIoLLBBIooooDDoCCCGG","moves":7,"trucks":1,"cars":10,"cones":0,"solution":["D-1","I+1","J-1","H-1","K+1","F-1","A+4"]},
+{"board":"JEEEIIJooBxCAAoBoCxoHHKKoooDDDoFFGGG","moves":9,"trucks":3,"cars":7,"cones":2,"solution":["A+1","D-1","H-1","J+1","E-1","B-1","K-1","C+2","A+3"]},
+{"board":"oDCoHHoDCoGGoDAAEFIIooEFJKKLLBJxoooB","moves":9,"trucks":1,"cars":10,"cones":1,"solution":["G-1","H-1","F-2","I+1","J-2","K-1","L-1","E+1","A+2"]},
+{"board":"ooIIoooooHEEAAoHDLCJMMDLCJKKBBCGGGFF","moves":10,"trucks":2,"cars":10,"cones":0,"solution":["I-1","H-1","A+2","C-2","J-1","K-2","B-2","D+1","L+1","A+2"]},
+{"board":"KFFBGGKxoBoCoJAALCoJEELHooxoDHIIIoDo","moves":12,"trucks":1,"cars":10,"cones":2,"solution":["H+1","J+1","A-1","B+1","K+1","F-1","G-2","C-1","L-2","E+2","B+2","A+3"]},
+{"board":"ooKCJJLoKCHHLAACEIGoooEIGBooDxoBFFDo","moves":11,"trucks":1,"cars":10,"cones":1,"solution":["B-1","F-1","C+3","L-1","A-1","K+3","H-2","J-2","E-2","I-2","A+4"]},
+{"board":"oDooGGoDCCBBoDAAEIJJooEIHMMoEKHLLFFK","moves":12,"trucks":2,"cars":10,"cones":0,"solution":["G-1","J+2","H-1","L-1","F-1","E+1","M+1","D+2","C-1","B-1","I-2","A+2"]},
+{"board":"LoDDxoLHHHCJoBAACJoBKEEIooKFoIxGGFoo","moves":14,"trucks":1,"cars":10,"cones":2,"solution":["B+1","A-1","D-1","I+1","E+1","J-1","L+2","H-1","F-4","G+2","K+1","E-2","C+2","A+3"]},
+{"board":"oIDDGHoIoCGHFAACGEFooxoEBooLLEBoKKJJ","moves":18,"trucks":2,"cars":9,"cones":1,"solution":["F-1","B-1","K-2","J-2","E+1","H+1","L-1","G+3","D+2","C-1","A+1","I+3","A-1","C+1","D-3","C-1","H-1","A+3"]},
+{"board":"BooFLLBKKFEDoGAAEDoGJIIHCCJooHoooooH","moves":19,"trucks":1,"cars":10,"cones":0,"solution":["B+2","J+1","I-1","E+3","A+1","I+1","K-1","J-4","C+2","B+1","G+1","A-3","F+1","J+1","L-4","D-1","F-1","J-1","A+4"]},
+{"board":"CCHoooJoHDDDJAALIoBBoLIooEFFFKxEGGoK","moves":23,"trucks":2,"cars":9,"cones":1,"solution":["B+1","G+1","J+2","A-1","H+1","C+3","H-1","A+1","J-3","A-1","B-1","K-2","F+1","H+4","A+1","B+1","C-2","J+2","D-3","I-2","K-2","L-2","A+3"]}
+]

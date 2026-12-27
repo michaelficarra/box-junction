@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Box Junction mockups</title>
+<meta name="claude:search" content="Design options for Box Junction, a sliding-vehicle traffic puzzle. Compare vehicle artwork, board styles, screen layouts, search filters, and solution playback, try them together on a playable board, and copy your choices. Blue road-sign styling with yellow road markings.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band sign">
+  <h1>Box Junction mockups</h1>
+  <p>Choose 1 option from each group. The board below updates as you choose, and it is playable: drag a vehicle, or press Show solution. When you are happy, copy your choices and send them back with any comments.</p>
+</header>
+
+<section class="band" aria-labelledby="try-title">
+  <h2 id="try-title" class="hidden">Your combination</h2>
+  <form id="picker"></form>
+  <div class="scroll"><div id="hero" class="frame"></div></div>
+</section>
+
+<section class="band tint" id="vehicles" aria-labelledby="a-title">
+  <h2 id="a-title">A. Vehicles</h2>
+  <p>Every style has 3 kinds of truck and 3 kinds of car, so a full board does not look repetitive. The cabrio is the only vehicle in metallic gold.</p>
+  <div id="vehicle-options" class="options"></div>
+  <h3>Colour sequence</h3>
+  <p>Vehicles take these colours in order, reading the start position from the top left. The fullest levels need all 15. Greys, black, and brown are left out because they blend into the road, and yellow and orange because they compete with the cabrio, the road paint, and the cones.</p>
+  <ol id="sequence"></ol>
+</section>
+
+<section class="band" id="boards" aria-labelledby="b-title">
+  <h2 id="b-title">B. Board</h2>
+  <p>All 3 have yellow lane markings and an EXIT marking. They differ in how much paint sits under the vehicles.</p>
+  <div id="board-options" class="options"></div>
+</section>
+
+<section class="band tint" id="layouts" aria-labelledby="c-title">
+  <h2 id="c-title">C. Layout</h2>
+  <p>This decides where search lives, on a desktop and on a phone. Each frame scrolls if its content is taller than the screen.</p>
+  <div id="layout-options"></div>
+</section>
+
+<section class="band" id="filters" aria-labelledby="d-title">
+  <h2 id="d-title">D. Filters</h2>
+  <p>Both show the exact number of matching levels as you adjust them. These are the real counts for all 2,577,412 levels.</p>
+  <div id="filter-options" class="options two"></div>
+</section>
+
+<section class="band tint" id="playback" aria-labelledby="e-title">
+  <h2 id="e-title">E. Solution playback</h2>
+  <p>Both play the shortest solution from the start position to the exit, and both can pause, step, and change speed.</p>
+  <div id="playback-options" class="options two"></div>
+</section>
+
+<footer class="band sign">
+  <p>The sample boards were generated for these mockups. Level counts come from <a href="https://www.michaelfogleman.com/rush/">Michael Fogleman's puzzle database</a>. All artwork is original.</p>
+</footer>
+<div id="announce" class="hidden" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
