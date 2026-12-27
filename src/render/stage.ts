@@ -2,7 +2,7 @@ import {
   DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, NeutralToneMapping, Path, PCFShadowMap, Scene, Shape, ShapeGeometry, WebGLRenderer,
 } from 'three';
 import { SIZE, type Board } from '../engine/board.ts';
-import type { Look } from './appearance.ts';
+import { turnCone, type Look } from './appearance.ts';
 import { BoardCamera } from './camera.ts';
 import { buildModel, gold } from './models.ts';
 import { asphalt, barriers, concrete, markings, sky, studio } from './scenery.ts';
@@ -65,6 +65,7 @@ export class Stage {
     for (const cell of board.cones) {
       const cone = buildModel('cone', 0, 0);
       cone.position.set(cell % SIZE + 0.5, 0, Math.floor(cell / SIZE) + 0.5);
+      cone.rotation.y = turnCone(board, cell);
       this.#models.add(cone);
     }
     this.#vehicles = board.vehicles.map(({ kind, vertical }, i) => {

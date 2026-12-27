@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parseBoard } from '../../src/engine/board.ts';
-import { dress } from '../../src/render/appearance.ts';
+import { dress, turnCone } from '../../src/render/appearance.ts';
 import { COLOURS, shades } from '../../src/render/colours.ts';
 
 const crowded = parseBoard('IKBBCCIKDDooAAMNooJLMNEEJLFFOPGGHHOP');
@@ -29,6 +29,28 @@ describe('dressing a level', () => {
 
   test('always faces the cabrio towards the exit', () => {
     expect(dress(crowded, 0)[0].reversed).toBe(false);
+  });
+});
+
+describe('turning a cone', () => {
+  /** Boards that only differ in where a car is, each with cones in the same 2 cells. */
+  const boards = ['BBoooo', 'oBBooo', 'ooBBoo', 'oooBBo', 'ooooBB'].flatMap(row => ['CCoooo', 'oCCooo', 'ooCCoo', 'oooCCo'].map(other => (
+    parseBoard(`${row}xooooxooAAoooooooo${other}oooooo`)
+  )));
+  const turns = boards.flatMap(board => board.cones.map(cell => turnCone(board, cell)));
+
+  test('gives each cone an angle of its own, even in the same cell of another level', () => {
+    expect(boards[0].cones).toHaveLength(2);
+    expect(new Set(turns.map(turn => turn.toFixed(3))).size).toBe(turns.length);
+  });
+
+  test('uses the whole circle', () => {
+    const quarters = turns.map(turn => Math.floor(turn / (Math.PI / 2)));
+    expect([...new Set(quarters)].sort()).toEqual([0, 1, 2, 3]);
+  });
+
+  test('is always the same for the same level', () => {
+    expect(turnCone(boards[3], boards[3].cones[1])).toBe(turnCone(boards[3], boards[3].cones[1]));
   });
 });
 

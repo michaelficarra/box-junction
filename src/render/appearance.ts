@@ -29,3 +29,15 @@ export function dress(start: Board, seed: number): Look[] {
     return { name: `${COLOURS[colour % COLOURS.length][0]} ${variants[variant].name}`, variant, colour, reversed: (line + start.positions[i] + i) % 2 === 1 };
   });
 }
+
+/** Decides which way a cone faces, in radians. It looks random, but is always the same for the same start board. */
+export function turnCone(start: Board, cell: number): number {
+  // This is the FNV-1a hash of everything that sets the level apart, with a final mix to spread out similar levels.
+  let hash = 0x811c9dc5;
+  for (const value of [cell, ...start.cones, ...start.positions, ...start.vehicles.map(({ line, vertical }) => line * 2 + Number(vertical))]) {
+    hash = Math.imul(hash ^ value, 0x01000193);
+  }
+  hash = Math.imul(hash ^ hash >>> 15, 0x85ebca6b);
+  hash = Math.imul(hash ^ hash >>> 13, 0xc2b2ae35);
+  return ((hash ^ hash >>> 16) >>> 0) / 2 ** 32 * Math.PI * 2;
+}
