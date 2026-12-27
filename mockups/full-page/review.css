@@ -1,0 +1,46 @@
+/* The page around the mock-ups. It is plain, so that the pictures do the talking. */
+:root { color-scheme: light dark; --page: light-dark(#fff, #1f2227); --ink: light-dark(#1b2027, #f2f1ed); --quiet: light-dark(#535a64, #b9bec6); --sign: #0f57a8; }
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.5 Barlow, "Helvetica Neue", Arial, sans-serif; }
+h1, h2 { margin: 0; font: 800 44px/1.05 "Barlow Condensed", "Arial Narrow", sans-serif; text-wrap: balance; }
+p { margin: 0; max-width: 64ch; text-wrap: pretty; }
+header, main, footer { padding: 32px max(16px, (100% - 1360px) / 2); }
+header, footer { background: var(--sign); color: #fff; }
+header { display: grid; gap: 10px; }
+main { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 48px 40px; padding-block: 40px 56px; }
+article { display: grid; gap: 6px; align-content: start; }
+article > a { display: flex; gap: 8px; align-items: start; border-radius: 8px; margin-bottom: 6px; }
+article > a:hover img { outline: 3px solid var(--sign); }
+img { display: block; height: auto; border-radius: 8px; background: #4d5158; }
+/* These proportions give both pictures the same height. */
+img.wide { flex: 1.6 1 0; width: 0; }
+img.tall { flex: .4621 1 0; width: 0; }
+h2 { font-size: 30px; }
+h2 a { color: inherit; text-decoration: none; }
+h2 a:hover { text-decoration: underline; }
+.cost { color: var(--quiet); }
+:focus-visible { outline: 3px solid light-dark(var(--sign), #8fc0f5); outline-offset: 2px; }
+
+#one { height: 100%; display: grid; grid-template-rows: auto 1fr; }
+nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; padding: 4px 12px; background: var(--sign); color: #fff; }
+nav a, nav button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; border: 0; background: none; color: #fff; font: 600 16px/1 Barlow, sans-serif; cursor: pointer; }
+nav :focus-visible { outline-color: #fff; outline-offset: -3px; }
+nav button { text-decoration: none; min-height: 34px; border-radius: 6px; }
+nav button[aria-pressed=true] { background: #fff; color: var(--sign); }
+nav b { font-size: 18px; }
+.group { display: flex; align-items: center; }
+#stage { position: relative; overflow: hidden; background: light-dark(#d9d8d3, #121417); }
+iframe { position: absolute; left: 50%; top: 50%; border: 0; }
+/* Keeps a hyphenated word on 1 line. */
+.whole { white-space: nowrap; }
+/* A phone already shows each layout at the size of a phone, so it has no choice of sizes. */
+@media (max-width: 640px) {
+  h1 { font-size: 36px; }
+  nav { padding-inline: 4px; }
+  nav b { order: -1; width: 100%; padding: 8px 10px 0; }
+  .sizes { display: none; }
+}

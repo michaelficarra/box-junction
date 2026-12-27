@@ -16,3 +16,9 @@ To open them, run `python3 -m http.server --directory mockups` from the project 
 - **Solution playback:** a scrubber with transport controls.
 
 All models were made for this project.
+
+## Full-page layouts
+
+`full-page/` holds 12 ideas for a layout in which the road fills the page, and the name, the controls, and everything else are drawn on top of it. Unlike the prototype, each one runs the real game from `src/`, with its controls moved into a different arrangement. None has been chosen yet.
+
+To open them, run `npm run dev`, and go to `/mockups/full-page/`. To build them into a site of their own, run `npx vite build mockups/full-page --outDir <folder>`.

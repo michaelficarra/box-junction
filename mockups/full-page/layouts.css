@@ -1,0 +1,470 @@
+/* Each layout keeps to 1 side of the board where the window is wide, and to the top and bottom where it is tall. */
+
+/* --- 1. Corners: white type on the bare road, and a few dark buttons. --- */
+.corners {
+  #ui > :is(header, .status, .left, .right) { position: absolute; width: 158px; }
+  header { --edge: left; left: 16px; top: 16px; display: grid; justify-items: start; }
+  #name { font-size: 38px; line-height: .95; }
+  #about-open { padding: 0; background: none; border: 0; }
+  .status { --edge: right; right: 16px; top: 14px; text-align: right; }
+  .score b { display: block; font: 800 84px/.85 "Barlow Condensed", sans-serif; }
+  .score { font-weight: 600; }
+  .target { color: var(--quiet); }
+  .left { --edge: left; left: 16px; bottom: 16px; display: grid; gap: 8px; }
+  .right { --edge: right; right: 16px; bottom: 16px; display: grid; gap: 8px; }
+  .left button, .right button { justify-content: start; }
+  .player button { justify-content: center; }
+  #step { width: 100%; }
+  #hint { color: var(--quiet); margin-bottom: 8px; }
+  .card { right: 16px; bottom: 124px; }
+  @media (max-aspect-ratio: 1/1) {
+    #ui > :is(header, .status, .left, .right) { width: auto; }
+    header { --edge: top; }
+    .status { --edge: top; }
+    #name { font-size: 34px; }
+    .score b { font-size: 68px; }
+    #hint { display: none; }
+    .left { --edge: bottom; right: 16px; bottom: 76px; grid-template-columns: repeat(4, 1fr); }
+    .left button { flex-direction: column; gap: 4px; padding: 8px 0; font-size: 13px; justify-content: center; }
+    .player { grid-column: 1 / -1; }
+    .player button { flex-direction: row; font-size: 16px; padding-inline: 12px; }
+    #step { width: auto; }
+    .right { --edge: bottom; left: 16px; grid-template-columns: 1fr 1fr; }
+    .right button { justify-content: center; }
+    .card { left: 16px; width: auto; bottom: 76px; }
+  }
+}
+
+/* --- 2. Dock: everything on 1 floating bar. --- */
+.dock {
+  header { position: absolute; left: 16px; top: 12px; display: grid; justify-items: start; }
+  #name { font-size: 30px; }
+  #about-open { padding: 0; background: none; border: 0; min-height: 36px; }
+  .dock { --edge: bottom; position: absolute; bottom: 14px; left: 50%; translate: -50%; width: max-content; max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 6px; padding: 8px; border-radius: 20px; background: rgb(24 27 32 / 88%); box-shadow: 0 8px 26px rgb(0 0 0 / 45%), inset 0 0 0 1px rgb(255 255 255 / 12%); }
+  .group { display: flex; gap: 2px; }
+  .dock button { border: 0; border-radius: 13px; background: none; min-height: 52px; }
+  .dock button:hover:not(:disabled) { background: rgb(255 255 255 / 12%); }
+  .dock .primary { background: var(--paint) !important; margin-left: 4px; }
+  .status { padding: 0 18px; margin: 0 4px; border-inline: 1px solid var(--line); text-align: center; line-height: 1.15; }
+  .score { font: 800 26px/1 "Barlow Condensed", sans-serif; }
+  .target { font-size: 14px; color: var(--quiet); }
+  .player { grid-template-columns: 180px auto; align-items: center; gap: 12px; }
+  .player button { min-height: 44px; }
+  .card { bottom: 96px; right: 16px; }
+  @media (max-aspect-ratio: 1/1) {
+    header { position: absolute; }
+    .dock { left: 0; right: 0; translate: none; bottom: 0; width: auto; max-width: none; border-radius: 22px 22px 0 0; padding: 14px 12px 16px; display: grid; grid-template-columns: 1fr 1fr; }
+    .status { order: -1; grid-column: 1 / -1; border: 0; margin: 0 0 6px; display: flex; justify-content: space-between; align-items: baseline; padding: 0 6px; }
+    .score { font-size: 32px; }
+    .target { font-size: 16px; }
+    .group button { flex: 1; flex-direction: column; gap: 4px; font-size: 14px; padding: 6px 2px; }
+    .next { grid-column: 1 / -1; gap: 8px; }
+    .next button { flex-direction: row; font-size: 16px; background: rgb(255 255 255 / 10%); }
+    .player { grid-column: 1 / -1; grid-template-columns: 1fr; }
+    .card { left: 12px; right: 12px; width: auto; bottom: 196px; }
+  }
+}
+
+/* --- 3. One line: a strip along the top, and nothing else. --- */
+.line {
+  .bar { position: absolute; display: flex; align-items: center; height: 56px; background: #1b1e23; }
+  .top { --edge: top; left: 0; right: 0; top: 0; gap: 26px; padding-left: 18px; }
+  .tools { --edge: top; right: 104px; top: 0; }
+  .status { display: flex; gap: 14px; align-items: baseline; }
+  .score { font-weight: 700; font-size: 19px; }
+  .target { color: var(--quiet); }
+  .bar button { height: 56px; border: 0; border-radius: 0; background: none; padding-inline: 13px; }
+  .bar button:hover:not(:disabled) { background: #343940; }
+  .bar .primary { background: var(--paint) !important; padding-inline: 20px; }
+  .bar :focus-visible { outline-offset: -4px; }
+  #about-open { margin-left: auto; width: 104px; }
+  .player { display: flex; align-items: center; gap: 10px; }
+  #scrubber { width: 160px; }
+  .player .row { flex-wrap: nowrap; gap: 0; }
+  #step { margin-inline: 8px 14px; }
+  .card { top: 56px; left: 0; right: 0; width: auto; border-radius: 0; padding: 18px; box-shadow: 0 14px 24px rgb(0 0 0 / 35%); }
+  .card:popover-open { grid-template-columns: 1fr auto; align-items: center; }
+  .card #filters { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); gap: 28px; }
+  @media (max-width: 1100px) and (min-aspect-ratio: 1/1) { .tools .act svg, .tools .filter svg, #random svg { display: none; } .bar button { padding-inline: 9px; } }
+  @media (max-aspect-ratio: 1/1) {
+    .top { gap: 14px; padding-left: 14px; }
+    #name { font-size: 22px; white-space: nowrap; }
+    .status { margin-left: auto; gap: 8px; font-size: 15px; }
+    .score { font-size: 16px; white-space: nowrap; }
+    .target { white-space: nowrap; font-size: 0; &::before { content: "of "; font-size: 16px; } b { font-size: 16px; } }
+    #about-open { margin: 0; width: 48px; span { display: none; } }
+    .tools { --edge: bottom; top: auto; bottom: 0; left: 0; right: 0; height: 64px; }
+    .tools button { flex: 1; height: 64px; flex-direction: column; gap: 3px; padding: 0 2px !important; font-size: 13px; }
+    .tools #solve { flex: 1.500; }
+    .player { flex: 1; display: grid; gap: 0; padding: 4px 8px; button { height: 32px; min-height: 0; } }
+    #scrubber { width: 100%; }
+    .solution .filter, .solution #random { display: none; }
+    .card { top: auto; bottom: 64px; }
+    .card:popover-open { grid-template-columns: 1fr; }
+    .card #filters { grid-template-columns: 1fr; gap: 12px; }
+  }
+  &.solution .filter, &.solution #random { @media (max-aspect-ratio: 1/1) { display: none; } }
+}
+
+/* --- 4. Cards: today's panels, cut loose and laid on the road. --- */
+.cards {
+  --ink: #1b2027; --quiet: #535a64; --plate: #fff; --line: #c4c5c4; --accent: #0f57a8; --track: #85888c; --thumb: #fff;
+  .plate { padding: 14px; border-radius: 14px; background: #fff; box-shadow: 0 2px 0 rgb(0 0 0 / 22%), 0 12px 30px rgb(0 0 0 / 30%); }
+  .column { --edge: left; position: absolute; left: 14px; top: 14px; bottom: 14px; width: 214px; display: flex; flex-direction: column; justify-content: space-between; }
+  .title { background: var(--sign); color: #fff; display: grid; justify-items: start; padding-bottom: 6px; }
+  #name { font-size: 32px; }
+  #about-open { padding: 0; border: 0; background: none; color: #fff; }
+  .game { display: grid; gap: 12px; }
+  .score b { font: 800 54px/.9 "Barlow Condensed", sans-serif; }
+  .score { font-weight: 600; }
+  .target { color: var(--quiet); }
+  .acts { display: grid; gap: 6px; button { justify-content: start; } }
+  .solution .acts { display: none; }
+  .find { --edge: right; position: absolute; right: 14px; top: 14px; width: 274px; max-height: calc(100% - 28px); overflow: auto; display: grid; gap: 12px; }
+  .find .row button { flex: 1; }
+  .bars { height: 34px; }
+  .phone { display: none; }
+  #step { width: 100%; }
+  @media (max-aspect-ratio: 1/1) {
+    .column { --edge: top; right: 12px; left: 12px; top: 12px; bottom: auto; width: auto; gap: 0; }
+    .title { display: flex; justify-content: space-between; align-items: center; padding: 6px 14px; border-radius: 14px 14px 0 0; }
+    #name { font-size: 28px; }
+    .game { border-radius: 0 0 14px 14px; padding: 10px 14px 14px; }
+    .status { display: flex; justify-content: space-between; align-items: baseline; }
+    .score b { font-size: 34px; }
+    .acts { grid-template-columns: repeat(4, auto); button { justify-content: center; padding: 6px; font-size: 15px; svg { display: none; } } }
+    .phone { --edge: bottom; position: absolute; inset: auto 12px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; border-radius: 14px; background: #fff; box-shadow: 0 12px 30px rgb(0 0 0 / 30%); }
+    .find { display: none; }
+    .find.open { --edge: none; display: grid; top: auto; bottom: 88px; left: 12px; right: 12px; width: auto; #random { display: none; } }
+    #step { width: auto; }
+  }
+}
+
+/* --- 5. Exit road: the way out leads to the next level. --- */
+.exit {
+  .above, .below { position: absolute; --edge: right; right: 28px; width: 316px; }
+  .above { bottom: calc(100% - var(--road-top) + 26px); }
+  .below { top: calc(var(--road-bottom) + 26px); display: grid; gap: 14px; }
+  #name { font-size: 94px; line-height: .8; letter-spacing: -.01em; margin-bottom: 10px; }
+  #about-open { padding: 0; border: 0; background: none; }
+  .lane { position: absolute; right: 28px; top: var(--road-top); height: calc(var(--road-bottom) - var(--road-top)); display: grid; align-items: center; }
+  #random { height: 64px; padding: 0 40px 0 22px; font: 800 30px/1 "Barlow Condensed", sans-serif; background: var(--sign); color: #fff; border: 0; border-radius: 8px 0 0 8px; clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 50%, calc(100% - 26px) 100%, 0 100%); svg { width: 26px; height: 26px; } }
+  .status { display: flex; align-items: baseline; gap: 16px; }
+  .score { font: 800 44px/1 "Barlow Condensed", sans-serif; }
+  .target { color: var(--quiet); }
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; button { justify-content: start; } }
+  .filter { justify-content: start; padding-left: 0; background: none; border: 0; }
+  .card { right: 20px; bottom: 16px; width: 332px; }
+  @media (max-aspect-ratio: 1/1) {
+    .above { --edge: top; left: 16px; right: 16px; width: auto; bottom: auto; top: 14px; display: flex; justify-content: space-between; align-items: start; }
+    #name { font-size: 74px; }
+    #about-open { min-height: 44px; padding-right: 6px; }
+    .below { --edge: bottom; left: 16px; right: 16px; width: auto; top: auto; bottom: 14px; gap: 10px; }
+    .status { justify-content: space-between; padding-right: 0; }
+    .score { font-size: 48px; }
+    .lane { right: 0; top: auto; bottom: 14px; height: 60px; z-index: 1; }
+    #random { height: 60px; border-radius: 8px 0 0 8px; }
+    .filter { height: 60px; width: 150px; white-space: normal; text-align: left; }
+    .card { left: 12px; right: 12px; bottom: 84px; width: auto; }
+  }
+}
+
+/* --- 6. Clear road: 1 button, with everything else behind it. --- */
+.clear {
+  .badge { position: absolute; left: 22px; bottom: 22px; width: 96px; height: 96px; padding: 0; flex-direction: column; gap: 0; border: 0; border-radius: 50%; background: radial-gradient(closest-side, #1b1e23 83%, transparent 85%), conic-gradient(var(--paint) calc(var(--progress) * 100%), rgb(255 255 255 / 32%) 0); box-shadow: 0 6px 20px rgb(0 0 0 / 40%); }
+  .badge b { font: 800 42px/.85 "Barlow Condensed", sans-serif; }
+  .badge > span { font-size: 14px; color: var(--quiet); }
+  &.over .badge { background: radial-gradient(closest-side, #1b1e23 83%, transparent 85%), linear-gradient(#e2574c, #e2574c); }
+  #menu { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: auto; background: rgb(20 23 27 / 86%); backdrop-filter: blur(14px); }
+  .inside { min-height: 100%; max-width: 980px; margin: auto; padding: 28px 28px 110px; display: grid; grid-template: auto 1fr / 1fr 330px; gap: 24px 70px; align-items: center; }
+  header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+  #name { font-size: 40px; }
+  #about-open { background: none; border: 0; }
+  .list { display: grid; justify-items: start; gap: 4px; }
+  .list button { padding: 0; border: 0; background: none; min-height: 60px; font: 800 48px/1 "Barlow Condensed", sans-serif; svg { width: 34px; height: 34px; margin-right: 8px; } }
+  .list button:hover:not(:disabled) { color: var(--paint); }
+  .status { margin-bottom: 14px; display: flex; gap: 16px; font-size: 20px; }
+  .score { font-weight: 700; }
+  .target { color: var(--quiet); }
+  .find { display: grid; gap: 14px; }
+  #random { min-height: 60px; font-size: 20px; }
+  .find .row button { flex: 1; }
+  .close { position: fixed; left: 22px; bottom: 22px; height: 56px; border-radius: 28px; padding-inline: 24px; background: #fff; color: #1b2027; }
+  .watch { position: absolute; left: 50%; bottom: 22px; translate: -50%; width: 340px; max-width: calc(100% - 24px); }
+  .watch .player { padding: 12px; border-radius: 14px; background: rgb(24 27 32 / 92%); pointer-events: auto; }
+  &.solution .badge { display: none; }
+  @media (max-aspect-ratio: 1/1) {
+    .badge { left: 50%; translate: -50%; bottom: 34px; width: 116px; height: 116px; b { font-size: 54px; } }
+    .inside { grid-template: auto auto auto / 1fr; gap: 10px; padding: 12px 20px 84px; align-content: start; }
+    .find { gap: 10px; }
+    .bars { height: 32px; }
+    #random { min-height: 50px; }
+    .list { grid-template-columns: 1fr 1fr; width: 100%; }
+    .list button { font-size: 28px; min-height: 44px; gap: 6px; svg { width: 22px; height: 22px; margin: 0; } }
+    .status { grid-column: 1 / -1; margin: 0; }
+    .close { left: 20px; right: 20px; bottom: 14px; }
+  }
+}
+
+/* --- 7. Sat nav: the board as a map. --- */
+.satnav {
+  --ink: #1f2328; --quiet: #5a6068; --plate: #fff; --sheet: #fff; --line: #d7dade; --accent: #1666c5; --track: #9aa0a6; --thumb: #fff;
+  .search { --edge: left; position: absolute; left: 14px; top: 14px; width: 250px; display: grid; gap: 10px; }
+  .field { display: flex; justify-content: space-between; align-items: center; height: 56px; padding: 0 6px 0 20px; border-radius: 28px; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / 35%); }
+  #name { font: 700 19px/1 Barlow, sans-serif; }
+  #about-open { border: 0; border-radius: 50%; width: 44px; padding: 0; span { display: none; } }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button { min-height: 38px; padding: 6px 14px; border: 0; border-radius: 19px; box-shadow: 0 1px 4px rgb(0 0 0 / 35%); }
+  .trip { --edge: left; position: absolute; left: 14px; bottom: 14px; width: 250px; padding: 16px; border-radius: 18px; background: #fff; box-shadow: 0 4px 18px rgb(0 0 0 / 35%); display: grid; gap: 14px; }
+  .score { font-size: 30px; font-weight: 700; line-height: 1.1; color: #1a7f45; }
+  &.over .score { color: #c5221f; }
+  .target { color: var(--quiet); }
+  .route { display: grid; gap: 8px; }
+  .route button { border-radius: 24px; min-height: 48px; }
+  #solve { color: var(--accent); border-color: var(--line); }
+  #random { background: var(--accent); border-color: var(--accent); color: #fff; }
+  &.solution #random { display: none; }
+  .round { --edge: right; position: absolute; right: 14px; bottom: 14px; display: grid; gap: 10px; }
+  .round button { width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; box-shadow: 0 2px 8px rgb(0 0 0 / 40%); opacity: 1; span { position: absolute; opacity: 0; pointer-events: none; } }
+  .round button:disabled { color: #a4a9af; }
+  #step { width: 100%; }
+  .card { left: 280px; top: 14px; border-radius: 18px; }
+  @media (max-aspect-ratio: 1/1) {
+    .search { --edge: top; right: 14px; width: auto; }
+    .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -14px; padding: 2px 14px 6px; scrollbar-width: none; button { flex: none; } }
+    .trip { --edge: bottom; left: 0; right: 0; bottom: 0; width: auto; border-radius: 22px 22px 0 0; padding: 18px 18px 20px; }
+    .status { display: flex; justify-content: space-between; align-items: baseline; }
+    .route { grid-template-columns: 1fr 1fr; }
+    .round { --edge: bottom; bottom: 164px; left: 14px; grid-template-columns: 1fr repeat(3, 52px); justify-items: end; }
+    #step { width: auto; }
+    .card { left: 12px; right: 12px; top: 124px; width: auto; }
+  }
+}
+
+/* --- 8. Gantry: motorway signs over the road. --- */
+.gantry {
+  .over { --edge: top; position: absolute; left: 0; right: 0; top: 0; padding: 14px 18px 0; filter: drop-shadow(0 16px 7px rgb(0 0 0 / 38%)); }
+  .truss { position: absolute; left: 0; right: 0; top: 22px; height: 30px; border-block: 5px solid #a9b0b7; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Cpath d='M0 20 20 0 40 20' fill='none' stroke='%23878f97' stroke-width='4'/%3E%3C/svg%3E") 0 0 / 40px 100%; }
+  .signs { position: relative; display: flex; justify-content: space-between; align-items: stretch; gap: 12px; }
+  .panel { --plate: transparent; padding: 10px 16px; border: 3px solid #fff; border-radius: 10px; box-shadow: 0 0 0 4px var(--sign); background: var(--sign); display: flex; align-items: center; gap: 12px; }
+  .name { flex-direction: column; justify-content: center; gap: 0; align-items: start; }
+  #name { font-size: 34px; white-space: nowrap; }
+  .panel button { border-color: transparent; }
+  #about-open { padding: 0; min-height: 30px; }
+  .status { flex-direction: column; gap: 0; justify-content: center; }
+  .score { font: 800 40px/1 "Barlow Condensed", sans-serif; }
+  .lanes { gap: 2px; button { flex-direction: column; gap: 6px; height: 72px; padding: 6px 12px; svg { width: 30px; height: 30px; stroke-width: 2.600; } } }
+  .player { grid-template-columns: 1fr; gap: 0; min-width: 360px; button { flex-direction: row; height: 40px; min-height: 0; } }
+  #back svg, #forward svg { width: 16px; height: 16px; }
+  .player .primary { background: #fff; color: var(--sign); }
+  .diversion { --sign: #f5c400; --ink: #1b2027; border-color: #1b2027; color: #1b2027; gap: 4px; }
+  .diversion button { flex-direction: column; gap: 6px; height: 72px; padding: 6px 12px; svg { width: 30px; height: 30px; stroke-width: 2.600; } }
+  .diversion .primary { background: #1b2027; color: #f5c400; }
+  .card { right: 18px; top: 140px; --accent: #fff; --track: #6f9fd4; --line: rgb(255 255 255 / 45%); --thumb: #0f57a8; --sheet: #0f57a8; border: 3px solid #fff; box-shadow: 0 0 0 4px #0f57a8, 0 12px 30px rgb(0 0 0 / 40%); button { background: none; } }
+  @media (max-width: 1100px) and (min-aspect-ratio: 1/1) { .panel { padding: 8px 10px; } #name { font-size: 26px; } .lanes button, .diversion button { padding: 6px; } }
+  @media (max-aspect-ratio: 1/1) {
+    .over { padding: 12px 12px 0; }
+    .signs { display: grid; grid-template-columns: auto auto; gap: 16px 14px; }
+    .truss { top: 30px; }
+    .panel { padding: 6px 12px; }
+    #name { font-size: 28px; }
+    .score { font-size: 32px; }
+    .lanes, .diversion { grid-column: 1 / -1; justify-content: space-around; }
+    .lanes button, .diversion button { height: 62px; padding: 4px 8px; svg { width: 24px; height: 24px; } }
+    .diversion button { flex: 1; flex-direction: row; height: 48px; }
+    .player { min-width: 0; width: 100%; button { height: 42px; } }
+    .card { left: 14px; right: 14px; top: auto; bottom: 14px; width: auto; }
+  }
+}
+
+/* --- 9. Signposts: the colour of each sign says what it is for. --- */
+.posts {
+  .post { position: absolute; top: 0; bottom: 0; width: 196px; display: flex; flex-direction: column; gap: 10px; filter: drop-shadow(5px 12px 5px rgb(0 0 0 / 42%)); }
+  .post::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 13px; margin-left: -6px; background: linear-gradient(90deg, #7d858c, #d0d5da 45%, #868e95); }
+  .one { --edge: left; left: 12px; padding-top: 18px; }
+  .two { --edge: right; right: 12px; justify-content: end; padding-bottom: 26px; }
+  /* This post stands beyond the way out, and not in it. */
+  .two::before { top: calc(var(--road-bottom) + 44px); border-radius: 6px 6px 0 0; }
+  .panel { padding: 12px 14px; border: 3px solid #fff; border-radius: 8px; box-shadow: 0 0 0 3px var(--face); background: var(--face); margin: 3px; }
+  .name { --face: #0f57a8; }
+  #name { font-size: 40px; line-height: .92; }
+  .status { --face: #00703c; }
+  .score { font: 800 40px/1 "Barlow Condensed", sans-serif; b { color: #ffd200; } }
+  .target b { color: #ffd200; }
+  /* A finger sign is its border, with a slightly smaller plate of the same shape on top. */
+  .post > button { --point: polygon(0 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 0 100%); --face: #fff; --edging: #1b2027; position: relative; isolation: isolate; width: 100%; min-height: 54px; padding: 6px 30px 6px 16px; justify-content: start; border: 0; border-radius: 0; background: var(--edging); color: #1b2027; clip-path: var(--point); font-size: 18px; font-weight: 700; opacity: 1; }
+  .post > button::before { content: ""; position: absolute; z-index: -1; inset: 3px 4px 3px 3px; background: var(--face); clip-path: var(--point); }
+  .post > button:disabled > * { opacity: .4; }
+  .post > button:hover:not(:disabled)::before { inset: 5px 8px 5px 5px; }
+  .post > button:focus-visible { --edging: #0f57a8; }
+  .post > button:focus-visible::before { inset: 6px 10px 6px 6px; }
+  .post > .back { --point: polygon(22px 0, 100% 0, 100% 100%, 22px 100%, 0 50%); padding: 6px 16px 6px 30px; }
+  .post > .back::before { inset: 3px 3px 3px 4px; }
+  .post > #solve, .post > #about-open { --face: #7a3b12; --edging: #fff; color: #fff; }
+  .post > .filter, .post > #random { --face: #ffd200; }
+  .post > #random { min-height: 70px; font: 800 30px/1 "Barlow Condensed", sans-serif; }
+  .watch { position: absolute; left: 50%; bottom: 20px; translate: -50%; width: 340px; max-width: calc(100% - 24px); }
+  .watch .player { padding: 12px; border-radius: 8px; border: 3px solid #fff; background: #7a3b12; box-shadow: 0 0 0 3px #7a3b12, 0 12px 30px rgb(0 0 0 / 40%); --plate: transparent; }
+  .card { right: 222px; bottom: 26px; border: 3px solid #1b2027; border-radius: 8px; --sheet: #ffd200; --ink: #1b2027; --line: rgb(27 32 39 / 34%); --accent: #1b2027; --track: #a58a18; --thumb: #ffd200; box-shadow: 0 0 0 3px #ffd200, 0 12px 30px rgb(0 0 0 / 40%); button { background: none; border-color: #1b2027; } }
+  @media (max-aspect-ratio: 1/1) {
+    .post { left: 10px; right: 10px; width: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+    .post::before { left: 25%; box-shadow: 47.500vw 0 0 #a9b0b7; }
+    .one { --edge: top; bottom: auto; padding-top: 12px; }
+    .one > #about-open { grid-column: 1 / -1; min-height: 44px; }
+    .two { --edge: bottom; top: auto; padding-bottom: 14px; &::before { top: 0; } }
+    .panel { padding: 8px 12px; margin: 3px; }
+    #name { font-size: 34px; }
+    .score { font-size: 34px; }
+    .target { font-size: 15px; }
+    .post > button { min-height: 50px; font-size: 17px; }
+    .post > #random { min-height: 50px; font-size: 26px; }
+    .card { left: 14px; right: 14px; width: auto; bottom: 136px; }
+    .watch { bottom: 82px; }
+  }
+}
+
+/* --- 10. Message sign: lit up, like the ones that warn of roadworks. --- */
+.matrix {
+  --lit: #ffb52e; --accent: #ffb52e; --line: #4a4336; --track: #5a5140; --thumb: #14130f; --plate: #14130f; --paint: #14130f; --on-paint: #5fe08a;
+  .display { position: relative; padding: 20px 18px; border-radius: 12px; background: #14130f; border: 4px solid #2e3136; box-shadow: 0 0 0 2px #767c83, 0 12px 26px rgb(0 0 0 / 45%); }
+  .column { --edge: left; position: absolute; left: 16px; top: 14px; bottom: 16px; width: 210px; display: flex; flex-direction: column; gap: 14px; }
+  header { display: flex; justify-content: space-between; align-items: center; }
+  #name { font-size: 30px; line-height: .95; }
+  #about-open { border: 0; background: none; padding: 0; width: 44px; span { display: none; } }
+  .led { font: 800 43px/1.05 "Barlow Condensed", sans-serif; letter-spacing: .02em; text-align: center; text-transform: uppercase; color: var(--lit); white-space: nowrap; mask: radial-gradient(circle, #000 1.500px, rgb(0 0 0 / 22%) 2.100px) 0 0 / 4px 4px; }
+  .led + .led { color: #fff; }
+  &.over .led:first-child { color: #ff6a55; }
+  .signals { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: auto; }
+  .signals button, .phone button, .find > #random { flex-direction: column; gap: 6px; height: 88px; border: 4px solid #2e3136; border-radius: 10px; box-shadow: 0 0 0 2px #767c83; svg { width: 36px; height: 36px; stroke-width: 3; } span { color: #fff; font-size: 15px; } }
+  .signals #undo svg, .signals #copy svg { stroke: #fff; }
+  .signals #reset svg { stroke: #ff6a55; }
+  .signals #solve svg { stroke: var(--lit); }
+  .signals button:disabled { opacity: 1; svg { opacity: .3; } }
+  .solution .signals { display: none; }
+  .player { margin-top: auto; padding: 12px; border-radius: 10px; background: #14130f; }
+  #toggle { background: var(--lit); color: #14130f; }
+  #step { width: 100%; }
+  .find { --edge: right; position: absolute; right: 16px; top: 14px; bottom: 16px; width: 250px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+  .find .display { display: grid; gap: 12px; padding: 14px; }
+  .bars { height: 40px; gap: 2px; }
+  .bars i { background: radial-gradient(circle, currentcolor 1.500px, transparent 2px) center bottom / 4px 4px; color: #5d543f; min-height: 4px; }
+  .bars i.in { background: radial-gradient(circle, currentcolor 1.500px, transparent 2px) center bottom / 4px 4px; color: var(--lit); }
+  .find .row button { flex: 1; padding-inline: 6px; }
+  .find > #random span { color: var(--on-paint); font-size: 18px; }
+  .phone { display: none; }
+  @media (max-aspect-ratio: 1/1) {
+    .column { --edge: top; right: 14px; left: 14px; width: auto; bottom: auto; gap: 12px; }
+    .display { padding: 12px 14px; }
+    .column .display { display: flex; justify-content: space-around; align-items: center; }
+    .led { font-size: 44px; }
+    .led + .led { font-size: 44px; }
+    .signals { grid-template-columns: repeat(4, 1fr); gap: 10px; button { height: 70px; padding: 4px 0; svg { width: 26px; height: 26px; } span { font-size: 13px; white-space: normal; } } }
+    .phone { --edge: bottom; position: absolute; inset: auto 16px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; .again { color: var(--on-paint); span { color: inherit; } } }
+    .phone button { flex-direction: row; height: 64px; span { font-size: 17px; } svg { width: 28px; height: 28px; } }
+    .find { display: none; }
+    .find.open { --edge: none; z-index: 1; display: grid; justify-content: stretch; left: 14px; right: 14px; width: auto; top: auto; bottom: 98px; > #random { display: none; } }
+    #step { width: auto; }
+  }
+}
+
+/* --- 11. Dashboard: 2 dials in the corners, and lamps for the switches. --- */
+.dashboard {
+  header { --edge: left; position: absolute; left: 18px; top: 16px; width: 150px; display: grid; justify-items: start; }
+  #name { font-size: 40px; line-height: .9; }
+  #about-open { padding: 0; border: 0; background: none; }
+  .lamps { --edge: right; position: absolute; right: 16px; top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 156px; }
+  .lamps button { flex-direction: column; gap: 5px; height: 74px; padding: 4px; border: 0; border-radius: 10px; font-size: 13px; background: #15171a; box-shadow: inset 0 0 0 1px #3a3e44, 0 5px 14px rgb(0 0 0 / 35%); opacity: 1; white-space: normal; svg { width: 28px; height: 28px; stroke-width: 2.400; filter: drop-shadow(0 0 5px currentcolor); } }
+  .lamps button:disabled { color: #82878e; svg { filter: none; } }
+  #undo svg { stroke: #62e38c; } #reset svg { stroke: #ff7062; } #solve svg { stroke: #ffc34d; } #copy svg { stroke: #7fbcff; }
+  .lamps button:disabled svg { stroke: #5b6067; }
+  .dial { position: absolute; bottom: 0; width: 204px; height: 204px; filter: drop-shadow(0 0 14px rgb(0 0 0 / 45%)); }
+  .dial svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .dial button svg { width: 24px; height: 24px; }
+  .face { fill: #15171a; stroke: #aeb4ba; stroke-width: 5; }
+  .tick { stroke: #fff; stroke-width: 2; }
+  .dial text { fill: #fff; font: 700 17px Barlow, sans-serif; text-anchor: middle; }
+  .red, .range { fill: none; stroke: #ef4a3c; stroke-width: 11; }
+  .range { stroke: #3f8fe0; }
+  .needle { stroke: #ff7a2e; stroke-width: 5; stroke-linecap: round; }
+  .moves { --edge: left; left: 0; }
+  .levels { --edge: right; right: 0; }
+  .status { position: absolute; left: 12px; bottom: 10px; line-height: 1.1; white-space: nowrap; }
+  .score b { display: block; font: 800 58px/.85 "Barlow Condensed", sans-serif; }
+  .score { font-weight: 600; }
+  .target { font-size: 13px; color: var(--quiet); }
+  #random { position: absolute; right: 12px; bottom: 12px; width: 96px; height: 96px; flex-direction: column; gap: 4px; border-radius: 50%; padding: 0; border: 4px solid #aeb4ba; box-shadow: inset 0 0 0 4px #15171a; }
+  .filter { position: absolute; right: 12px; bottom: 214px; min-height: 40px; border: 0; }
+  .watch { position: absolute; left: 50%; bottom: 16px; translate: -50%; width: 340px; max-width: calc(100% - 24px); .player { padding: 12px; border-radius: 12px; background: #15171a; } }
+  .card { right: 12px; bottom: 262px; --sheet: #15171a; }
+  @media (max-aspect-ratio: 1/1) {
+    header { --edge: top; right: 16px; width: auto; display: flex; justify-content: space-between; align-items: center; top: 10px; }
+    #name { font-size: 34px; }
+    .lamps { --edge: bottom; top: auto; left: 14px; right: 14px; bottom: 206px; width: auto; grid-template-columns: repeat(4, 1fr); button { height: 66px; } }
+    .dial { --edge: bottom; width: 188px; height: 188px; }
+    .filter { right: 144px; bottom: 150px; width: 102px; min-height: 40px; }
+    .watch { bottom: 206px; }
+    .card { left: 12px; right: 12px; bottom: 200px; width: auto; }
+  }
+}
+
+/* --- 12. Road paint: every word and button is part of the road, and tilts with it. Sizes here are in hundredths of a cell. --- */
+.paint {
+  --plate: transparent; --line: rgb(255 255 255 / 40%); --accent: #fff; --track: rgb(255 255 255 / 35%); --thumb: #5a5e65; --ink: rgb(255 255 255 / 90%); --quiet: rgb(255 255 255 / 80%);
+  #ground { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; font-size: 15px; mask: none; }
+  .mark { position: absolute; }
+  .name { left: -262px; top: -28px; width: 200px; }
+  /* Words on a road are stretched, because drivers see them from a low angle. */
+  #name { font-size: 62px; line-height: .8; transform: scaleY(2.1); transform-origin: 0 0; }
+  .about { left: -262px; top: 190px; }
+  .mark button { border: 3px solid var(--ink); border-radius: 0; min-height: 0; height: 46px; font-size: 17px; font-weight: 700; }
+  .mark button:hover:not(:disabled) { background: rgb(255 255 255 / 18%); }
+  .mark button:disabled { opacity: .45; }
+  .mark #about-open { border: 0; padding: 0; height: 36px; }
+  .status { left: -262px; top: 250px; width: 200px; }
+  .score b { font: 800 120px/1 "Barlow Condensed", sans-serif; display: inline-block; transform: scaleY(1.25); transform-origin: 0 100%; }
+  .score { font-weight: 700; font-size: 20px; }
+  .target { font-size: 16px; }
+  .acts { left: -262px; top: 436px; width: 200px; display: grid; gap: 7px; button { justify-content: start; } }
+  .player button { justify-content: center; font-size: 15px; padding-inline: 6px; }
+  .player .primary { background: var(--ink); color: #33373d; }
+  .next { left: 772px; top: 38px; width: 210px; }
+  /* A give-way arrow, painted in the yellow of the way out. */
+  .next #random { width: 210px; height: 112px; border: 0; background: rgb(255 201 31 / 88%); color: #33373d; font: 800 44px/1 "Barlow Condensed", sans-serif; clip-path: polygon(0 18%, 72% 18%, 72% 0, 100% 50%, 72% 100%, 72% 82%, 0 82%); justify-content: start; padding-left: 18px; svg { display: none; } }
+  .find { left: 736px; top: 370px; width: 246px; display: grid; gap: 6px; #filters { gap: 4px; } .row button { flex: 1; height: 34px; padding: 0; border-width: 2px; font-size: 15px; } }
+  .find .bars { height: 19px; }
+  .choose { left: 0; }
+  .find .dual { margin-block: -4px; }
+  .find .dual input { &::-webkit-slider-thumb { height: 20px; margin-top: 5px; } &::-moz-range-thumb { height: 20px; } }
+  .find legend { font-size: 15px; line-height: 1.1; }
+  /* Traffic has worn through some of the paint. */
+  #name, .score b, .next #random { mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='w' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.3 .16' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 7 0 0 0 -1.55'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23w)'/%3E%3C/svg%3E"); }
+  #matches, .choose { display: none; }
+  @media (max-aspect-ratio: 1/1) {
+    .name { left: -20px; top: -316px; width: 480px; }
+    #name { font-size: 112px; line-height: .8; transform: scaleY(1.45); }
+    .about { left: 596px; top: -318px; }
+    .mark #about-open { font-size: 28px; svg { width: 32px; height: 32px; } }
+    .status { left: 480px; top: -270px; width: 260px; text-align: right; }
+    .score { font-size: 32px; b { font-size: 150px; } }
+    .target { font-size: 28px; }
+    .acts { left: -20px; top: 690px; width: 760px; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .mark button { height: 92px; font-size: 32px; border-width: 4px; svg { width: 38px; height: 38px; } }
+    .player { grid-column: 1 / -1; .row { gap: 12px; } button { height: 84px; padding-inline: 22px; font-size: 30px; } #step { font-size: 30px; } #scrubber { height: 60px; } }
+    #back svg, #forward svg { width: 32px; height: 32px; }
+    .next { left: 372px; top: 912px; }
+    .next #random { width: 368px; height: 140px; font-size: 72px; padding-left: 28px; }
+    .choose { display: block; left: -20px; top: 922px; width: 360px; button { width: 340px; height: 120px; justify-content: start; } }
+    /* The filters take the place of the buttons, because there is no more road to paint them on. */
+    .find { display: none; }
+    &.choosing { .acts, .next { display: none; } .find { display: grid; } .choose { left: 520px; top: 966px; width: 220px; button { width: 220px; height: 84px; justify-content: center; } } }
+    .find { left: -20px; top: 690px; width: 760px; gap: 14px; }
+    .find #filters { --handle: 44px; grid-template-columns: 1fr 1fr; gap: 10px 36px; }
+    .find legend { font-size: 28px; }
+    .find .bars { height: 40px; }
+    .find .dual { height: 58px; margin-block: 0; }
+    .find .dual::before { top: 25px; height: 8px; }
+    .find .dual input { height: 58px; &::-webkit-slider-runnable-track { height: 58px; } &::-webkit-slider-thumb { height: 52px; margin-top: 3px; border-width: 6px; border-radius: 26px 8px 8px 26px; } &::-moz-range-thumb { height: 52px; border-width: 6px; border-radius: 26px 8px 8px 26px; } }
+    .find .dual input + input { &::-webkit-slider-thumb { border-radius: 8px 26px 26px 8px; } &::-moz-range-thumb { border-radius: 8px 26px 26px 8px; } }
+    .find .row { width: 520px; gap: 14px; button { height: 84px; font-size: 28px; border-width: 4px; } }
+  }
+}
