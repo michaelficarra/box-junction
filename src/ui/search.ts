@@ -5,10 +5,10 @@ const LABELS: readonly (readonly [name: Filter, label: string])[] = [['moves', '
 
 const number = (value: number) => value.toLocaleString('en-GB');
 
-/** The panel that narrows down the levels. */
+/** The filters that narrow down the levels, and the buttons that pick one of those that are left. */
 export class SearchPanel {
   readonly #controls = new Map<Filter, FilterControl>();
-  /** The panel's own button, and the one in the message for a win. */
+  /** The button that is always on the page, and the one in the message for a win. */
   readonly #randoms = [find<HTMLButtonElement>('#random'), find<HTMLButtonElement>('#win-random')];
   #buckets: readonly Bucket[] | null = null;
   #filters = DEFAULT_FILTERS;
@@ -29,7 +29,7 @@ export class SearchPanel {
     this.#update();
   }
 
-  /** Fills the panel in once the list of levels has loaded. */
+  /** Fills the filters in once the list of levels has loaded. */
   show(buckets: readonly Bucket[]): void {
     this.#buckets = buckets;
     this.#update();

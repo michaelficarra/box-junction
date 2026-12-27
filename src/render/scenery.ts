@@ -90,8 +90,8 @@ export function barriers(map: Texture): Group {
   // board there, so that it covers the end of that barrier.
   row(false, far, 1, 1, inner, inner + LENGTH);
   row(false, far, 1, 2, EXIT_ROW + 1.12, SIZE + outer);
-  row(true, EXIT_ROW - 0.22, -1, 5, SIZE + 0.08, SIZE + 8.05);
-  row(true, EXIT_ROW + 1.22, 1, 5, SIZE + 0.43, SIZE + 8.4);
+  row(true, EXIT_ROW - 0.22, -1, 2, SIZE + 0.08, SIZE + 3.22);
+  row(true, EXIT_ROW + 1.22, 1, 2, SIZE + 0.43, SIZE + 3.57);
   group.traverse(object => { object.castShadow = object.receiveShadow = true; });
   return group;
 }
@@ -322,10 +322,12 @@ export function asphalt(): Mesh {
 
 /**
  * The painted markings: a dashed line on each side of the cabrio's lane, a cross wherever 4 cells meet, a short line where 2
- * cells meet at the edge of the board, and EXIT.
+ * cells meet at the edge of the board, and EXIT with an arrow.
  */
 export function markings(): Mesh {
-  const [width, height, margin, detail] = [SIZE + 7, SIZE + 0.8, 0.4, 200];
+  // The lines go as far as the barriers beside the way out do.
+  const [length, height, margin, detail] = [SIZE + 3, SIZE + 0.8, 0.4, 200];
+  const width = length + margin;
   const context = drawing(width * detail, height * detail);
   context.scale(detail, detail);
   context.translate(margin, margin);
@@ -337,13 +339,14 @@ export function markings(): Mesh {
   context.beginPath();
   for (const z of [EXIT_ROW, EXIT_ROW + 1]) {
     context.moveTo(0.22, z);
-    context.lineTo(SIZE + 6.5, z);
+    context.lineTo(length, z);
   }
   context.stroke();
   context.setLineDash([]);
 
   // The cabrio's driver reads the word on the way out, so it runs across the lane, with its top furthest from the board.
-  const word = { x: SIZE + 0.55, z: EXIT_ROW + 0.1, width: 0.62, height: 0.8 };
+  // It is in the gap between the barriers, level with the first dash outside the board.
+  const word = { x: SIZE + 0.24, z: EXIT_ROW + 0.16, width: 0.52, height: 0.68 };
   const scale = word.height / STENCIL_WIDTH;
   context.save();
   context.translate(word.x + word.width, word.z);
@@ -351,11 +354,14 @@ export function markings(): Mesh {
   context.scale(scale, scale);
   stencilExit(context, word.width / scale);
   context.restore();
+  // An arrow above the word points the way that the cabrio leaves.
+  const arrow = { x: word.x + word.width + 0.14, z: EXIT_ROW + 0.32, width: 0.6, height: 0.36 };
+  stencilArrow(context, arrow);
 
   // Only the yellow paint has been driven over enough to wear, so this comes before the crosses.
   const random = dice(3);
-  for (const z of [EXIT_ROW, EXIT_ROW + 1]) wear(context, random, 0, z - 0.06, SIZE + 6.5, 0.12);
-  wear(context, random, word.x, word.z, word.width, word.height);
+  for (const z of [EXIT_ROW, EXIT_ROW + 1]) wear(context, random, 0, z - 0.06, length, 0.12);
+  for (const { x, z, width, height } of [word, arrow]) wear(context, random, x, z, width, height);
 
   context.strokeStyle = 'rgb(255 255 255 / 30%)';
   context.lineWidth = 0.035;
@@ -381,6 +387,18 @@ export function markings(): Mesh {
   const mesh = ground(width, height, new MeshStandardMaterial({ map: texture(context), roughness: 0.95, transparent: true, depthWrite: false }));
   mesh.position.set(width / 2 - margin, 0.002, height / 2 - margin);
   return mesh;
+}
+
+/** Paints an arrow that points to the right, and fills an area. A stencil's bridge separates its head from its shaft. */
+function stencilArrow(context: CanvasRenderingContext2D, { x, z, width, height }: { x: number; z: number; width: number; height: number }): void {
+  const [thick, bridge, head] = [0.1, 0.02, 0.3];
+  const [tip, middle] = [x + width, z + height / 2];
+  context.fillRect(x, middle - thick / 2, width - head - bridge, thick);
+  context.beginPath();
+  context.moveTo(tip - head, z);
+  context.lineTo(tip, middle);
+  context.lineTo(tip - head, z + height);
+  context.fill();
 }
 
 /** How wide the word is that `stencilExit` paints. */

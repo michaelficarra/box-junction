@@ -1,7 +1,7 @@
 import { describeWin } from '../game/words.ts';
 import { find } from './dom.ts';
 
-/** The message that covers the board once a level is solved. Its Random button belongs to the search panel. */
+/** The message that covers the board once a level is solved. Its Random button belongs to `SearchPanel`. */
 export class WinMessage {
   readonly #board: HTMLElement;
   readonly #root = find('#win');

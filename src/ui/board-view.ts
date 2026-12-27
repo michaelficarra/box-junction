@@ -1,12 +1,16 @@
 import type { Board } from '../engine/board.ts';
 import type { Look } from '../render/appearance.ts';
-import { MAX_TILT } from '../render/camera.ts';
+import { MAX_TILT, type Area } from '../render/camera.ts';
 import { Stage, type View } from '../render/stage.ts';
 import { reducedMotion } from './dom.ts';
 
-/** The board as it appears on the page, including anything that is on the move. It draws only when something changes. */
+/**
+ * The board as it appears on the page, including anything that is on the move. It draws only when something changes. The road
+ * fills all of the canvas, and the board itself fits within another element, which the page keeps clear of its controls.
+ */
 export class BoardView {
   readonly canvas: HTMLCanvasElement;
+  readonly #clear: HTMLElement;
   readonly #stage: Stage;
   #positions: readonly number[] = [];
   #landing: View['landing'] = null;
@@ -17,14 +21,23 @@ export class BoardView {
   #changes = 0;
 
   /** Throws if the browser cannot draw in 3D. */
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, clear: HTMLElement) {
     this.canvas = canvas;
+    this.#clear = clear;
     this.#stage = new Stage(canvas);
-    new ResizeObserver(() => this.#draw()).observe(canvas);
+    const resized = new ResizeObserver(() => this.#draw());
+    resized.observe(canvas);
+    resized.observe(clear);
     canvas.addEventListener('webglcontextrestored', () => {
       this.#stage.restore();
       this.#draw();
     });
+  }
+
+  /** The part of the canvas that the board fits in. */
+  get clear(): Area {
+    const [canvas, { left, top, width, height }] = [this.canvas.getBoundingClientRect(), this.#clear.getBoundingClientRect()];
+    return { left: left - canvas.left, top: top - canvas.top, width, height };
   }
 
   /** How far the view leans away from straight down, in radians. */
@@ -94,6 +107,6 @@ export class BoardView {
   placeAt(pointer: PointerEvent): { x: number; z: number } | null { return this.#stage.placeAt(pointer); }
 
   #draw(): void {
-    this.#stage.draw({ positions: this.#positions, chosen: this.#chosen, landing: this.#landing, tilt: this.#tilt, turn: this.#turn });
+    this.#stage.draw({ positions: this.#positions, chosen: this.#chosen, landing: this.#landing, clear: this.clear, tilt: this.#tilt, turn: this.#turn });
   }
 }

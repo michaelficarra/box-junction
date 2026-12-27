@@ -1,6 +1,6 @@
 # Box Junction
 
-A sliding-vehicle traffic puzzle that runs entirely in the browser. Clear a way for the gold cabrio, and drive it out through the exit. There are 2,577,412 levels, and a search panel to find the ones that suit you.
+A sliding-vehicle traffic puzzle that runs entirely in the browser. Clear a way for the gold cabrio, and drive it out through the exit. There are 2,577,412 levels, and filters to find the ones that suit you.
 
 ## How to play
 

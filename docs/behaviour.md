@@ -61,12 +61,13 @@ These words have a particular meaning here:
 - **5.5** The vehicles cannot be moved while the solution is open.
 - **5.6** Closing the solution puts the board, the number of moves, and the focus back as they were.
 - **5.7** Watching the solution does not count as solving the level. If the level was solved already, closing the solution brings the message back.
+- **5.8** While the solution is open, the page counts its moves instead of the player's own.
 
 ## 6. Finding a level
 
 - **6.1** Levels can be filtered by how many moves they need, and by how many trucks, cars, and cones they have. Each filter has a lowest and a highest value, and includes both. The cabrio does not count as a car.
 - **6.2** The lowest and the highest value of a filter can meet, but not cross.
-- **6.3** The page shows how many levels match the filters.
+- **6.3** The filters show how many levels match them.
 - **6.4** Each filter has a chart of how many levels there are for each of its values, among those that match the other filters.
 - **6.5** The filters start at up to 4 trucks and 11 cars, with no other limits. Default goes back to that, and Clear filters removes every limit.
 - **6.6** Random opens a level that matches the filters.
@@ -77,6 +78,7 @@ These words have a particular meaning here:
 - **6.11** The page says so when a level is taking a while to load.
 - **6.12** A level opens untouched, even if a vehicle was being dragged when it arrived.
 - **6.13** The handles of a filter mark the 2 edges of the values that it allows. They never cover each other, so each one can always be told apart and dragged, even when both are on the same value.
+- **6.14** Filters opens the filters over the board. The same button, the Escape key, or a click anywhere else closes them. They leave Random in reach.
 
 ## 7. Links
 
@@ -94,11 +96,11 @@ These words have a particular meaning here:
 - **8.2** Every vehicle and cone is drawn within the cells that it takes up, and fills most of them.
 - **8.3** The cabrio can be told apart from every other vehicle.
 - **8.4** Dragging the road up tilts the view, and dragging it down returns to overhead. The up and down arrow keys do the same when no vehicle is chosen.
-- **8.5** The whole board and its exit stay in view, however far the view is tilted and the board is turned.
-- **8.6** A hint explains how to tilt the view and turn the board, until someone does either.
-- **8.7** Everything fits on a screen that is 320 pixels wide, without scrolling sideways.
+- **8.5** The whole board and its exit stay in view, however far the view is tilted and the board is turned, and none of the page's controls cover them.
+- **8.7** Everything fits in the window without scrolling, on any screen from the size of a small phone up, whichever way the phone is held.
 - **8.8** Dragging the road left or right turns the board, as far around as someone likes. The road goes the same way as the pointer, and it is easy to stop where the board is straight. The left and right arrow keys turn the board when no vehicle is chosen.
-- **8.9** EXIT is painted on the way out, facing the cabrio's driver.
+- **8.9** EXIT is painted on the way out, facing the cabrio's driver, with an arrow above it that points out.
+- **8.10** The board stays the same size and in the same place while it turns.
 
 ## 9. Accessibility
 
@@ -123,6 +125,6 @@ These words have a particular meaning here:
 
 ## 11. The page
 
-- **11.1** About explains the rules and the keys, and credits the sources of the levels and the open-source work in the game, with links.
+- **11.1** About explains the rules, the keys, and how to tilt the view and turn the board, and credits the sources of the levels and the open-source work in the game, with links.
 - **11.2** About closes with its Close button, the Escape key, or a click outside it, and then gives back the focus.
 - **11.3** The game asks for nothing from any other site.

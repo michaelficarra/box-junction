@@ -10,6 +10,7 @@ test('11.1: About explains the game, and credits its sources', async ({ game }) 
   const dialog = about(game);
   await expect(dialog).toContainText('A slide of any distance counts as 1 move.');
   await expect(dialog).toContainText('press Space to go through the vehicles');
+  await expect(dialog).toContainText('Drag the road up to tilt the view, or sideways to turn the board.');
   await expect(dialog.getByRole('link', { name: 'research on sliding puzzles' })).toHaveAttribute('href', 'https://www.michaelfogleman.com/rush/');
   await expect(dialog.getByRole('link', { name: 'code that goes with it' })).toHaveAttribute('href', 'https://github.com/fogleman/rush');
   const licences = await game.page.request.get(new URL((await dialog.getByRole('link', { name: 'open licences' }).getAttribute('href'))!, game.page.url()).href);

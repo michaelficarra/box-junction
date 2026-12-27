@@ -1,5 +1,5 @@
 import type { Vehicle } from '../engine/board.ts';
-import { MAX_TILT } from '../render/camera.ts';
+import { cellSize, MAX_TILT } from '../render/camera.ts';
 import type { BoardView } from './board-view.ts';
 
 /** What pointers and keys can do to a game. Positions are where vehicles are shown, so the cabrio can go past the edge. */
@@ -24,12 +24,12 @@ type Drag = { pointer: number } & (
   | { vehicle: null; x: number; y: number; tilt: number; dragged: number; way: 1 | -1 }
 );
 
-/** How much of the board's height a drag has to cover to tilt the view all the way. */
-const TILT_DRAG = 0.45;
+/** How many cells a drag has to cover to tilt the view all the way. */
+const TILT_DRAG = 3;
 /** How many presses of an arrow key tilt the view all the way. */
 const TILT_PRESSES = 6;
-/** How much of the board's width a drag has to cover to turn the board by a quarter. */
-const TURN_DRAG = 0.5;
+/** How many cells a drag has to cover to turn the board by a quarter. */
+const TURN_DRAG = 4;
 /** How many presses of an arrow key turn the board by a quarter. */
 const TURN_PRESSES = 6;
 /** How much of a quarter turn can be dragged, to each side of where the board is straight, before it starts to turn. */
@@ -77,7 +77,8 @@ export function listenToBoard(view: BoardView, controls: Controls): () => void {
     const start = vehicle === null ? null : along(vehicle, event);
     if (vehicle === null || start === null) {
       // The road goes the same way as the pointer, so what turns the board clockwise above the middle does the opposite below it.
-      const way = event.offsetY > canvas.clientHeight / 2 ? 1 : -1;
+      const { top, height } = view.clear;
+      const way = event.offsetY > top + height / 2 ? 1 : -1;
       drag = { pointer, vehicle: null, x: event.clientX, y: event.clientY, tilt: view.tilt, dragged: dragFor(view.turn), way };
     } else {
       const position = controls.positions[vehicle];
@@ -98,9 +99,9 @@ export function listenToBoard(view: BoardView, controls: Controls): () => void {
     }
     if (event.pointerId !== drag.pointer) return;
     if (drag.vehicle === null) {
-      const up = (drag.y - event.clientY) / (canvas.clientHeight * TILT_DRAG);
-      const right = (event.clientX - drag.x) / (canvas.clientWidth * TURN_DRAG);
-      view.look(drag.tilt + up * MAX_TILT, turnFor(drag.dragged + right * drag.way));
+      const cell = cellSize(view.clear);
+      const [up, right] = [(drag.y - event.clientY) / cell, (event.clientX - drag.x) / cell];
+      view.look(drag.tilt + up / TILT_DRAG * MAX_TILT, turnFor(drag.dragged + right / TURN_DRAG * drag.way));
       return;
     }
     const at = along(drag.vehicle, event);

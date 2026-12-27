@@ -9,14 +9,14 @@ test('2.2, 4.1: the cabrio drives all the way out once it reaches the exit', asy
   await game.board.press('Space');
   for (let i = 0; i < 3; i++) await game.board.press('ArrowRight');
   await game.picture();
-  const before = { inside: await game.brightness([4.6, 2.75]), outside: await game.brightness([7.4, 2.75]) };
+  const before = { inside: await game.brightness([4.6, 2.75]), outside: await game.brightness([7.3, 2.75]) };
   // The message would cover the board, so leave it out.
   await game.page.addStyleTag({ content: '#win { opacity: 0 !important; }' });
   await game.board.press('ArrowRight');
-  await expect(game.moves).toHaveText('Solved in 2 moves');
+  await expect(game.moves).toHaveText('2 moves');
   await game.picture();
   expect(await game.brightness([4.6, 2.75])).toBeLessThan(before.inside - 20);
-  expect(await game.brightness([7.4, 2.75])).toBeGreaterThan(before.outside + 20);
+  expect(await game.brightness([7.3, 2.75])).toBeGreaterThan(before.outside + 20);
 });
 
 test.describe('the message', () => {
@@ -41,7 +41,7 @@ test.describe('the message', () => {
     await game.picture();
     await game.drag([6.7, 2.5], [4, 2.5]);
     await game.drag(OTHER, [3, 5.5]);
-    await expect(game.moves).toHaveText('Solved in 2 moves');
+    await expect(game.moves).toHaveText('2 moves');
     await expect(game.win).toBeVisible();
   });
 
@@ -58,7 +58,8 @@ test.describe('the message', () => {
 
   test('4.6: opens another level that matches the filters with Random', async ({ game }) => {
     await expect(game.button('Random')).toBeEnabled();
-    await game.slider('Fewest required moves').fill('40');
+    await game.filter('Fewest required moves', 40);
+    await game.page.keyboard.press('Escape');
     await game.solve();
     await game.win.getByRole('button', { name: 'Random' }).click();
     await expect(game.win).toBeHidden();
@@ -69,9 +70,11 @@ test.describe('the message', () => {
 
   test('4.6, 4.8: has no Random when nothing matches the filters, so Reset gets the focus', async ({ game }) => {
     await expect(game.button('Random')).toBeEnabled();
+    await game.openFilters();
     await game.button('Clear filters').click();
-    await game.slider('Fewest trucks').fill('7');
-    await game.slider('Fewest cars').fill('15');
+    await game.filter('Fewest trucks', 7);
+    await game.filter('Fewest cars', 15);
+    await game.page.keyboard.press('Escape');
     await game.board.focus();
     await game.solve();
     await expect(game.win.getByRole('button', { name: 'Random' })).toBeDisabled();

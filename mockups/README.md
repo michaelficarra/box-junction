@@ -19,11 +19,9 @@ All models were made for this project.
 
 ## Full-page layouts
 
-`full-page/` holds 12 ideas for a layout in which the road fills the page, and the name, the controls, and everything else are drawn on top of it. Unlike the prototype, each one runs the real game from `src/`, with its controls moved into a different arrangement.
+The game itself has moved on from the prototype's layout. The road now fills the page, and the name, the controls, and everything else are drawn on top of it. That came from 12 ideas, and the choice, on 27 December 2026, was a mixture of 2. Large screens get Corners, without its words about dragging the road. Small screens get Dock, with the number of moves and the best possible at the top right, as they are in Corners.
 
-The choice, on 27 December 2026, was a mixture of 2. Large screens get Corners, without its words about dragging the road. Small screens get Dock, with the number of moves and the best possible at the top right, as they are in Corners.
-
-To open them, run `npm run dev`, and go to `/mockups/full-page/`. To build them into a site of their own, run `npx vite build mockups/full-page --outDir <folder>`.
+The ideas rearranged the page that the game had at the time, so they only run at commit `30b1e5ec`, in `mockups/full-page/`.
 
 ## Vehicle colours
 

@@ -17,7 +17,7 @@ test('5.1, 5.6: the solution plays from the start to the exit, and then gives ev
   expect(await game.alike(await game.picture(), before)).toBe(true);
 });
 
-test('5.3: the solution can be stepped through both ways, and scrubbed', async ({ game }) => {
+test('5.3, 5.8: the solution can be stepped through both ways, and scrubbed, and the page counts its moves', async ({ game }) => {
   await game.open(LONG);
   await game.button('Show solution').click();
   await game.button('Pause').click();
@@ -27,10 +27,12 @@ test('5.3: the solution can be stepped through both ways, and scrubbed', async (
   await expect(game.button('Previous move')).toBeDisabled();
   await game.button('Next move').click();
   await expect(game.step).toHaveText('1 of 60');
+  await expect(game.moves).toHaveText('1 move');
   await scrubber.fill('60');
   await expect(game.button('Next move')).toBeDisabled();
   await game.button('Previous move').click();
   await expect(game.step).toHaveText('59 of 60');
+  await expect(game.moves).toHaveText('59 moves');
 });
 
 test.describe('playing', () => {

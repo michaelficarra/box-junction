@@ -1,7 +1,7 @@
 import { Box3, Texture, Vector3, type Mesh, type MeshPhysicalMaterial, type Object3D } from 'three';
 import { describe, expect, test } from 'vitest';
 import { EXIT_ROW, parseBoard, SIZE, type Board } from '../src/engine/board.ts';
-import { BoardCamera, MAX_TILT, VISIBLE } from '../src/render/camera.ts';
+import { BoardCamera, MAX_TILT, type Area } from '../src/render/camera.ts';
 import { COLOURS } from '../src/render/colours.ts';
 import { buildCone } from '../src/render/cone.ts';
 import { buildVehicle, loadVehicles, putOnBoard, VEHICLES } from '../src/render/models.ts';
@@ -20,7 +20,7 @@ describe('the edge of the board', () => {
 
   test('8.1: leaves every cell and the way out clear', () => {
     const board = new Box3(new Vector3(0, -1, 0), new Vector3(SIZE, 1, SIZE));
-    const wayOut = new Box3(new Vector3(SIZE, -1, EXIT_ROW), new Vector3(SIZE + 7, 1, EXIT_ROW + 1));
+    const wayOut = new Box3(new Vector3(SIZE, -1, EXIT_ROW), new Vector3(SIZE + 3, 1, EXIT_ROW + 1));
     expect(boxes.filter(box => box.intersectsBox(board) || box.intersectsBox(wayOut))).toEqual([]);
   });
 
@@ -66,7 +66,14 @@ describe('vehicles and cones', () => {
   });
 });
 
-const ratio = (VISIBLE.right - VISIBLE.left) / (VISIBLE.bottom - VISIBLE.top);
+/** A canvas with nothing in front of it. */
+const whole: Area = { left: 0, top: 0, width: 800, height: 800 };
+/** Some windows, which have controls beside the board where they are wide, and above and below it where they are tall. */
+const windows = [
+  { shape: 'a square', clear: whole, canvas: whole },
+  { shape: 'a wide', clear: { left: 182, top: 0, width: 916, height: 860 }, canvas: { width: 1280, height: 860 } },
+  { shape: 'a tall', clear: { left: 0, top: 110, width: 390, height: 380 }, canvas: { width: 390, height: 664 } },
+];
 
 /** Builds a level's vehicles where they belong. Each one is the first of its kind, unless `variant` says otherwise. */
 function build({ vehicles, positions }: Board, variant: (vehicle: number) => number = () => 0): Object3D[] {
@@ -79,21 +86,64 @@ function build({ vehicles, positions }: Board, variant: (vehicle: number) => num
   });
 }
 
-const tallest = Math.max(...models.map(({ kind, variant }) => boxOf(buildVehicle(kind, variant, 0)).max.y));
+/**
+ * Finds the parts of vehicles that could be the first to go out of view. Every model goes in every corner of the board, facing
+ * both ways, and only what is furthest from the middle counts, at each height and in each corner.
+ */
+function extremes(): Vector3[] {
+  const furthest = new Map<string, Vector3>();
+  const reach = ({ x, z }: Vector3) => Math.hypot(x - SIZE / 2, z - SIZE / 2);
+  for (const corners of ['BBooCCooooooAAooooooooooooooooDDooEE', 'BooooCBooooCAAooooooooooDooooEDooooE', 'BBBCCCooooooAAooooooooooooooooDDDEEE', 'BooooCBooooCBAAooCDooooEDooooEDooooE']) {
+    for (let variant = 0; variant < 4; variant++) {
+      for (const model of build(parseBoard(corners), i => (i ? variant : 0))) {
+        model.traverse(part => {
+          const places = (part as Partial<Mesh>).geometry?.getAttribute('position');
+          for (let i = 0; i < (places?.count ?? 0); i++) {
+            const place = new Vector3().fromBufferAttribute(places!, i).applyMatrix4(part.matrixWorld);
+            const key = `${place.x > SIZE / 2} ${place.z > SIZE / 2} ${place.y.toFixed(1)}`;
+            if (!furthest.has(key) || reach(place) > reach(furthest.get(key)!)) furthest.set(key, place);
+          }
+        });
+      }
+    }
+  }
+  return [...furthest.values()];
+}
+
 const tilts = [0, 0.2, MAX_TILT];
 // These include every way that the board can be straight, and a few in between.
 const turns = [0, 0.3, 0.5, 1, 1.5, 2, 2.8, 3];
+const vehicleParts = extremes();
 describe.each(tilts.flatMap(tilt => turns.map(turn => ({ tilt, turn }))))('with the view tilted by $tilt, and the board turned by $turn quarters', ({ tilt, turn }) => {
   const view = new BoardCamera();
-  view.frame(ratio, tilt, turn);
+  view.frame(whole, whole, tilt, turn);
 
-  test('8.5: the whole board and its exit are in view', () => {
-    const corners = [[0, 0], [SIZE, 0], [0, SIZE], [SIZE, SIZE], [SIZE + 1, EXIT_ROW], [SIZE + 1, EXIT_ROW + 1]];
-    // The tallest vehicle can be in any corner, and leans out of view the most when it is at the back.
-    for (const [x, y, z] of corners.flatMap(([x, z]) => [[x, 0, z], [x, tallest, z]])) {
-      const { x: across, y: up } = new Vector3(x, y, z).project(view.camera);
-      expect(Math.max(Math.abs(across), Math.abs(up))).toBeLessThanOrEqual(1);
+  test.each(windows)('8.5: the whole board, its exit, and everything on it are in the clear part of $shape window', ({ clear, canvas }) => {
+    const view = new BoardCamera();
+    view.frame(clear, canvas, tilt, turn);
+    const road = [[0, 0], [SIZE, 0], [0, SIZE], [SIZE, SIZE], [SIZE + 1, EXIT_ROW], [SIZE + 1, EXIT_ROW + 1]].map(([x, z]) => new Vector3(x, 0, z));
+    for (const place of [...road, ...vehicleParts]) {
+      const { x: across, y: up } = place.clone().project(view.camera);
+      const [left, top] = [(1 + across) / 2 * canvas.width - clear.left, (1 - up) / 2 * canvas.height - clear.top];
+      expect(Math.min(left, top, clear.width - left, clear.height - top)).toBeGreaterThanOrEqual(0);
     }
+  });
+
+  test.each(windows)('8.10: the board is the same size and in the same place as when it is straight, in $shape window', ({ clear, canvas }) => {
+    /** Finds where the middle of the board is on the screen, and how wide a cell there looks, both in pixels. */
+    const look = (turn: number) => {
+      const view = new BoardCamera();
+      view.frame(clear, canvas, tilt, turn);
+      const angle = turn * Math.PI / 2;
+      const [left, middle, right] = [-0.5, 0, 0.5].map(cells => {
+        const { x, y } = new Vector3(SIZE / 2 + cells * Math.cos(angle), 0, SIZE / 2 + cells * Math.sin(angle)).project(view.camera);
+        return { x: x / 2 * canvas.width, y: y / 2 * canvas.height };
+      });
+      return { middle, cell: Math.hypot(right.x - left.x, right.y - left.y) };
+    };
+    const [straight, turned] = [look(0), look(turn)];
+    expect(Math.abs(turned.cell / straight.cell - 1)).toBeLessThan(0.02);
+    expect(Math.hypot(turned.middle.x - straight.middle.x, turned.middle.y - straight.middle.y)).toBeLessThan(straight.cell / 4);
   });
 
   test('2.5: pointing at the middle of a vehicle finds that vehicle', () => {
@@ -109,7 +159,7 @@ describe.each(tilts.flatMap(tilt => turns.map(turn => ({ tilt, turn }))))('with 
 
 describe.each(tilts)('with the view tilted by %f', tilt => {
   const view = new BoardCamera();
-  view.frame(ratio, tilt, 0);
+  view.frame(whole, whole, tilt, 0);
 
   test('2.6: pointing at the road in the cells of a vehicle finds that vehicle, and pointing outside them does not', () => {
     const board = parseBoard('ooooooooooooAAoooooooooooooooooooooo');
@@ -124,7 +174,7 @@ describe.each(tilts)('with the view tilted by %f', tilt => {
 // This is where a vehicle hides the most of what is behind it, including the far edge of its own cells.
 describe('with the view tilted all the way', () => {
   const view = new BoardCamera();
-  view.frame(ratio, MAX_TILT, 0);
+  view.frame(whole, whole, MAX_TILT, 0);
 
   // Each model stands in front of a car. The cabrio is out of the way.
   const pairs = (['car', 'truck'] as const).flatMap(kind => VEHICLES[kind].map(({ name }, variant) => ({

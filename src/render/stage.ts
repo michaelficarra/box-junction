@@ -4,7 +4,7 @@ import {
 } from 'three';
 import { SIZE, type Board } from '../engine/board.ts';
 import { turnCone, type Look } from './appearance.ts';
-import { BoardCamera } from './camera.ts';
+import { BoardCamera, type Area } from './camera.ts';
 import { buildCone, cover } from './cone.ts';
 import { buildVehicle, gold, putOnBoard } from './models.ts';
 import { asphalt, barriers, concrete, markings, sheeting, sky, studio } from './scenery.ts';
@@ -17,6 +17,8 @@ export interface View {
   chosen: number | null;
   /** The cells to light up because a vehicle would land there, if it is being dragged. */
   landing: { vehicle: number; position: number } | null;
+  /** The part of the canvas that the board has to fit in. */
+  clear: Area;
   /** How far the view leans away from straight down, in radians. */
   tilt: number;
   /** How far the board is turned anticlockwise, in quarter turns. */
@@ -86,14 +88,14 @@ export class Stage {
     this.#models.add(...this.#vehicles);
   }
 
-  draw({ positions, chosen, landing, tilt, turn }: View): void {
+  draw({ positions, chosen, landing, clear, tilt, turn }: View): void {
     const { clientWidth: width, clientHeight: height } = this.#canvas;
-    if (!width || !height || !this.#board) return;
+    if (!width || !height || !clear.width || !clear.height || !this.#board) return;
     // More than 2 pixels to a point would cost a lot to draw, for a difference that is too small to see.
     const scale = Math.min(devicePixelRatio, 2);
     const [across, down] = [Math.round(width * scale), Math.round(height * scale)];
     if (this.#canvas.width !== across || this.#canvas.height !== down) this.#renderer.setSize(across, down, false);
-    this.#view.frame(width / height, tilt, turn);
+    this.#view.frame(clear, { width, height }, tilt, turn);
 
     this.#positions = positions;
     const { vehicles } = this.#board;

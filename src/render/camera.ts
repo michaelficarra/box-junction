@@ -4,14 +4,28 @@ import { SIZE, type Board } from '../engine/board.ts';
 /** The furthest that the view can tilt away from straight down, in radians. */
 export const MAX_TILT = 0.6;
 
-/** The part of the ground that is always in view: the board, its barriers, and the start of the way out. */
-export const VISIBLE = { left: -0.5, right: SIZE + 1.55, top: -0.5, bottom: SIZE + 0.5 };
+/** The place on the road that the board turns around. It is nearer to the exit than the middle is, to show more of the way out. */
+const PIVOT = new Vector3(SIZE / 2 + 0.1, 0, SIZE / 2);
 
-/** How much room there is above the board, which is enough for any vehicle. */
-const HEADROOM = 1.15;
+/**
+ * The circles around the pivot that have to be in view, so that nothing goes out of view as it turns. The one on the road
+ * goes around the corners of the board. The other goes around the tops of the vehicles, which do not quite fill their cells.
+ */
+const CIRCLES = [{ height: 0, radius: Math.hypot(PIVOT.x, PIVOT.z) }, { height: 1.15, radius: 4.15 }];
+/** How far around each circle there is a point to check, in radians. */
+const STEP = Math.PI / 12;
+
+/** How many cells of the road are in view from overhead, along the shorter side of the area that the circles have to fit in. */
+const ACROSS = 8.8;
 
 /** The height at which a pointer is taken to touch a vehicle, which is about that of a bonnet. */
 const TOUCH_HEIGHT = 0.3;
+
+/** A part of the canvas, in pixels from its top left corner. */
+export interface Area { left: number; top: number; width: number; height: number }
+
+/** Works out how many pixels wide a cell is from overhead, when the board fits in an area. */
+export const cellSize = ({ width, height }: Area) => Math.min(width, height) / ACROSS;
 
 /** A place on the screen, from -1 to 1 in both directions, with y pointing up. */
 type ScreenPoint = Pick<Vector2, 'x' | 'y'>;
@@ -22,28 +36,32 @@ export class BoardCamera {
   readonly #caster = new Raycaster();
 
   /**
-   * Points the camera from an angle of `tilt` away from straight down, at the distance where the visible area just fits.
-   * The board appears to have turned anticlockwise by `turn` quarters, because the camera goes around it the other way.
+   * Points the camera from an angle of `tilt` away from straight down, at the distance where the board just fits in the
+   * clear part of the canvas. More of the road fills the rest, behind whatever the page has there.
+   * The board appears to have turned anticlockwise by `turn` quarters, because the camera goes around it the other way. It
+   * turns like a turntable, without any change to how far away it is.
    */
-  frame(ratio: number, tilt: number, turn: number): void {
+  frame(clear: Area, canvas: Pick<Area, 'width' | 'height'>, tilt: number, turn: number): void {
     const { camera } = this;
-    const { left, right, top, bottom } = VISIBLE;
-    const aim = new Vector3((left + right) / 2, 0, (top + bottom) / 2);
+    const aim = PIVOT.clone();
     // These are the directions along the ground that point up and to the right on the screen.
     const angle = turn * Math.PI / 2;
     const up = new Vector3(Math.sin(angle), 0, -Math.cos(angle));
     const across = new Vector3(Math.cos(angle), 0, Math.sin(angle));
     const away = new Vector3(0, Math.cos(tilt), 0).addScaledVector(up, -Math.sin(tilt));
-    const corners = [left, right].flatMap(x => [top, bottom].map(z => new Vector3(x, 0, z)));
-    // A tilted view shows whatever is at the back higher up than the road that it stands on.
-    corners.push(...[0, SIZE + 1].flatMap(x => [0, SIZE].map(z => new Vector3(x, HEADROOM, z))));
-    const project = () => corners.map(corner => corner.clone().project(camera));
+    // These points go around with the camera, so they look the same however far the board is turned.
+    const rims = CIRCLES.flatMap(({ height, radius }) => Array.from({ length: 2 * Math.PI / STEP }, (_, i) => (
+      PIVOT.clone().addScaledVector(across, radius * Math.cos(i * STEP)).addScaledVector(up, radius * Math.sin(i * STEP)).setY(height)
+    )));
+    const project = () => rims.map(point => point.clone().project(camera));
     const place = (distance: number) => {
       camera.position.copy(aim).addScaledVector(away, distance);
       camera.lookAt(aim);
       camera.updateMatrixWorld();
     };
-    camera.aspect = ratio;
+    // Until the end, this is a camera for the clear part alone.
+    camera.clearViewOffset();
+    camera.aspect = clear.width / clear.height;
     camera.up.copy(up);
     camera.updateProjectionMatrix();
 
@@ -61,12 +79,11 @@ export class BoardCamera {
     // round aims closer to the middle of what is actually visible.
     fit();
     for (let round = 0; round < 6; round++) {
-      const seen = project();
-      const middle = (places: readonly number[]) => (Math.max(...places) + Math.min(...places)) / 4;
-      aim.addScaledVector(up, middle(seen.map(({ y }) => y)) * (bottom - top));
-      aim.addScaledVector(across, middle(seen.map(({ x }) => x)) * (right - left));
+      const heights = project().map(({ y }) => y);
+      aim.addScaledVector(up, (Math.max(...heights) + Math.min(...heights)) / 4 * ACROSS);
       fit();
     }
+    camera.setViewOffset(clear.width, clear.height, -clear.left, -clear.top, canvas.width, canvas.height);
   }
 
   /**

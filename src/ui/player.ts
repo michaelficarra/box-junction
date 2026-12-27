@@ -6,6 +6,7 @@ import type { Level } from '../levels/library.ts';
 import type { Look } from '../render/appearance.ts';
 import type { BoardView } from './board-view.ts';
 import { announce, find, reducedMotion } from './dom.ts';
+import { showMoves } from './status.ts';
 
 /** How long a move takes, and how long to wait before the next one, in milliseconds at normal speed. */
 const SLIDE = 360;
@@ -118,5 +119,6 @@ export class Player {
     this.#speed.textContent = `${SPEEDS[0]}×`;
     this.#speed.setAttribute('aria-label', `Speed: ${SPEEDS[0]}×`);
     find('#step').textContent = `${step} of ${length}`;
+    showMoves(step);
   }
 }

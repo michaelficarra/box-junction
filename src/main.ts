@@ -24,7 +24,11 @@ const PROBLEMS: Record<LinkProblem, string> = {
 };
 const NOT_LOADED = 'That level could not be loaded. Check your connection, and then try again.';
 
-const say = (text: string) => { find('#message').textContent = text; };
+/** Shows a message. A `passing` one is about something that is under way, so it soon goes again. */
+function say(text: string, passing = false): void {
+  find('#message').textContent = text;
+  find('.notice').classList.toggle('passing', passing);
+}
 const linkedId = () => location.hash.slice(1);
 
 const levels = new LevelClient();
@@ -43,7 +47,7 @@ const vehicles = () => loadVehicles(async path => {
 async function show(request: Promise<Level | LinkProblem>, address: 'push' | 'replace' | 'keep'): Promise<string | null> {
   const number = ++requests;
   say('');
-  const slow = setTimeout(() => { if (number === requests) say('Loading a level…'); }, SLOW);
+  const slow = setTimeout(() => { if (number === requests) say('Loading a level…', true); }, SLOW);
   let problem: string | null = null;
   try {
     const [level] = await Promise.all([request, vehicles()]);
@@ -52,8 +56,9 @@ async function show(request: Promise<Level | LinkProblem>, address: 'push' | 're
     else {
       if (address === 'push') history.pushState(null, '', `#${level.id}`);
       if (address === 'replace') history.replaceState(null, '', `#${level.id}`);
+      find('main').classList.remove('empty');
       game!.open(level);
-      find('#unopened').hidden = true;
+      find('#reopen').hidden = true;
     }
   } catch {
     if (number !== requests) return null;
@@ -79,21 +84,21 @@ function pick(buckets: readonly Bucket[], filters: Filters): Promise<Level> {
 
 /** Opens the level in the address, or a first level if there is none or it is no good. Offers to try again if some of the files are missing. */
 async function openFirst(buckets: Promise<readonly Bucket[]>): Promise<void> {
-  find('#unopened').hidden = true;
+  find('#reopen').hidden = true;
   const problem = linkedId() ? await show(levels.open(linkedId()), 'keep') : null;
   // A level that only needs another try is worth waiting for.
   if (!game!.level && problem !== NOT_LOADED) {
     await show(buckets.then(list => pick(list, FIRST_LEVEL)), 'replace');
     if (problem && game!.level) say(problem);
   }
-  // If the list of levels is missing too, then the search panel already has a button that tries everything again.
+  // If the list of levels is missing too, then there is already a button that tries everything again.
   const listed = await buckets.then(() => true, () => false);
-  find('#unopened').hidden = !listed || game!.level !== null;
+  find('#reopen').hidden = !listed || game!.level !== null;
 }
 
 const search = new SearchPanel((buckets, filters) => void show(pick(buckets, filters), 'push'));
 
-/** Loads the list of levels into the search panel. */
+/** Loads the list of levels into the filters. */
 async function loadBuckets(): Promise<readonly Bucket[]> {
   find('#unlisted').hidden = true;
   find('#matches').hidden = false;
@@ -111,14 +116,14 @@ async function loadBuckets(): Promise<readonly Bucket[]> {
 async function start(): Promise<void> {
   openAbout();
   let buckets = loadBuckets();
-  // The panel already says when this fails, and so does anything that waits for it.
+  // The page already says when this fails, and so does anything that waits for it.
   buckets.catch(() => null);
   try {
-    game = new Game(new BoardView(find<HTMLCanvasElement>('#board')));
+    game = new Game(new BoardView(find<HTMLCanvasElement>('#board'), find('.board')));
   } catch (error) {
     console.warn(error);
     // Everything else on the page needs a board, so leave only the explanation.
-    for (const part of ['.board', '.status', '#actions', '#hint', '.find']) find(part).hidden = true;
+    for (const part of ['#board', '.board', '.status', '.dock']) find(part).hidden = true;
     say('The board needs WebGL, which this browser has turned off or does not support.');
     return;
   }
@@ -138,7 +143,7 @@ async function start(): Promise<void> {
 let copied: number | undefined;
 
 async function copyLink(): Promise<void> {
-  const button = find('#copy');
+  const label = find('#copy span');
   const url = new URL(`#${game!.level!.id}`, location.href).href;
   let text = 'Link copied';
   try {
@@ -147,10 +152,10 @@ async function copyLink(): Promise<void> {
     text = 'Copy failed';
     say('The link could not be copied, but it is also in the address bar.');
   }
-  button.textContent = text;
+  label.textContent = text;
   announce(text);
   clearTimeout(copied);
-  copied = window.setTimeout(() => { button.textContent = 'Copy link'; }, 2000);
+  copied = window.setTimeout(() => { label.textContent = 'Copy link'; }, 2000);
 }
 
 void start();

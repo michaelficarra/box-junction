@@ -1,14 +1,11 @@
-import { expect, OTHER, ROAD, test } from './page.ts';
+import { expect, OTHER, ROAD, test, type GamePage } from './page.ts';
 
 test.beforeEach(({ game }) => game.open());
 
-test('8.4, 8.6: dragging the road tilts the view and takes away the hint about it, and dragging it back returns to overhead', async ({ game }) => {
-  const hint = game.page.locator('#hint');
-  await expect(hint).toBeVisible();
+test('8.4: dragging the road tilts the view, and dragging it back returns to overhead', async ({ game }) => {
   const overhead = await game.picture();
   await game.drag(ROAD, [4.7, 2]);
   expect(await game.alike(await game.picture(), overhead)).toBe(false);
-  await expect(hint).toBeHidden();
   await game.drag([4.7, 0.5], [4.7, 6]);
   expect(await game.alike(await game.picture(), overhead)).toBe(true);
   await expect(game.moves).toHaveText('0 moves');
@@ -23,14 +20,12 @@ test('8.4: the up and down arrow keys tilt the view when no vehicle is chosen', 
   expect(await game.alike(await game.picture(), overhead)).toBe(true);
 });
 
-test('8.6, 8.8: dragging the road sideways turns the board and takes away the hint about it, and dragging it back puts it straight', async ({ game }) => {
-  await expect(game.page.getByText('Drag the road up to tilt the view, or sideways to turn the board.')).toBeVisible();
+test('8.8: dragging the road sideways turns the board, and dragging it back puts it straight', async ({ game }) => {
   const straight = await game.picture();
-  // Half of the board's width is a quarter turn. The road below the middle goes to the right with the pointer.
+  // Dragging the road by 4 cells is a quarter turn. The road below the middle goes to the right with the pointer.
   await game.drag([0.6, 4.5], [4.6, 4.5]);
   const turned = await game.picture();
   expect(await game.alike(turned, straight)).toBe(false);
-  await expect(game.page.locator('#hint')).toBeHidden();
   await game.drag([4.6, 4.5], [0.6, 4.5]);
   expect(await game.alike(await game.picture(), straight)).toBe(true);
   // To turn the same way from above the middle, the road has to go to the left. This stops a little short of straight.
@@ -50,32 +45,106 @@ test('8.8: the left and right arrow keys turn the board when no vehicle is chose
   expect(await game.alike(await game.picture(), straight)).toBe(true);
 });
 
-test("8.9: EXIT faces the cabrio's driver", async ({ game }) => {
+test("8.9: EXIT faces the cabrio's driver, and the arrow above it points out", async ({ game }) => {
   // The driver sees the E on the left, which is at the top of the screen, and the T on the right. This looks at the places
   // that only have paint on them if the word is that way around: the upright of the E, and the ends of the bar of the T.
-  const [left, right] = [2.14, 2.87];
-  const [near, middle, far] = [6.6, 6.75, 7.13];
+  // Its bar is so thin that a place at its very end would be partly road, so `bar` is a little further in than `right`.
+  const [left, bar, right] = [2.195, 2.79, 2.828];
+  const [near, middle, far] = [6.29, 6.41, 6.725];
   const bright = async (x: number, z: number) => await game.brightness([x, z]) > 125;
   expect(await bright(middle, left)).toBe(true);
   expect(await bright(middle, right)).toBe(false);
-  expect(await bright(far, right)).toBe(true);
+  expect(await bright(far, bar)).toBe(true);
   expect(await bright(near, right)).toBe(false);
+  // The arrow is wide at the back of its head, and narrow both before that and towards its tip.
+  for (const side of [2.39, 2.61]) {
+    expect(await bright(7.02, side)).toBe(false);
+    expect(await bright(7.24, side)).toBe(true);
+    expect(await bright(7.44, side)).toBe(false);
+  }
+  expect(await bright(7.02, 2.5)).toBe(true);
 });
 
-test.describe('on a narrow screen', () => {
-  test('8.7: the page does not scroll sideways', async ({ game }) => {
-    for (const width of [320, 390, 768, 1280]) {
-      await game.page.setViewportSize({ width, height: 800 });
-      expect(await game.page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+test.describe('on every size of screen', () => {
+  /** Phones, tablets, and computers, with the phones and tablets held both ways. */
+  const SIZES = [[320, 480], [360, 560], [390, 664], [412, 839], [568, 320], [664, 390], [844, 390], [768, 1024], [1024, 768], [1000, 860], [1280, 720], [1920, 1080], [2560, 1080]];
+
+  /** Finds everything that takes up room on the page, and whatever is wrong with where it is. */
+  const misplaced = (game: GamePage) => game.page.evaluate(() => {
+    const boxes = [...document.querySelectorAll('h1, button, input, #moves, #best, #step, #message, #unlisted p, .board')].filter(element => element.checkVisibility() && element.clientHeight).map(element => {
+      const { left, right, top, bottom } = element.getBoundingClientRect();
+      return { name: element.id || element.className || element.localName, left, right, top, bottom, spills: element.scrollWidth > element.clientWidth + 1 && element.localName === 'button' };
+    });
+    // Text and pictures can be placed at a fraction of a pixel.
+    const slack = 0.5;
+    const outside = boxes.filter(({ left, right, top, bottom }) => left < -slack || top < -slack || right > innerWidth + slack || bottom > innerHeight + slack);
+    const overlapping = boxes.flatMap((a, i) => boxes.slice(i + 1).filter(b => a.left < b.right - slack && b.left < a.right - slack && a.top < b.bottom - slack && b.top < a.bottom - slack).map(b => `${a.name} and ${b.name}`));
+    const { scrollWidth, scrollHeight } = document.documentElement;
+    return {
+      outside: outside.map(({ name }) => name), overlapping, spilling: boxes.filter(({ spills }) => spills).map(({ name }) => name),
+      scrolls: scrollWidth > innerWidth || scrollHeight > innerHeight,
+    };
+  });
+  const NOTHING = { outside: [], overlapping: [], spilling: [], scrolls: false };
+
+  test('8.5, 8.7: everything fits in the window, and nothing covers the board', async ({ game }) => {
+    for (const [width, height] of SIZES) {
+      await game.page.setViewportSize({ width, height });
+      expect(await misplaced(game), `at ${width} × ${height}`).toEqual(NOTHING);
+    }
+    await game.button('Show solution').click();
+    await expect(game.button('Replay')).toBeVisible();
+    for (const [width, height] of SIZES) {
+      await game.page.setViewportSize({ width, height });
+      expect(await misplaced(game), `at ${width} × ${height}, with the solution open`).toEqual(NOTHING);
+    }
+  });
+
+  test.describe('without some of the files', () => {
+    test.use({ expectedErrors: /Failed to load resource|The level library failed/ });
+
+    /** Checks every size of screen while the page says that something is wrong. */
+    const checkAll = async (game: GamePage) => {
+      for (const [width, height] of SIZES) {
+        await game.page.setViewportSize({ width, height });
+        expect(await misplaced(game), `at ${width} × ${height}`).toEqual(NOTHING);
+      }
+    };
+
+    test('8.5: a message about a level does not cover the board', async ({ game }) => {
+      await expect(game.button('Random')).toBeEnabled();
+      await game.page.route('**/data/**', route => route.abort());
+      await game.button('Random').click();
+      await expect(game.message).toHaveText(/could not be loaded/);
+      await checkAll(game);
+    });
+
+    test('8.5: a message about the list of levels does not cover the board', async ({ game }) => {
+      await game.page.route('**/data/**', route => route.abort());
+      await game.page.reload();
+      await expect(game.page.getByText('The list of levels could not be loaded.')).toBeVisible();
+      await expect(game.moves).toHaveText('0 moves');
+      await checkAll(game);
+    });
+  });
+
+  test('6.14, 8.7: the filters fit in the window, and leave Random in reach', async ({ game }) => {
+    await game.openFilters();
+    for (const [width, height] of SIZES) {
+      await game.page.setViewportSize({ width, height });
+      const [filters, random] = await Promise.all([game.page.locator('#find').boundingBox(), game.button('Random').boundingBox()]);
+      const [right, bottom] = [filters!.x + filters!.width, filters!.y + filters!.height];
+      expect(Math.min(filters!.x, filters!.y, width - right, height - bottom), `at ${width} × ${height}`).toBeGreaterThanOrEqual(0);
+      expect(right <= random!.x || bottom <= random!.y, `beside or above Random at ${width} × ${height}`).toBe(true);
     }
   });
 
   test('8.7: the message for a solved level fits on the board', async ({ game }) => {
-    await game.page.setViewportSize({ width: 320, height: 640 });
+    await game.page.setViewportSize({ width: 320, height: 560 });
     await game.drag(OTHER, [3, 5.5]);
     await game.solve();
     await expect(game.win).toBeVisible();
-    const [board, sign] = await Promise.all([game.page.locator('#board').boundingBox(), game.page.locator('#win .sign').boundingBox()]);
+    const [board, sign] = await Promise.all([game.clear.boundingBox(), game.page.locator('#win .sign').boundingBox()]);
     expect(sign!.x).toBeGreaterThanOrEqual(board!.x);
     expect(sign!.y).toBeGreaterThanOrEqual(board!.y);
     expect(sign!.x + sign!.width).toBeLessThanOrEqual(board!.x + board!.width);

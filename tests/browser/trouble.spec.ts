@@ -72,7 +72,7 @@ test.describe('without 3D', () => {
     await game.page.goto(`#${EASY}`);
     await expect(game.message).toHaveText('The board needs WebGL, which this browser has turned off or does not support.');
     await expect(game.board).toBeHidden();
-    for (const name of ['Random', 'Undo', 'Show solution']) await expect(game.button(name)).toBeHidden();
+    for (const name of ['Random', 'Filters', 'Undo', 'Show solution']) await expect(game.button(name)).toBeHidden();
   });
 });
 

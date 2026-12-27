@@ -47,7 +47,7 @@ test.describe('dragging', () => {
     for (let i = 0; i < 3; i++) await game.board.press('ArrowDown');
     await expect(game.moves).toHaveText('1 move');
     await game.board.press('Escape');
-    // The mark around the board that has the keyboard's focus shows at its corners.
+    // The mark around the board that has the keyboard's focus would be in the picture.
     await game.board.blur();
     const unmarked = await game.picture();
     await game.button('Reset').click();
@@ -93,7 +93,7 @@ test.describe('dragging', () => {
     await game.drag(CAR, [3.5, 4.7]);
     await game.point(OTHER);
     await game.page.mouse.down();
-    expect(await game.alike(await game.board.screenshot(), settled)).toBe(true);
+    expect(await game.alike(await game.clear.screenshot(), settled)).toBe(true);
   });
 });
 
@@ -118,7 +118,7 @@ test.describe('the keyboard', () => {
     await expect(game.moves).toHaveText('1 move');
     await game.board.press('Space');
     for (let i = 0; i < 4; i++) await game.board.press('ArrowRight');
-    await expect(game.moves).toHaveText('Solved in 2 moves');
+    await expect(game.win).toBeVisible();
   });
 
   test('2.12, 9.9: an arrow key slides a vehicle the way that it points, however the board is turned', async ({ game }) => {
@@ -133,7 +133,7 @@ test.describe('the keyboard', () => {
     await expect(game.announced).toHaveText(/moved right 1\.$/);
     await game.board.press('Shift+Space');
     for (let i = 0; i < 4; i++) await game.board.press('ArrowUp');
-    await expect(game.moves).toHaveText('Solved in 2 moves');
+    await expect(game.win).toBeVisible();
   });
 
   test('2.11: marks the vehicle that it chose, until that is let go', async ({ game }) => {

@@ -7,16 +7,15 @@ import { listenToBoard, type Controls } from './board-input.ts';
 import type { BoardView } from './board-view.ts';
 import { announce, find } from './dom.ts';
 import { Player } from './player.ts';
+import { showBest, showMoves } from './status.ts';
 import { WinMessage } from './win.ts';
 
 /** How long a vehicle takes to settle into its cells, in milliseconds. */
 const SETTLE = 160;
 /** How long the cabrio takes to drive out, in milliseconds. */
 const DRIVE_OUT = 450;
-/** How far the view has to tilt before the hint about it has done its job, in radians. */
-const TILTED = 0.1;
 
-/** The board and everything beneath it. */
+/** The board, and the controls for the level that is on it. */
 export class Game implements Controls {
   readonly #view: BoardView;
   readonly #player: Player;
@@ -38,8 +37,6 @@ export class Game implements Controls {
     this.#win = new WinMessage(view.canvas, reset);
     this.#solve.addEventListener('click', () => this.#showSolution());
     this.#abandonDrag = listenToBoard(view, this);
-    // Only a drag or a key can change the view, so those are the only times to check whether the hint is still needed.
-    for (const type of ['pointermove', 'keydown']) view.canvas.addEventListener(type, () => { if (view.tilt > TILTED || view.turn) find('#hint').style.visibility = 'hidden'; });
   }
 
   get level(): Level | null { return this.#level; }
@@ -53,7 +50,7 @@ export class Game implements Controls {
     // The end of the ID varies the most from level to level.
     this.#looks = dress(level.start, level.id.charCodeAt(level.id.length - 1));
     this.#view.show(level.start, this.#looks);
-    find('#best').textContent = `Best possible: ${level.solution.length}`;
+    showBest(level.solution.length);
     this.#update();
     announce(`New level. The best possible is ${movesText(level.solution.length)}.`);
   }
@@ -121,8 +118,9 @@ export class Game implements Controls {
   }
 
   #update(): void {
-    const { moves, solved } = this.#play!;
-    find('#moves').textContent = this.#player.open ? 'Solution' : solved ? `Solved in ${movesText(moves)}` : movesText(moves);
+    const { moves } = this.#play!;
+    // An open solution counts its own moves.
+    if (!this.#player.open) showMoves(moves);
     find('#actions').hidden = this.#player.open;
     if (!this.#won) this.#win.hide();
     this.#undo.disabled = this.#reset.disabled = moves === 0;

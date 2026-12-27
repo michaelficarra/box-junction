@@ -1,52 +1,97 @@
-/* Road-sign blue for structure, plain panels, and road-paint yellow for the main action only. */
+/* Everything is drawn on the road: white lettering, dark plates for buttons, and road-paint yellow for the main action only. */
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
+  --road: #4d5158;
+  --plate: rgb(24 27 32 / 82%);
+  /* Whatever opens over the board has to hide it, or its vehicles show through. */
+  --sheet: #1b1e23;
   --page: light-dark(#ffffff, #23262b);
-  --tint: light-dark(#e9e8e4, #2c3036);
-  --panel: light-dark(#ffffff, #31363d);
-  --ink: light-dark(#1b2027, #f2f1ed);
-  --quiet: light-dark(#535a64, #b9bec6);
-  --line: light-dark(#c4c5c4, #4d545e);
+  --ink: light-dark(#1b2027, #ffffff);
+  --quiet: #d5d8dc;
+  --line: rgb(255 255 255 / 34%);
   /* The unselected part of a slider has to stand out from the panel behind it. */
-  --track: light-dark(#85888c, #7f8792);
-  --sign: light-dark(#0f57a8, #0d4c94);
+  --track: #83898f;
+  --sign: #0f57a8;
+  /* The way out can be behind the lettering once the board is turned, and its barriers are pale. */
+  --shade: 0 0 8px rgb(0 0 0 / 55%), 0 1px 2px rgb(0 0 0 / 50%);
   --accent: light-dark(#0f57a8, #8fc0f5);
   --paint: #f5c400;
   --on-paint: #1b2027;
 }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
-body { margin: 0; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: var(--page); color: var(--ink); font: 16px/1.5 Barlow, "Helvetica Neue", Arial, sans-serif; }
+html { overscroll-behavior: none; }
+body { position: relative; margin: 0; background: var(--road); color: var(--ink); font: 16px/1.4 Barlow, "Helvetica Neue", Arial, sans-serif; }
 h1, h3 { margin: 0; font: 800 26px/1.05 "Barlow Condensed", "Arial Narrow", sans-serif; }
 p { margin: 0; max-width: 68ch; text-wrap: pretty; }
 a { color: var(--accent); }
-.hidden { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.quiet { font-size: 15px; color: var(--quiet); }
+.hidden { position: absolute; top: 0; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-button { font: inherit; font-weight: 600; line-height: 1.2; min-height: 44px; padding: 8px 14px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); cursor: pointer; }
-button:hover { border-color: var(--accent); }
-button:disabled { opacity: .45; cursor: default; border-color: var(--line); }
-button svg { display: block; width: 16px; height: 16px; fill: currentcolor; }
+button { font: inherit; font-weight: 600; line-height: 1.15; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--plate); color: #fff; cursor: pointer; }
+button:hover { border-color: currentcolor; }
+button:disabled { opacity: .5; cursor: default; border-color: var(--line); }
+button svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .primary, .primary:disabled { background: var(--paint); border-color: var(--paint); color: var(--on-paint); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+noscript { position: absolute; inset: 45% 16px auto; text-align: center; }
 
-.top { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 16px; background: var(--sign); color: #fff; }
-.top button { background: none; border-color: transparent; color: #fff; }
-.top button:hover { border-color: #fff; }
-.top :focus-visible { outline-color: #fff; }
+/* --- The layout ---------------------------------------------------------------------------------------------------- */
 
-/* The search panel sits beside the board, or beneath it on a phone. */
-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
-.play { padding: 16px; display: grid; gap: 12px; justify-items: center; align-content: start; }
-/* The board is as large as the window allows, with everything about it still in view. Its proportions match VISIBLE in camera.ts. */
-.play > :not(.hidden) { width: 100%; max-width: clamp(320px, (100dvh - 230px) * 8.05 / 7, 960px); }
-#board { display: block; width: 100%; aspect-ratio: 8.05 / 7; height: auto; border-radius: 8px; background: #4d5158; touch-action: none; }
+/* On a large screen, everything keeps to the corners, in a column on each side of the board. The board gets the full height
+   of the window. The page only scrolls if the window is too small for the controls themselves. */
+main { --side: 158px; --edge: 16px; position: relative; display: grid; height: 100dvh; min-height: 300px; padding: var(--edge); gap: 8px; overflow: hidden;
+  grid: ". board status" auto ". board notice" minmax(0, 1fr) "play board next" auto / var(--side) minmax(0, 1fr) var(--side); }
+/* The road is behind the rest of the page, and can be dragged from anywhere that has no button. */
+#board { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#board:focus-visible { outline-offset: -3px; }
+header, .status, .notice, .board { pointer-events: none; }
+header button, .notice button, #win { pointer-events: auto; }
+header, .status { user-select: none; text-shadow: var(--shade); }
+.board { grid-area: board; position: relative; margin-block: calc(-1 * var(--edge)); }
 
-/* The message for a win looks like a road sign, in road-paint yellow for a perfect one. */
-.board { position: relative; }
-#win { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; border-radius: 8px; background: rgb(0 0 0 / 45%); }
-.sign { --plate: var(--sign); --legend: #fff; display: grid; gap: 10px; justify-items: center; max-width: 380px; margin: 4px; padding: 20px 24px; border: 3px solid var(--legend); border-radius: 12px; box-shadow: 0 0 0 4px var(--plate); background: var(--plate); color: var(--legend); text-align: center; }
+header { position: absolute; z-index: 1; top: 16px; left: 16px; width: 158px; display: grid; justify-items: start; }
+h1 { font-size: 38px; line-height: .95; }
+#about-open { padding: 0 6px 0 0; border: 0; background: none; text-shadow: inherit; }
+#about-open:hover { text-decoration: underline; }
+
+.status { grid-area: status; position: relative; margin-top: -2px; text-align: right; font-variant-numeric: tabular-nums; }
+#moves { font-weight: 600; }
+#moves b { display: block; font: 800 84px/.85 "Barlow Condensed", "Arial Narrow", sans-serif; }
+#best { color: var(--quiet); }
+
+.notice { grid-area: notice; position: relative; align-self: start; display: grid; gap: 8px; justify-items: end; }
+.notice p:not(:empty) { padding: 8px 12px; border-radius: 6px; background: var(--plate); }
+#unlisted { display: grid; gap: 8px; justify-items: end; }
+/* Without a level there is no board, so whatever is wrong can take its place. */
+.empty .notice { grid-area: board; place-self: center; justify-items: center; text-align: center; }
+
+.dock { display: contents; }
+.play, .next { position: relative; align-self: end; }
+.play { grid-area: play; }
+.next { grid-area: next; }
+#actions, .next { display: grid; gap: 8px; }
+#actions button, .next button { justify-content: start; }
+
+/* --- The solution -------------------------------------------------------------------------------------------------- */
+
+#player { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; }
+#player div { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+/* There are 3 of these to a row at the side of the board, and the widest is in the middle. */
+#player button { flex: 1 1 44px; padding-inline: 2px; }
+#player #toggle { flex-basis: 58px; }
+#back svg, #forward svg { width: 16px; height: 16px; fill: currentcolor; stroke: none; }
+#scrubber { width: 100%; height: 26px; margin: 0; accent-color: var(--accent); }
+#speed, #step { font-variant-numeric: tabular-nums; }
+#step { font-weight: 600; text-shadow: var(--shade); }
+
+/* --- The message for a win ------------------------------------------------------------------------------------------ */
+
+/* It looks like a road sign, in road-paint yellow for a perfect one. It dims all of the road, but leaves the controls in reach. */
+#win { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / 45%); box-shadow: 0 0 0 100vmax rgb(0 0 0 / 45%); }
+.sign { --plate: var(--sign); --legend: #fff; display: grid; gap: 10px; justify-items: center; max-width: 380px; margin: 8px; padding: 20px 24px; border: 3px solid var(--legend); border-radius: 12px; box-shadow: 0 0 0 4px var(--plate); background: var(--plate); color: var(--legend); text-align: center; }
+.sign button { background: #fff; color: #1b2027; }
+.sign .primary { background: var(--paint); }
 .perfect .sign { --plate: var(--paint); --legend: var(--on-paint); }
 .perfect .primary { background: var(--sign); border-color: var(--sign); color: #fff; }
 .sign h3 { font-size: clamp(28px, 9vw, 36px); }
@@ -60,19 +105,21 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
 @keyframes appear { from { opacity: 0; } }
 @keyframes arrive { from { transform: translateY(12px); } }
 
-.status { display: flex; flex-wrap: wrap; gap: 2px 18px; justify-content: space-between; align-items: baseline; }
-.status b, .find b { font-size: 20px; font-variant-numeric: tabular-nums; }
-.status span { color: var(--quiet); }
-#message:empty { display: none; }
-.find { padding: 16px; display: grid; gap: 16px; align-content: start; background: var(--tint); }
-.find .primary { margin-inline-start: auto; }
+/* --- The filters --------------------------------------------------------------------------------------------------- */
+
+/* They open above the button that asks for them. */
+#find { inset: auto 16px 124px auto; width: 340px; max-height: calc(100dvh - 136px); margin: 0; padding: 16px; border: 0; border-radius: 12px; background: var(--sheet); color: var(--ink); box-shadow: 0 10px 34px rgb(0 0 0 / 45%); overflow: auto; overscroll-behavior: contain; }
+#find:popover-open { display: grid; gap: 14px; }
+#find .row button { flex: 1; }
+#matches b { font-size: 20px; font-variant-numeric: tabular-nums; }
 
 /* Each filter is a pair of native sliders laid over each other, under a histogram. Their handles sit just outside the first and
    the last bar that count, like a pair of brackets, so they never cover each other. */
-#filters { --handle: 22px; display: grid; gap: 14px; }
+#filters { --handle: 22px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 16px; }
+fieldset { grid-column: 1 / -1; }
 fieldset { border: 0; padding: 0; margin: 0; }
 legend { display: flex; width: 100%; justify-content: space-between; padding: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.bars { display: flex; align-items: end; gap: 1px; height: 46px; margin-inline: var(--handle); }
+.bars { display: flex; align-items: end; gap: 1px; height: 40px; margin-inline: var(--handle); }
 .bars i { flex: 1; min-height: 1px; background: var(--line); }
 .bars i.in { background: var(--accent); }
 .dual { --bars: (100% - 2 * var(--handle)); position: relative; height: 30px; margin-top: 2px; }
@@ -83,8 +130,8 @@ legend { display: flex; width: 100%; justify-content: space-between; padding: 0;
 .dual input + input { left: auto; right: 0; }
 .dual input::-webkit-slider-runnable-track { height: 30px; background: none; }
 .dual input::-moz-range-track { height: 30px; background: none; }
-.dual input::-webkit-slider-thumb { appearance: none; pointer-events: auto; box-sizing: border-box; width: var(--handle); height: 26px; margin-top: 2px; border-radius: 13px 4px 4px 13px; border: 3px solid var(--accent); background: var(--panel); cursor: grab; }
-.dual input::-moz-range-thumb { pointer-events: auto; box-sizing: border-box; width: var(--handle); height: 26px; border-radius: 13px 4px 4px 13px; border: 3px solid var(--accent); background: var(--panel); cursor: grab; }
+.dual input::-webkit-slider-thumb { appearance: none; pointer-events: auto; box-sizing: border-box; width: var(--handle); height: 26px; margin-top: 2px; border-radius: 13px 4px 4px 13px; border: 3px solid var(--accent); background: var(--sheet); cursor: grab; }
+.dual input::-moz-range-thumb { pointer-events: auto; box-sizing: border-box; width: var(--handle); height: 26px; border-radius: 13px 4px 4px 13px; border: 3px solid var(--accent); background: var(--sheet); cursor: grab; }
 .dual input + input::-webkit-slider-thumb { border-radius: 4px 13px 13px 4px; }
 .dual input + input::-moz-range-thumb { border-radius: 4px 13px 13px 4px; }
 /* The focus belongs to 1 handle, and not to all of the space that it can move in. */
@@ -92,25 +139,77 @@ legend { display: flex; width: 100%; justify-content: space-between; padding: 0;
 .dual input:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--accent); outline-offset: 2px; }
 .dual input:focus-visible::-moz-range-thumb { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-.player { display: grid; gap: 10px; }
-#scrubber { width: 100%; height: 30px; margin: 0; accent-color: var(--accent); }
-#toggle { min-width: 84px; }
-#speed { min-width: 60px; font-variant-numeric: tabular-nums; }
-#step { margin-inline-start: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* --- About --------------------------------------------------------------------------------------------------------- */
 
-dialog { width: min(560px, 100vw - 32px); max-height: calc(100dvh - 32px); padding: 24px; border: 0; border-radius: 10px; background: var(--page); color: var(--ink); }
+/* This is for reading, so it follows the colours that the device is set to. */
+dialog { color-scheme: light dark; width: min(560px, 100vw - 32px); max-height: calc(100dvh - 32px); padding: 24px; border: 0; border-radius: 10px; background: var(--page); color: var(--ink); line-height: 1.5; }
 dialog[open] { display: grid; gap: 14px; }
 dialog h1 { font-size: 32px; }
 dialog:modal { overscroll-behavior: contain; }
 dialog::backdrop { background: rgb(0 0 0 / 55%); overflow: hidden; overscroll-behavior: contain; }
+@media (max-width: 480px) {
+  dialog { padding: 18px; font-size: 15px; line-height: 1.4; }
+  dialog[open] { gap: 10px; }
+}
 
-@media (max-width: 760px) {
-  main { grid-template-columns: minmax(0, 1fr); }
-  .play { padding: 10px; }
-  .play > :not(.hidden) { max-width: none; }
-  /* This is just narrow enough for all 4 buttons under the board to share a row on most phones. */
-  #actions button, #player button { padding-inline: 10px; }
-  #player .row { gap: 6px; }
-  #toggle { min-width: 72px; }
-  #speed { min-width: 50px; }
+/* --- Other sizes of screen ----------------------------------------------------------------------------------------- */
+
+/* A window that is wide but short, such as a phone on its side, only has room for the filters beside the buttons. */
+@media (max-height: 640px) {
+  #find { inset: auto 182px 12px auto; max-height: calc(100dvh - 24px); }
+  /* The 2 filters with the fewest bars, apart from the cones, share a row. */
+  fieldset:nth-child(2), fieldset:nth-child(3) { grid-column: auto; }
+}
+@media (max-height: 440px) {
+  main { --side: 140px; --edge: 12px; font-size: 15px; }
+  header { top: 12px; left: 12px; font-size: 15px; }
+  h1 { font-size: 28px; }
+  #moves b { font-size: 60px; }
+  .play button, .next button { gap: 6px; padding-inline: 8px; font-size: 15px; }
+  #actions, .next { gap: 5px; }
+  .notice { gap: 6px; font-size: 13px; }
+  .notice p:not(:empty) { padding: 6px 8px; text-wrap: wrap; }
+  #player button { flex-basis: 38px; }
+  #player #toggle { flex-basis: 52px; }
+  #find { right: 160px; padding: 12px; }
+  #find:popover-open, #filters { row-gap: 8px; }
+  .bars { height: 24px; }
+}
+/* The smallest phones, on their side, need the room under the number of moves for messages. */
+@media (max-height: 340px) {
+  #moves b { font-size: 44px; }
+}
+
+/* Where the window is not much wider than it is tall, columns at the sides would take too much from the board. The name and
+   the number of moves go above it instead, and a dock holds the rest. This suits any phone that is held upright. */
+@media (max-aspect-ratio: 6/5) {
+  main { --dock: 160px; min-height: 460px; padding: 12px 0 0; font-size: 16px;
+    grid: "status" auto "board" minmax(0, 1fr) "notice" auto "dock" var(--dock) / minmax(0, 1fr); }
+  header { top: 12px; left: 16px; width: auto; }
+  h1 { font-size: 34px; }
+  .board { margin: 0; }
+  .notice { justify-self: center; justify-items: center; margin: 0 16px; text-align: center; }
+  /* Anything that is only there for a moment goes over the board, which would otherwise move out of its way and back again. */
+  .notice.passing { grid-area: board; align-self: end; }
+  .status { justify-self: end; margin: 0 16px 0 0; }
+  #moves b { font-size: 60px; }
+  #unlisted { justify-items: center; }
+
+  .dock { grid-area: dock; position: relative; display: grid; grid-template: 1fr 52px / minmax(0, 620px); gap: 8px; justify-content: center; padding: 12px; border-radius: 22px 22px 0 0; background: rgb(24 27 32 / 88%); }
+  .play, .next { grid-area: auto; align-self: stretch; }
+  /* These widths follow those of the words, which then fit on 1 line even on the narrowest phones. */
+  #actions { grid-template-columns: 1fr 1fr 1.5fr 1.2fr; gap: 2px; height: 100%; }
+  #actions button { flex-direction: column; justify-content: center; gap: 4px; padding: 4px 0; border: 0; border-radius: 13px; background: none; font-size: 14px; }
+  #actions button:hover:not(:disabled) { background: rgb(255 255 255 / 12%); }
+  .next { grid-template-columns: 1fr 1fr; }
+  .next button { justify-content: center; border: 0; border-radius: 13px; font-size: 16px; }
+  .next button:not(.primary) { background: rgb(255 255 255 / 10%); }
+  #player { gap: 2px 12px; }
+  #player div { flex-wrap: nowrap; }
+
+  #find { inset: auto 12px 168px; width: auto; max-width: 596px; max-height: calc(100dvh - 176px); margin-inline: auto; }
+  fieldset:nth-child(2), fieldset:nth-child(3) { grid-column: auto; }
+}
+@media (max-aspect-ratio: 6/5) and (max-height: 560px) {
+  #moves b { font-size: 44px; }
 }

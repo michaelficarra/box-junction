@@ -25,9 +25,10 @@ test.describe('a screen reader announces', () => {
 
   test('9.6: how many levels match, whenever the filters change', async ({ game }) => {
     await expect(game.count).toHaveText('2,504,508');
+    await game.openFilters();
     await game.button('Clear filters').click();
     await expect(game.announced).toHaveText('2,577,412 levels match');
-    await game.slider('Most cones').fill('0');
+    await game.filter('Most cones', 0);
     await expect(game.announced).toHaveText('476,118 levels match');
   });
 
@@ -49,7 +50,7 @@ test.describe('with less motion', () => {
     await game.stopClock();
     await game.board.press('Space');
     await game.board.press('ArrowRight');
-    const moved = await game.board.screenshot();
+    const moved = await game.clear.screenshot();
     await game.page.clock.resume();
     await expect(game.announced).toHaveText('Gold cabrio moved right 1.');
     expect(await game.alike(await game.picture(), moved)).toBe(true);

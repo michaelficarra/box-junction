@@ -38,6 +38,8 @@ export const LONG = boardId(parseBoard('IBBxooIooLDDJAALooJoKEEMFFKooMGGHHHM'));
 export class GamePage {
   readonly page: Page;
   readonly board: Locator;
+  /** The part of the window that the board is in, with none of the page's controls. */
+  readonly clear: Locator;
   readonly moves: Locator;
   readonly best: Locator;
   readonly message: Locator;
@@ -57,6 +59,7 @@ export class GamePage {
   constructor(page: Page) {
     this.page = page;
     this.board = page.getByRole('application', { name: 'Puzzle board' });
+    this.clear = page.locator('.board');
     this.moves = page.locator('#moves');
     this.best = page.locator('#best');
     this.message = page.locator('#message');
@@ -82,11 +85,23 @@ export class GamePage {
 
   /** Finds where a place on the board is in the window. */
   async inWindow([x, z]: Place): Promise<{ x: number; y: number }> {
-    const box = (await this.board.boundingBox())!;
+    const [canvas, clear] = [(await this.board.boundingBox())!, (await this.clear.boundingBox())!];
     const view = new BoardCamera();
-    view.frame(box.width / box.height, this.#tilt, this.#turn);
+    view.frame({ left: clear.x - canvas.x, top: clear.y - canvas.y, width: clear.width, height: clear.height }, canvas, this.#tilt, this.#turn);
     const { x: across, y: up } = new Vector3(x, 0, z).project(view.camera);
-    return { x: box.x + (1 + across) / 2 * box.width, y: box.y + (1 - up) / 2 * box.height };
+    return { x: canvas.x + (1 + across) / 2 * canvas.width, y: canvas.y + (1 - up) / 2 * canvas.height };
+  }
+
+  /** Opens the filters, if they are not open already. */
+  async openFilters(): Promise<void> {
+    if (!await this.count.isVisible()) await this.button('Filters').click();
+    await expect(this.count).toBeVisible();
+  }
+
+  /** Changes 1 end of a filter, such as "Most trucks". */
+  async filter(name: string, value: number): Promise<void> {
+    await this.openFilters();
+    await this.slider(name).fill(String(value));
   }
 
   /** Tilts the view as far as it goes. */
@@ -117,7 +132,6 @@ export class GamePage {
 
   /** Drags from 1 place to another. */
   async drag(from: Place, to: Place): Promise<void> {
-    await this.board.scrollIntoViewIfNeeded();
     await this.point(from);
     await this.page.mouse.down();
     await this.point(to, 8);
@@ -144,9 +158,9 @@ export class GamePage {
 
   /** Takes a picture of the board once it has stopped moving. */
   async picture(): Promise<Buffer> {
-    let last = await this.board.screenshot();
+    let last = await this.clear.screenshot();
     await expect(async () => {
-      const next = await this.board.screenshot();
+      const next = await this.clear.screenshot();
       const same = await this.alike(next, last);
       last = next;
       expect(same).toBe(true);
