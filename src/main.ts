@@ -149,11 +149,19 @@ async function loadBuckets(): Promise<readonly Bucket[]> {
   }
 }
 
+/** Waits until the page has been drawn, unless it is in the background, where nothing is. */
+const drawn = () => new Promise<void>(resolve => {
+  if (document.hidden) resolve();
+  else requestAnimationFrame(() => { setTimeout(resolve); });
+});
+
 async function start(): Promise<void> {
   openAbout();
   let buckets = loadBuckets();
   // The page already says when this fails, and so does anything that waits for it.
   buckets.catch(() => null);
+  // Setting up the board keeps the browser too busy to draw anything, which can take a second or more.
+  await drawn();
   try {
     game = new Game(new BoardView(find<HTMLCanvasElement>('#board'), find('.board')), updateAddress);
   } catch (error) {

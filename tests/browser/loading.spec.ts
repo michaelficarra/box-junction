@@ -39,3 +39,29 @@ test('11.5: the page looks right before its script and its typefaces arrive, and
   const furthest = Math.max(...after.flatMap((part, i) => part.map((side, j) => Math.abs(side - before[i][j]))));
   expect(furthest).toBeLessThanOrEqual(4);
 });
+
+test('11.5: the page is drawn before the game keeps the browser busy', async ({ game }) => {
+  const { page } = game;
+  await page.addInitScript(() => {
+    // Setting up a board can take this long on a slow computer, and nothing can be drawn in the meantime.
+    const wrapped = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'getContext')!.value as () => RenderingContext | null;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...options: unknown[]) {
+      if (options[0] === 'webgl2') {
+        const { startTime } = performance.mark('busy');
+        while (performance.now() < startTime + 2000);
+      }
+      return Reflect.apply(wrapped, this, options) as RenderingContext | null;
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+  // The styles come last, so the script is ready to go at the very moment that the page can first be drawn.
+  const releaseStyles = await hold(page, 'css');
+  const script = page.waitForEvent('requestfinished', request => request.url().endsWith('.js'));
+  await page.goto('', { waitUntil: 'commit' });
+  await script;
+  releaseStyles();
+
+  const time = (name: string) => page.evaluate(entry => performance.getEntriesByName(entry)[0]?.startTime, name);
+  for (const name of ['first-contentful-paint', 'busy']) await expect.poll(() => time(name)).toBeGreaterThan(0);
+  // A picture takes a moment to reach the screen, and by then the game can already have begun.
+  expect(await time('first-contentful-paint') - await time('busy')).toBeLessThan(1000);
+});
