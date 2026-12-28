@@ -89,14 +89,17 @@ npm run models -- parts
 
 Only the trucks have amber lights, so OpenSCAD reports that there is nothing to export for that part of each car. The packer does without them.
 
-## The barriers
+## The barriers and the road
 
-The concrete of the 19 barriers is painted by a shader, `tools/barriers/surface.ts`, which works out its grain, relief, and wear. Every barrier gets its own amount of each of 13 types of wear, such as rust, chips, and tyre marks, from the ranges in `tools/barriers/wear.ts`. The game does not run the shader. It loads a picture of the result, `src/render/concrete.webp`, or a smaller copy on small screens, and both are kept in the repo.
+Shaders paint the concrete of the barriers and the asphalt of the road. The game does not run them. It loads pictures of the result, which are kept in the repo beside `src/render/scenery.ts`. Each picture has a smaller copy for small screens.
 
-After changing the shader, the ranges, or the shape or place of a barrier, paint the pictures again. This needs the Chromium that `npx playwright install` downloads.
+- **The concrete** comes from `tools/scenery/barriers/surface.ts`, which works out its grain, relief, and wear. Each of the 19 barriers gets its own amount of each of 13 types of wear, such as rust, chips, and tyre marks, from the ranges in `wear.ts`.
+- **The asphalt** comes from `tools/scenery/asphalt/surface.ts`, which begins with a list of what the road is like, and with how much there is of each of 12 types of wear. It has 3 pictures: a small tile of stones that repeats, the colour of the road around the board, and how shiny and how smooth each part of it is.
+
+After changing a shader, its settings, or the shape or place of a barrier, paint the pictures again. This needs the Chromium that `npx playwright install` downloads.
 
 ```sh
-npm run barriers
+npm run scenery
 ```
 
 ## Credits

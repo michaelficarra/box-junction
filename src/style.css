@@ -1,7 +1,7 @@
 /* Everything is drawn on the road: white lettering, dark plates for buttons, and road-paint yellow for the main action only. */
 :root {
   color-scheme: dark;
-  --road: #4d5158;
+  --road: #514c44;
   --plate: rgb(24 27 32 / 82%);
   /* Whatever opens over the board has to hide it, or its vehicles show through. */
   --sheet: #1b1e23;

@@ -1,4 +1,5 @@
-import { LENGTH, OUTLINE, TILE, TOP } from '../../src/render/scenery.ts';
+import { LENGTH, OUTLINE, TILE, TOP } from '../../../src/render/scenery.ts';
+import { ENCODED, LIGHT, RANDOM } from '../easel.ts';
 
 /**
  * The concrete of 1 barrier, worked out for every point on its surface in 2 passes: first its relief, and then its colour,
@@ -50,14 +51,7 @@ const vec2 KNEE_AT = vec2(${knee.map(float).join(', ')});
 const vec2 ANKLE_AT = vec2(${ankle.map(float).join(', ')});
 
 // --- Noise ---
-
-vec3 rand(vec2 cell, float salt) {
-  uvec3 v = uvec3(ivec3(int(cell.x), int(cell.y), int(salt * 16.0) + int(seed) * 977)) * 1664525u + 1013904223u;
-  v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
-  v ^= v >> 16u;
-  v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
-  return vec3(v) / 4294967295.0;
-}
+${RANDOM}
 float noise(vec2 p, float salt) {
   vec2 cell = floor(p), f = fract(p);
   f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
@@ -263,10 +257,7 @@ uniform vec3 tone;
 /** The direction of the sun from the barrier. */
 uniform vec3 sun;
 out vec4 colour;
-
-/** How much light a surface gets from the sky and the sun, by the way that it faces. This was measured from the game's own lights. */
-float light(vec3 towards) { return max(0.9, 1.8 + 1.6 * towards.y) + 2.35 * max(0.0, dot(towards, sun)); }
-
+${LIGHT}
 /** How much brighter a point is than if the face that it is on were flat, given which way it faces there. */
 float relit(vec2 p, vec3 face) {
   // The directions of the tile's 2 sides on this face, and of the face itself.
@@ -307,8 +298,7 @@ float curtain(vec2 at, float scale, float reach, float salt) {
   return smoothstep(0.4, 0.8, columns) * exp(-max(at.y, 0.0) / far) * smoothstep(-0.004, 0.012, at.y);
 }
 
-/** Encodes a colour the way that pictures have it. */
-vec3 encoded(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+${ENCODED}
 
 void main() {
   vec2 p = place, uv = p / TILE + 0.5;

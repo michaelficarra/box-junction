@@ -1,4 +1,4 @@
-import { dice } from '../../src/render/scenery.ts';
+import { dice } from '../../../src/render/scenery.ts';
 import { EFFECTS, type Effect } from './surface.ts';
 
 /**

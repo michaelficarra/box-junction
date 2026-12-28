@@ -45,4 +45,10 @@ These also ran the game as it was at the time, so they only run at commit `a5008
 
 The first page had 11 finishes for the concrete, from fresh to mossy, and it runs at commit `ef3c6927`. What came out of it was a second page, with a range for each of 18 types of wear, from which every barrier got a random amount. That one runs at commit `59ae050d`. Both are in `mockups/concrete/`.
 
-The settings that were chosen, on 27 December 2026, leave out bare gravel, moss, lichen, and stencilled numbers. The ranges for the rest are in `tools/barriers/wear.ts`, and the shuffle is the page's first.
+The settings that were chosen, on 27 December 2026, leave out bare gravel, moss, lichen, and stencilled numbers. The ranges for the rest are in `tools/scenery/barriers/wear.ts`, and the shuffle is the page's first.
+
+## Asphalt
+
+The road was grey with specks. This page had 8 finer surfaces for it, from new blacktop to bare chippings, a slider for how much there is of each of 21 types of wear, and sliders for its shade, warmth, and stones. It runs at commit `371c9b25`, in `mockups/asphalt/`.
+
+The settings that were chosen, on 27 December 2026, are for a dark, warm road of aged asphalt, with 12 of the types of wear. The strongest are fine cracks, oil, and damp. They are all in `tools/scenery/asphalt/surface.ts`, and the shuffle is the page's first.

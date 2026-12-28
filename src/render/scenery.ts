@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry,
+  BoxGeometry, BufferGeometry, CanvasTexture, Color, DataTexture, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry,
   PMREMGenerator, RepeatWrapping, Scene, SRGBColorSpace, Texture, Vector2, Vector3, type WebGLRenderer,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -36,7 +36,7 @@ const BAR = 0.013;
 export const TOP = 0.484;
 /** The size of the tile that a barrier unfolds into, in cells: along it, and then over it. */
 export const TILE = [2.5, 1.35] as const;
-/** How the tiles are laid out in the picture of the concrete, which `tools/barriers/` paints. Each barrier has a tile of its own. */
+/** How the tiles are laid out in the picture of the concrete, which `tools/scenery/barriers/` paints. Each barrier has a tile of its own. */
 export const SHEET = { columns: 5, rows: 4 } as const;
 
 /**
@@ -187,25 +187,6 @@ function unfold(body: BufferGeometry, index: number): BufferGeometry {
 
 /** What the barriers are made of, which is plain until its picture has been loaded. */
 const concrete = new MeshStandardMaterial({ color: '#aaa598', roughness: 0.9 });
-let request: Promise<void> | undefined;
-
-/** Loads the picture of the barriers' concrete. Calling this again only does something after a failure, when it tries again. */
-export function loadConcrete(read: () => Promise<Blob>): Promise<void> {
-  const load = async () => {
-    const map = new Texture(await createImageBitmap(await read()));
-    map.colorSpace = SRGBColorSpace;
-    map.anisotropy = 8;
-    map.flipY = false;
-    map.needsUpdate = true;
-    concrete.map = map;
-    concrete.color.set('#ffffff');
-    concrete.needsUpdate = true;
-  };
-  return request ??= load().catch((error: unknown) => {
-    request = undefined;
-    throw error;
-  });
-}
 
 /** The surface of a steel reinforcing bar, unrolled: slanting ribs across it, and a straight one along each side. The gaps are dark. */
 export function ribs(): Texture {
@@ -254,7 +235,92 @@ export function sheeting(): Texture {
   return texture(context);
 }
 
+// --- Pictures that are loaded -----------------------------------------------------------------------------------
+
+/** What each picture is for. Everything has a plain colour until its picture has been loaded. */
+const PICTURES = {
+  concrete(picture: Texture) {
+    concrete.map = picture;
+    concrete.color.set('#ffffff');
+    concrete.needsUpdate = true;
+  },
+  stones(picture: Texture) { road.stones.value = picture; },
+  wear(picture: Texture) { road.wear.value = picture; },
+  finish(picture: Texture) { road.finish.value = picture; },
+};
+export type Picture = keyof typeof PICTURES;
+const requests = new Map<Picture, Promise<void>>();
+
+/** Loads a picture of the scenery. Asking for the same one again only does something after a failure, when it tries again. */
+export function loadPicture(name: Picture, read: () => Promise<Blob>): Promise<void> {
+  const load = async () => {
+    const picture = new Texture(await createImageBitmap(await read()));
+    picture.colorSpace = SRGBColorSpace;
+    picture.anisotropy = 8;
+    picture.wrapS = picture.wrapT = RepeatWrapping;
+    picture.flipY = false;
+    picture.needsUpdate = true;
+    PICTURES[name](picture);
+  };
+  const request = requests.get(name) ?? load().catch((error: unknown) => {
+    requests.delete(name);
+    throw error;
+  });
+  requests.set(name, request);
+  return request;
+}
+
 // --- The road ---------------------------------------------------------------------------------------------------
+
+/**
+ * The road is made up of 3 pictures, which `tools/scenery/asphalt/` paints. Each repeats after `side` cells, from `corner` on
+ * the board. White in a picture stands for `brightest`, in linear light.
+ */
+export const ROAD = {
+  /** The colour of the road before any wear, in linear light. */
+  tone: [0.0466, 0.0442, 0.0407],
+  /** The stones, which the colour of the road is multiplied by. They are 1 on average. */
+  stones: { corner: 0, side: 3, brightest: 3 },
+  /** The colour of the road without its stones, with all of the wear. */
+  wear: { corner: -4, side: 14, brightest: 0.4 },
+  /** How shiny the road is, in red, and how much of the difference between the stones is left, in green. */
+  finish: { corner: -4, side: 14, brightest: 1 },
+} as const;
+
+/** The pictures of the road, for every shader that uses them. */
+const road = {
+  stones: { value: plain([1, 1, 1], ROAD.stones.brightest) },
+  wear: { value: plain(ROAD.tone, ROAD.wear.brightest) },
+  finish: { value: plain([0, 1, 1], ROAD.finish.brightest) },
+};
+
+/** Stands in for a picture that has not been loaded, with the same colour everywhere. */
+function plain(colour: readonly [number, number, number], brightest: number): Texture {
+  const { r, g, b } = new Color(...colour).multiplyScalar(1 / brightest).convertLinearToSRGB();
+  const picture = new DataTexture(new Uint8Array([r, g, b, 1].map(part => Math.round(part * 255))), 1, 1);
+  picture.colorSpace = SRGBColorSpace;
+  picture.needsUpdate = true;
+  return picture;
+}
+
+/** Makes a material as shiny as the road is, and changes its colour with GLSL that can use the `stones` and the `wear` at each point. */
+function onRoad(material: MeshStandardMaterial, colour: string): MeshStandardMaterial {
+  const find = (['stones', 'wear', 'finish'] as const).map(name => {
+    const { corner, side, brightest } = ROAD[name];
+    return `vec3 ${name} = texture2D(${name}Picture, (onRoad - ${corner.toFixed(1)}) / ${side.toFixed(1)}).rgb * ${brightest.toFixed(1)};`;
+  }).join('\n');
+  material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, { stonesPicture: road.stones, wearPicture: road.wear, finishPicture: road.finish });
+    shader.vertexShader = `varying vec2 onRoad;\n${shader.vertexShader}`
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nonRoad = (modelMatrix * vec4(position, 1.0)).xz;');
+    shader.fragmentShader = `varying vec2 onRoad;\nuniform sampler2D stonesPicture, wearPicture, finishPicture;\n${shader.fragmentShader}`
+      .replace('#include <map_fragment>', `#include <map_fragment>\n${find}\nstones = mix(vec3(1.0), stones, finish.g);\n${colour}`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.22, finish.r);');
+  };
+  // Materials that have the same key share a shader.
+  material.customProgramCacheKey = () => colour;
+  return material;
+}
 
 function drawing(width: number, height: number): CanvasRenderingContext2D {
   const canvas = document.createElement('canvas');
@@ -262,12 +328,11 @@ function drawing(width: number, height: number): CanvasRenderingContext2D {
   return canvas.getContext('2d')!;
 }
 
-function texture({ canvas }: CanvasRenderingContext2D, repeat = 1): Texture {
+function texture({ canvas }: CanvasRenderingContext2D): Texture {
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 8;
   map.wrapS = map.wrapT = RepeatWrapping;
-  map.repeat.set(repeat, repeat);
   return map;
 }
 
@@ -279,21 +344,7 @@ function ground(width: number, height: number, material: MeshStandardMaterial): 
 
 /** Asphalt that reaches far enough to fill the view when it is tilted. */
 export function asphalt(): Mesh {
-  // The texture covers 5 cells, and repeats without a visible seam.
-  const size = 1000;
-  const extent = 60;
-  const context = drawing(size, size);
-  const random = dice(7);
-  context.fillStyle = '#464a50';
-  context.fillRect(0, 0, size, size);
-  for (let i = 0; i < 13000; i++) {
-    context.fillStyle = ['#838992', '#272a2f', '#626770'][i % 3];
-    context.globalAlpha = 0.1 + random() * 0.3;
-    const [speck, x, y] = [1.6 + random() * 3.5, random() * size, random() * size];
-    // Specks that cross an edge carry on at the opposite one, which is what hides the seam.
-    for (const dx of [0, -size]) for (const dy of [0, -size]) context.fillRect(x + dx, y + dy, speck, speck);
-  }
-  return ground(extent, extent, new MeshStandardMaterial({ map: texture(context, extent / 5), roughness: 0.95 }));
+  return ground(60, 60, onRoad(new MeshStandardMaterial({ roughness: 0.95 }), 'diffuseColor.rgb = stones * wear;'));
 }
 
 /**
@@ -357,7 +408,9 @@ export function markings(): Mesh {
   }
   context.stroke();
 
-  const mesh = ground(width, height, new MeshStandardMaterial({ map: texture(context), roughness: 0.95, transparent: true, depthWrite: false }));
+  const paint = new MeshStandardMaterial({ map: texture(context), roughness: 0.95, transparent: true, depthWrite: false });
+  // The paint gets the same stains as the road, and some of its grain.
+  const mesh = ground(width, height, onRoad(paint, `diffuseColor.rgb *= min(vec3(1.15), wear / vec3(${ROAD.tone.join(', ')})) * (0.86 + 0.14 * stones);`));
   mesh.position.set(width / 2 - margin, 0.002, height / 2 - margin);
   return mesh;
 }

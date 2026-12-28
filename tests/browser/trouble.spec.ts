@@ -63,14 +63,14 @@ test.describe('without some of the files', () => {
     await expect(game.button('Random')).toBeEnabled();
   });
 
-  test('10.7: a level can be played without the picture of the concrete', async ({ game }) => {
-    let missing = 0;
-    await game.page.route('**/concrete-*.webp', route => {
-      missing++;
+  test('10.7: a level can be played without the pictures of the concrete and the asphalt', async ({ game }) => {
+    const missing: string[] = [];
+    await game.page.route(/\/(concrete|asphalt)-.*\.webp$/, route => {
+      missing.push(route.request().url());
       return route.abort();
     });
     await game.open();
-    expect(missing).toBe(1);
+    expect(missing).toHaveLength(4);
     await expect(game.message).toBeEmpty();
     await game.solve();
     await expect(game.win).toBeVisible();

@@ -228,13 +228,15 @@ export class GamePage {
   }
 
   /**
-   * Whether 2 pictures look the same. A busy graphics card can round a few colours differently from 1 picture to the next,
-   * by 1 step out of 255, so this allows for differences that nobody could see.
+   * Whether 2 pictures look the same. Rounding can change any value by 1 step out of 255, and a few of them by a little more
+   * where there is fine detail, such as the worn paint on the road. Nobody could see that. Turning the board by a tenth of a
+   * degree already changes far more of them.
    */
   async alike(one: Buffer, other: Buffer): Promise<boolean> {
     if (one.equals(other)) return true;
     const [a, b] = await this.#read([one, other]);
-    return a.length === b.length && a.every((value, i) => Math.abs(value - b[i]) <= 2);
+    const changes = a.map((value, i) => Math.abs(value - b[i]));
+    return a.length === b.length && changes.every(change => change <= 10) && changes.filter(change => change > 2).length <= a.length / 20_000;
   }
 
   /** Returns the red, green, blue, and opacity of every pixel in each picture, from 0 to 255. */
