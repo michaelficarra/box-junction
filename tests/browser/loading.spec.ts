@@ -12,10 +12,10 @@ async function hold(page: Page, ending: string): Promise<() => void> {
   return release;
 }
 
-/** Measures where each button and its icon are, to the nearest pixel. */
-const measure = (page: Page) => page.evaluate(() => [...document.querySelectorAll('button, button svg')].map(part => {
+/** Measures where each button and its icon are. About has no edges to see, so only its icon counts. */
+const measure = (page: Page) => page.evaluate(() => [...document.querySelectorAll('button:not(#about-open), button svg')].map(part => {
   const { x, y, width, height } = part.getBoundingClientRect();
-  return [x, y, width, height].map(Math.round);
+  return [x, y, width, height];
 }));
 
 test('11.5: the page looks right before its script and its typefaces arrive, and does not move when they do', async ({ game }) => {
