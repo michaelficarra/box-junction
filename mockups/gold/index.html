@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <title>Box Junction gold</title>
+  <meta name="claude:search" content="A mixer for the metallic gold of the cabrio in Box Junction, a sliding-vehicle traffic puzzle, shown on the real 3D game board. A cabrio with adjustable gold stands between the cabrio in the game today and an ordinary car of any type and colour. Sliders set its colour, polish, reflections, and highlights, there are 8 golds to start from, and the settings can be copied as text.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+  <aside>
+    <div id="gold-top">
+      <h1>Cabrio gold</h1>
+      <fieldset id="gold-views"><legend>View</legend></fieldset>
+    </div>
+    <div id="gold-levels">
+      <div>
+        <fieldset id="gold-places"><legend>Where</legend></fieldset>
+        <div id="gold-beside">
+          <label>Beside it <select id="gold-car"></select></label>
+          <label>in <select id="gold-colour"></select></label>
+        </div>
+        <h2 id="gold-from">Start from</h2>
+        <fieldset id="gold-starts" aria-labelledby="gold-from"></fieldset>
+        <p id="gold-about"></p>
+      </div>
+    </div>
+    <footer>
+      <button id="gold-drive" aria-pressed="false">Drive</button>
+      <button id="gold-compare" aria-pressed="false">Today’s gold</button>
+      <button id="gold-back" disabled>Undo</button>
+      <button id="gold-share" class="primary">Copy settings</button>
+      <p id="gold-copied" role="status"></p>
+      <textarea id="gold-text" rows="6" readonly hidden aria-label="Settings to copy"></textarea>
+    </footer>
+  </aside>
+  <div id="gold-names" aria-hidden="true"></div>
+  <script type="module" src="./try.ts"></script>
+</body>
+</html>
