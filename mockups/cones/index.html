@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <title>Box Junction cones</title>
+  <meta name="claude:search" content="A slider for how steep the sides of the traffic cones are in Box Junction, a sliding-vehicle traffic puzzle, shown on the real 3D game board. An adjustable cone stands beside the cone in the game today, seen from straight above and from the furthest tilt at the same time. The bottom, middle, or top of the cone can keep its width, and the settings can be copied as text.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+  <canvas id="road" aria-label="Two cones on the road, seen from above and from the side"></canvas>
+  <div id="names" aria-hidden="true"></div>
+  <h2 id="above">From above</h2>
+  <h2 id="tilted">Tilted all the way</h2>
+  <form>
+    <div id="slope">
+      <h1>Cone slope</h1>
+      <label for="amount" class="name">Slope</label>
+      <input id="amount" type="range" min="0" max="130" step="1">
+      <output for="amount"></output>
+    </div>
+    <fieldset id="keep"><legend>Keep the width of the</legend></fieldset>
+    <fieldset id="size"><legend>Show</legend></fieldset>
+    <div id="buttons">
+      <button type="button" id="copy" class="primary">Copy settings</button>
+    </div>
+    <p id="copied" role="status"></p>
+    <textarea id="text" rows="2" readonly hidden aria-label="Settings to copy"></textarea>
+  </form>
+  <script type="module" src="./try.ts"></script>
+</body>
+</html>
