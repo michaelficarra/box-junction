@@ -3,21 +3,30 @@
 <head>
   <meta charset="utf-8">
   <title>Box Junction barrier finishes</title>
-  <meta name="claude:search" content="11 finishes for the concrete barriers in Box Junction, a sliding-vehicle traffic puzzle, shown on the real 3D game board next to the current one. Pick a numbered finish, such as rain-streaked, rusting, tyre-marked, cracked, or mossy concrete, make it stronger or more subtle with a slider, and look from overhead, tilted, or close up. The board can be turned and the vehicles can be moved.">
+  <meta name="claude:search" content="A mixer for the wear on the concrete barriers in Box Junction, a sliding-vehicle traffic puzzle, shown on the real 3D game board. Each of 18 types of wear, such as rust, tyre marks, chips, moss, or old paint, has a slider with 2 handles for the least and the most of it. Every barrier gets a random amount from each range. The barriers can be shuffled and compared with the ones in the game today, and the settings can be copied as text.">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 </head>
 <body>
   <aside>
-    <h1>Barrier finishes</h1>
-    <fieldset id="views"><legend>View</legend></fieldset>
-    <fieldset id="finishes"><legend>Finish</legend></fieldset>
-    <div id="about" aria-live="polite">
-      <h2 id="name"></h2>
-      <p id="how"></p>
+    <div id="wear-top">
+      <h1>Barrier wear</h1>
+      <fieldset id="wear-views"><legend>View</legend></fieldset>
     </div>
-    <label id="wear">Strength of the wear <output id="percent"></output>
-      <input id="strength" type="range" min="0" max="150" step="5" value="100">
-    </label>
+    <div id="wear-types">
+      <p>Every barrier gets a random amount of each type of wear, from between its 2 handles. Press a name to see that type alone.</p>
+      <div>
+        <fieldset id="wear-spreads" aria-label="Spread over each range"><b>Spread over each range</b></fieldset>
+        <label class="start">Start from <select id="wear-start"></select></label>
+      </div>
+    </div>
+    <footer>
+      <button id="wear-shuffle">Shuffle</button>
+      <button id="wear-back" disabled>Undo</button>
+      <button id="wear-compare" aria-pressed="false">Game today</button>
+      <button id="wear-share" class="primary">Copy <span>settings</span></button>
+      <p id="wear-copied" role="status"></p>
+      <textarea id="wear-text" rows="6" readonly hidden aria-label="Settings to copy"></textarea>
+    </footer>
   </aside>
   <script type="module" src="./try.ts"></script>
 </body>

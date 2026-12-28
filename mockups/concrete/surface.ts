@@ -14,9 +14,9 @@
  *         -0.765  s   0.765
  */
 
-/** The effects that a finish is made of, in the order that the shaders have them. Each has a strength from 0 to about 1. */
+/** The effects that wear is made of, in the order that the shaders have them. Each has a strength from 0 to 1. */
 export const EFFECTS = [
-  'mottling', 'pits', 'streaks', 'dirt', 'rust', 'scuffs', 'scrapes', 'chips', 'crazing', 'cracks', 'lime', 'erosion', 'moss', 'lichen', 'paint', 'patches',
+  'mottling', 'pits', 'streaks', 'dirt', 'rust', 'scuffs', 'scrapes', 'chips', 'crazing', 'cracks', 'lime', 'erosion', 'moss', 'lichen', 'paint', 'patches', 'number',
 ] as const;
 export type Effect = (typeof EFFECTS)[number];
 
@@ -181,7 +181,7 @@ float damp(vec2 p) {
 }
 float mossy(vec2 p, float crevice) {
   float clumps = fbm(p * 6.5, 70.0, 4) * 0.75 + fbm(p * 34.0, 71.0, 3) * 0.42;
-  return MOSS > 0.0 ? smoothstep(0.0, 0.13, clumps + damp(p) * 0.42 + crevice * 0.5 - mix(1.2, 0.8, min(1.0, MOSS))) : 0.0;
+  return smoothstep(0.0, 0.1, MOSS) * smoothstep(0.0, 0.13, clumps + damp(p) * 0.42 + crevice * mix(0.1, 0.6, MOSS) - mix(1.2, 0.8, MOSS));
 }
 
 /** Repairs with newer cement: how far inside 1 this is, and a random number of its own. */
@@ -203,7 +203,7 @@ vec2 patched(vec2 p) {
 float painted(vec2 p) {
   if (PAINT <= 0.0) return 0.0;
   float wear = fbm(p * 5.0, 90.0, 5) * 0.8 + fbm(p * 40.0, 91.0, 3) * 0.34 + smoothstep(0.05, 0.0, edge(p)) * 0.2 + smoothstep(0.2, 0.0, level(p)) * 0.25;
-  return smoothstep(0.02, 0.0, wear - mix(0.42, 0.74, min(1.0, PAINT)));
+  return smoothstep(0.02, 0.0, wear - mix(0.1, 0.8, PAINT));
 }
 
 /** The holes that held the 2 sides of the mould together. */
@@ -325,12 +325,13 @@ void main() {
   float paint = painted(p) * (1.0 - chip) * (1.0 - 0.8 * hole);
   c = mix(c, vec3(0.74, 0.735, 0.7) * (0.94 + 0.1 * blot + 0.05 * grit), paint * 0.93);
   rough = mix(rough, 0.62, paint);
-  if (PAINT > 0.0 && !end && !top) {
+  if (NUMBER > 0.0 && !end && !top) {
     // The number is the right way up from outside, whichever side it is on.
     vec2 stencil = vec2(p.x * -sign(p.y) / 0.62 + 0.5, (at.y - 0.085) / 0.155);
     if (all(greaterThan(stencil, vec2(0.0))) && all(lessThan(stencil, vec2(1.0)))) {
       float ink = textureLod(letters, vec2(stencil.x, 1.0 - (row + stencil.y) / 20.0), 1.0).r;
-      c = mix(c, vec3(0.025, 0.027, 0.03), ink * (1.0 - chip) * smoothstep(0.78, 0.6, fbm(p * 46.0, 92.0, 3)) * 0.88);
+      float kept = mix(0.2, 0.86, NUMBER);
+      c = mix(c, vec3(0.025, 0.027, 0.03), ink * (1.0 - chip) * smoothstep(kept + 0.08, kept - 0.08, fbm(p * 46.0, 92.0, 3)) * smoothstep(0.0, 0.2, NUMBER) * 0.88);
     }
   }
 
@@ -358,8 +359,10 @@ void main() {
       seep = max(seep, smoothstep(0.004, 0.0, texture(relief, above / vec2(2.5, 1.35) + 0.5).z) * (1.0 - float(i) / 8.0));
     }
     float crust = seep * smoothstep(0.35, 0.7, noise(vec2(at.x * 60.0, at.y * 7.0), 111.0) + 0.3 * (fbm(p * 12.0, 112.0, 3) - 0.4));
-    crust = max(crust, 0.8 * curtain(at, 7.0, 0.16, 113.0) * smoothstep(0.55, 0.75, fbm(vec2(at.x * 2.0, 1.0), 114.0, 3)));
-    c = mix(c, vec3(0.8, 0.79, 0.75), min(1.0, crust * LIME) * 0.72 * (1.0 - chip));
+    // Some comes over the top edge as well, in more places the more of it there is.
+    float spring = mix(0.7, 0.35, LIME);
+    crust = max(crust, 1.4 * curtain(at, 15.0, 0.16, 113.0) * smoothstep(spring, spring + 0.12, noise(vec2(at.x * 5.0, 1.0), 114.0)));
+    c = mix(c, vec3(0.8, 0.79, 0.75), min(1.0, crust * LIME * 1.3) * 0.72 * (1.0 - chip));
   }
 
   // --- Water and dirt ---
@@ -440,18 +443,18 @@ void main() {
       if (r.z > SCRAPES || sign(p.y) != (r.y > 0.5 ? 1.0 : -1.0)) continue;
       float along = (p.x - (r.x - 0.5) * 1.5) / mix(0.05, 0.3, q.x);
       if (abs(along) > 1.0) continue;
-      float across = (a - mix(0.13, 0.6, fract(r.y * 13.0)) - (q.z - 0.5) * 0.06 * along) / mix(0.002, 0.011, q.y * q.y);
+      float across = (a - mix(0.13, 0.6, fract(r.y * 13.0)) - (q.z - 0.5) * 0.06 * along) / mix(0.003, 0.014, q.y * q.y);
       float mark = smoothstep(1.0, 0.4, abs(across)) * smoothstep(1.0, 0.5, abs(along)) * smoothstep(0.3, 0.62, noise(vec2(p.x * 40.0, p.y * 260.0), 181.0));
       // Most scrapes show fresh concrete, and the rest leave some of the paint of a car.
       float kind = fract(q.z * 17.0);
-      c = mix(c, kind < 0.6 ? vec3(0.72, 0.71, 0.68) : kind < 0.74 ? vec3(0.42, 0.035, 0.03) : kind < 0.88 ? vec3(0.04, 0.09, 0.26) : vec3(0.75), mark * 0.78);
+      c = mix(c, kind < 0.6 ? vec3(0.82, 0.81, 0.77) : kind < 0.74 ? vec3(0.42, 0.035, 0.03) : kind < 0.88 ? vec3(0.04, 0.09, 0.26) : vec3(0.75), mark * 0.78);
     }
   }
 
   // --- Whatever grows on it ---
   if (MOSS > 0.0) {
     float film = smoothstep(0.36, 0.95, damp(p) * 0.75 + fbm(p * 5.0, 190.0, 5) * 0.6);
-    c = mix(c, c * vec3(0.46, 0.53, 0.3), film * min(1.0, MOSS) * 0.7);
+    c = mix(c, c * vec3(0.46, 0.53, 0.3), film * MOSS * 0.7);
     float moss = mossy(p, max(hole, smoothstep(0.006, 0.0, crack))), tuft = fbm(p * 95.0, 72.0, 3);
     c = mix(c, mix(vec3(0.03, 0.041, 0.014), vec3(0.15, 0.17, 0.055), tuft * tuft * 1.7) * (0.8 + 0.4 * fbm(p * 11.0, 191.0, 2)), moss * 0.94);
     rough = mix(rough, 1.0, moss);
@@ -466,7 +469,7 @@ void main() {
       float size = mix(0.1, 0.44, r.z * r.z), far = length(away) / size + (fbm(q * 5.0, 202.0, 4) - 0.5) * 0.9;
       // A patch grows outwards, and dies back in the middle.
       float ring = smoothstep(1.0, 0.82, far) * mix(0.45, 1.0, smoothstep(0.1, 0.75, far)) * smoothstep(0.2, 0.5, noise(p * 150.0, 203.0) + 0.24);
-      c = mix(c, (s.y < 0.5 ? vec3(0.5, 0.53, 0.42) : s.y < 0.8 ? vec3(0.62, 0.62, 0.56) : vec3(0.55, 0.35, 0.07)) * (0.75 + 0.5 * grit), ring * 0.85 * (1.0 - chip));
+      c = mix(c, (s.y < 0.5 ? vec3(0.36, 0.41, 0.29) : s.y < 0.8 ? vec3(0.78, 0.78, 0.7) : vec3(0.55, 0.33, 0.05)) * (0.75 + 0.5 * grit), ring * 0.85 * (1.0 - chip));
     }
   }
 

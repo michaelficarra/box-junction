@@ -2,8 +2,8 @@ import {
   type BufferGeometry, CanvasTexture, Color, DataTexture, Float32BufferAttribute, GLSL3, type Group, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, type Material, Mesh,
   MeshStandardMaterial, NoColorSpace, OrthographicCamera, PlaneGeometry, RawShaderMaterial, Scene, SRGBColorSpace, Vector2, type WebGLRenderer, WebGLRenderTarget,
 } from 'three';
-import { finishOf, recipe, type Finish } from './finishes.ts';
 import { COLOUR, EFFECTS, RELIEF } from './surface.ts';
+import { dice, type Recipe } from './wear.ts';
 
 /** The size of the tile that 1 barrier unfolds into, in cells. */
 const TILE = [2.5, 1.35] as const;
@@ -15,12 +15,10 @@ in vec3 position;
 out vec2 place;
 void main() { place = position.xy * vec2(${TILE[0] / 2}, ${TILE[1] / 2}); gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
-/** Gives the same numbers in the same order for the same seed. */
-function dice(seed: number): () => number {
-  return () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
-}
+/** The darkest and the palest concrete, before anything happens to it. */
+const SHADES = [new Color('#938d80'), new Color('#cbc7be')] as const;
 
-/** Paints the barriers of a board in any finish, or puts them back as they were. */
+/** Paints wear on the barriers of a board, or puts them back as they were. */
 export class Painter {
   readonly #renderer: WebGLRenderer;
   readonly #bodies: { mesh: Mesh; geometry: BufferGeometry; material: Material | Material[]; unfolded: BufferGeometry }[];
@@ -68,26 +66,27 @@ export class Painter {
     };
   }
 
-  /** Paints every barrier. Without a finish, they go back to how they are in the game. */
-  paint(finish: Finish | null, strength: number): void {
+  get count(): number { return this.#bodies.length; }
+
+  /** Paints every barrier by its own recipe. Without any, they go back to how they are in the game. */
+  paint(recipes: readonly Recipe[] | null): void {
     for (const { mesh, geometry, material, unfolded } of this.#bodies) {
-      mesh.geometry = finish ? unfolded : geometry;
-      mesh.material = finish ? this.#concrete : material;
+      mesh.geometry = recipes ? unfolded : geometry;
+      mesh.material = recipes ? this.#concrete : material;
     }
-    if (!finish) return;
+    if (!recipes) return;
     const { relief, colour } = this.#passes;
     const renderer = this.#renderer;
     const [across, down] = [this.#relief.width, this.#relief.height];
     const cleared = renderer.autoClear;
     renderer.autoClear = false;
-    this.#bodies.forEach((_, i) => {
-      const own = finishOf(finish, i);
-      const random = dice(i * 7919 + 101);
-      for (let spin = 0; spin < 5; spin++) random();
-      relief.uniforms.seed.value = i + 1;
-      relief.uniforms.amount.value = recipe(own, strength, random);
+    recipes.forEach(({ seed, shade, amounts }, i) => {
+      // Batches of concrete also differ a little in how warm they are.
+      const [warmth, richness] = [dice(seed * 7919 + 101), dice(seed * 104729 + 11)].map(random => { random(); return random() - 0.5; });
+      relief.uniforms.seed.value = seed;
+      relief.uniforms.amount.value = amounts;
       colour.uniforms.row.value = i;
-      (colour.uniforms.tone.value as Color).set(own.tone).offsetHSL((random() - 0.5) * 0.03, (random() - 0.5) * 0.05, (random() - 0.5) * (0.05 + 0.09 * own.varied));
+      (colour.uniforms.tone.value as Color).lerpColors(...SHADES, shade).offsetHSL(warmth * 0.03, richness * 0.05, 0);
 
       this.#quad.material = relief;
       renderer.setRenderTarget(this.#relief);
