@@ -64,3 +64,9 @@ The settings that were chosen, on 27 December 2026, are for a deeper gold with s
 The sides of the cones used to lean 13.7° from upright. This page had a slider for that, with the cone of the time beside the adjustable one, from above and from the furthest tilt at once. It runs at commit `b574f9a5`, in `mockups/cones/`.
 
 The choice, on 27 December 2026, was half of that slope, with the bottom as wide as before and the top wider.
+
+## Favicon
+
+The icon had the cabrio on a blue road sign. This page had 25 designs to replace it, each with its meaning, shown at the size of a browser tab on light and dark. It runs at commit `ec61a7c9`, in `mockups/favicon/`.
+
+The choice, on 27 December 2026, was the 8th, which is the cabrio in its lane. It was first drawn leaving a blue board, and now all of it is on asphalt, in the colour of the game's own.
