@@ -19,7 +19,8 @@
     "test:browser": "playwright test",
     "pack": "node tools/pack/main.ts",
     "verify": "node tools/pack/verify.ts",
-    "models": "node tools/models/main.ts"
+    "models": "node tools/models/main.ts",
+    "barriers": "node tools/barriers/main.ts"
   },
   "dependencies": {
     "@fontsource/barlow": "^6.0.0",

@@ -40,3 +40,9 @@ These also ran the game as it was at the time. All of the first ideas are in `mo
 Dragging the road to the right used to turn the board one way above the middle of the screen, and the other way below it, which came as a surprise near the line between them. This and 8 other ways to drag could be tried on the real board, and the choice, on 27 December 2026, was number 9. The point that was grabbed stays between the middle of the board and the pointer, and the board still rests for a moment at each quarter turn. Tilting moved to the scroll wheel, to dragging with Shift held, and to 2 fingers. The game has since gone further than this mock-up: only the barriers and the road outside them can be grabbed to turn the board.
 
 These also ran the game as it was at the time, so they only run at commit `a500846f`, in `mockups/turning/`.
+
+## Barrier concrete
+
+The first page had 11 finishes for the concrete, from fresh to mossy, and it runs at commit `ef3c6927`. What came out of it was a second page, with a range for each of 18 types of wear, from which every barrier got a random amount. That one runs at commit `59ae050d`. Both are in `mockups/concrete/`.
+
+The settings that were chosen, on 27 December 2026, leave out bare gravel, moss, lichen, and stencilled numbers. The ranges for the rest are in `tools/barriers/wear.ts`, and the shuffle is the page's first.

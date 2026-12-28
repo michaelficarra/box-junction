@@ -8,7 +8,7 @@ import { BoardCamera, type Area } from './camera.ts';
 import { lightFor } from './colours.ts';
 import { buildCone, cover } from './cone.ts';
 import { buildVehicle, gold, putOnBoard } from './models.ts';
-import { asphalt, barriers, concrete, markings, ribs, sheeting, sky, studio } from './scenery.ts';
+import { asphalt, barriers, markings, ribs, sheeting, sky, studio, SUN } from './scenery.ts';
 
 /** Where a pointer is in the window. */
 export type Pointer = Pick<PointerEvent, 'clientX' | 'clientY'>;
@@ -58,12 +58,12 @@ export class Stage {
 
     const diamonds = sheeting();
     cover(diamonds);
-    this.#barriers = barriers({ concrete: concrete(), steel: ribs(), sheeting: diamonds });
+    this.#barriers = barriers({ steel: ribs(), sheeting: diamonds });
     this.#scene.environmentIntensity = 0.62;
     this.restore();
     const sun = new DirectionalLight('#fff4e2', 2.5);
-    sun.position.set(-1.5, 10, -2.5);
-    sun.target.position.set(3.5, 0, 3);
+    sun.position.copy(SUN.from);
+    sun.target.position.copy(SUN.at);
     sun.castShadow = true;
     sun.shadow.mapSize.setScalar(2048);
     Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });

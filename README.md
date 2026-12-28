@@ -89,6 +89,16 @@ npm run models -- parts
 
 Only the trucks have amber lights, so OpenSCAD reports that there is nothing to export for that part of each car. The packer does without them.
 
+## The barriers
+
+The concrete of the 19 barriers is painted by a shader, `tools/barriers/surface.ts`, which works out its grain, relief, and wear. Every barrier gets its own amount of each of 13 types of wear, such as rust, chips, and tyre marks, from the ranges in `tools/barriers/wear.ts`. The game does not run the shader. It loads a picture of the result, `src/render/concrete.webp`, or a smaller copy on small screens, and both are kept in the repo.
+
+After changing the shader, the ranges, or the shape or place of a barrier, paint the pictures again. This needs the Chromium that `npx playwright install` downloads.
+
+```sh
+npm run barriers
+```
+
 ## Credits
 
 - The levels, and the research behind them, are by [Michael Fogleman](https://www.michaelfogleman.com/rush/). The rule that picks each level's start follows the [code that goes with the research](https://github.com/fogleman/rush), which has an MIT licence.

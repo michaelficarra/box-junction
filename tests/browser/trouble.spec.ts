@@ -62,6 +62,19 @@ test.describe('without some of the files', () => {
     await expect(game.count).toHaveText('2,504,508');
     await expect(game.button('Random')).toBeEnabled();
   });
+
+  test('10.7: a level can be played without the picture of the concrete', async ({ game }) => {
+    let missing = 0;
+    await game.page.route('**/concrete-*.webp', route => {
+      missing++;
+      return route.abort();
+    });
+    await game.open();
+    expect(missing).toBe(1);
+    await expect(game.message).toBeEmpty();
+    await game.solve();
+    await expect(game.win).toBeVisible();
+  });
 });
 
 test.describe('without 3D', () => {

@@ -1,6 +1,8 @@
+import { LENGTH, OUTLINE, TILE, TOP } from '../../src/render/scenery.ts';
+
 /**
  * The concrete of 1 barrier, worked out for every point on its surface in 2 passes: first its relief, and then its colour,
- * its roughness, and the way it faces, all of which depend on the relief.
+ * which depends on the relief.
  *
  * Every barrier is unfolded into a tile of its own. Distances are in cells, from the middle of its top:
  *
@@ -14,11 +16,17 @@
  *         -0.765  s   0.765
  */
 
-/** The effects that wear is made of, in the order that the shaders have them. Each has a strength from 0 to 1. */
+/** The types of wear that the shaders paint, in the order that they have them. Each has a strength from 0 to 1. */
 export const EFFECTS = [
-  'mottling', 'pits', 'streaks', 'dirt', 'rust', 'scuffs', 'scrapes', 'chips', 'crazing', 'cracks', 'lime', 'erosion', 'moss', 'lichen', 'paint', 'patches', 'number',
+  'mottling', 'pits', 'streaks', 'dirt', 'rust', 'scuffs', 'scrapes', 'chips', 'crazing', 'cracks', 'lime', 'paint', 'patches',
 ] as const;
 export type Effect = (typeof EFFECTS)[number];
+
+/** Writes a number so that GLSL takes it for a fraction. */
+const float = (value: number) => value.toFixed(5);
+const [foot, ankle, knee, edge] = OUTLINE.middle;
+/** How far a point of the outline is from the middle of the top, going over the surface. */
+const over = ([x, y]: readonly [number, number]) => float(x + TOP - y);
 
 const SHARED = `
 precision highp float;
@@ -28,11 +36,18 @@ uniform float seed;
 uniform float amount[${EFFECTS.length}];
 ${EFFECTS.map((effect, i) => `#define ${effect.toUpperCase()} amount[${i}]`).join('\n')}
 
-const float HALF = 0.765;
-const float EDGE = 0.0703;
-const float KNEE = 0.4241;
-const float ANKLE = 0.5904;
-const float FOOT = 0.666;
+const float HALF = ${float(LENGTH / 2)};
+const float TOP = ${float(TOP)};
+const vec2 TILE = vec2(${TILE.map(float).join(', ')});
+// How far each bend in a side is from the middle of the top, going over the surface.
+const float EDGE = ${over(edge)};
+const float KNEE = ${over(knee)};
+const float ANKLE = ${over(ankle)};
+const float FOOT = ${over(foot)};
+// The same bends, as how far out they are and how high.
+const vec2 EDGE_AT = vec2(${edge.map(float).join(', ')});
+const vec2 KNEE_AT = vec2(${knee.map(float).join(', ')});
+const vec2 ANKLE_AT = vec2(${ankle.map(float).join(', ')});
 
 // --- Noise ---
 
@@ -70,14 +85,18 @@ float below(vec2 p) { return ending(p) ? abs(p.x) - HALF : abs(p.y) - EDGE; }
 /** The height above the road. */
 float level(vec2 p) {
   float a = abs(p.y);
-  if (ending(p)) return 0.484 - below(p);
-  if (a < EDGE) return 0.484;
-  if (a < KNEE) return mix(0.484, 0.1764, (a - EDGE) / (KNEE - EDGE));
-  if (a < ANKLE) return mix(0.1764, 0.0756, (a - KNEE) / (ANKLE - KNEE));
-  return mix(0.0756, 0.0, (a - ANKLE) / (FOOT - ANKLE));
+  if (ending(p)) return TOP - below(p);
+  if (a < EDGE) return TOP;
+  if (a < KNEE) return mix(TOP, KNEE_AT.y, (a - EDGE) / (KNEE - EDGE));
+  if (a < ANKLE) return mix(KNEE_AT.y, ANKLE_AT.y, (a - KNEE) / (ANKLE - KNEE));
+  return mix(ANKLE_AT.y, 0.0, (a - ANKLE) / (FOOT - ANKLE));
 }
 /** Half of the width of an end at a height. */
-float width(float y) { return y > 0.1764 ? mix(0.1165, EDGE, (y - 0.1764) / 0.3076) : y > 0.0756 ? mix(0.182, 0.1165, (y - 0.0756) / 0.1008) : 0.182; }
+float width(float y) {
+  if (y > KNEE_AT.y) return mix(KNEE_AT.x, EDGE_AT.x, (y - KNEE_AT.y) / (TOP - KNEE_AT.y));
+  if (y > ANKLE_AT.y) return mix(ANKLE_AT.x, KNEE_AT.x, (y - ANKLE_AT.y) / (KNEE_AT.y - ANKLE_AT.y));
+  return ANKLE_AT.x;
+}
 /** How far across a face, and how far down it, for whatever runs down from the top. */
 vec2 facing(vec2 p) { return ending(p) ? vec2(p.y + 8.0 * sign(p.x), below(p)) : vec2(p.x + 3.0 * sign(p.y), below(p)); }
 
@@ -167,23 +186,6 @@ float chipped(vec2 p) {
   return smoothstep(0.0, 0.009, size - edge(p) + ragged * smoothstep(0.0, 0.02, size));
 }
 
-/** How far the cement has worn off the stones, from 0 to 1. The top and the slope wear first. */
-float eroded(vec2 p) {
-  float exposed = below(p) < 0.0 ? 0.12 : abs(p.y) > KNEE && !ending(p) ? 0.1 : 0.0;
-  return EROSION * smoothstep(0.3, 0.75, fbm(p * 4.0, 60.0, 5) + exposed + (EROSION - 0.6) * 0.4);
-}
-
-/** How damp it stays, which is what everything green needs. */
-float damp(vec2 p) {
-  float foot = smoothstep(0.26, 0.0, level(p)), top = below(p) < 0.0 ? 0.42 : 0.3 * smoothstep(0.1, 0.0, below(p));
-  float shade = p.y < 0.0 ? 0.12 : 0.0;
-  return max(foot * 0.75, top) + shade + smoothstep(0.1, 0.0, corner(p)) * 0.18;
-}
-float mossy(vec2 p, float crevice) {
-  float clumps = fbm(p * 6.5, 70.0, 4) * 0.75 + fbm(p * 34.0, 71.0, 3) * 0.42;
-  return smoothstep(0.0, 0.1, MOSS) * smoothstep(0.0, 0.13, clumps + damp(p) * 0.42 + crevice * mix(0.1, 0.6, MOSS) - mix(1.2, 0.8, MOSS));
-}
-
 /** Repairs with newer cement: how far inside 1 this is, and a random number of its own. */
 vec2 patched(vec2 p) {
   vec2 found = vec2(-1.0, 0.0);
@@ -219,7 +221,7 @@ export const RELIEF = `${SHARED}
 layout(location = 0) out vec4 relief;
 void main() {
   vec2 p = place;
-  float chip = chipped(p), worn = eroded(p), mend = smoothstep(0.0, 0.006, patched(p).x), paint = painted(p) * (1.0 - chip);
+  float chip = chipped(p), mend = smoothstep(0.0, 0.006, patched(p).x), paint = painted(p) * (1.0 - chip);
 
   // More bubbles are trapped at the ends, and under the slope.
   float trapped = ending(p) ? 0.5 : abs(p.y) > KNEE ? 0.34 : below(p) < 0.0 ? 0.1 : 0.2;
@@ -233,10 +235,8 @@ void main() {
   if (below(p) < 0.0) h += (noise(vec2(p.x * 7.0, p.y * 150.0), 6.0) - 0.5) * 0.0011;
   h -= hole * 0.0065;
 
-  vec4 small = stones(p, 104.0, 7.0), large = stones(p, 58.0, 8.0);
-  // Each stone shows once enough of the cement around it has gone.
-  float bare = smoothstep(small.z * 0.8 + 0.08, small.z * 0.8 + 0.22, worn);
-  h += bare * (small.x * 0.0036 - 0.0026);
+  // Inside a chip, the stones stand out from the cement.
+  vec4 large = stones(p, 58.0, 8.0);
   h += smoothstep(0.0, 1.0, chip) * (large.x * 0.006 + (fbm(p * 60.0, 9.0, 3) - 0.5) * 0.004 - 0.0125);
   h += mend * 0.0022;
   h += paint * 0.0011;
@@ -252,21 +252,42 @@ void main() {
   crack = min(crack, split.x - split.y);
   h -= smoothstep(0.0022, -0.0004, crack) * 0.006 * (1.0 - chip);
 
-  float crevice = max(hole, smoothstep(0.006, 0.0, crack));
-  float moss = mossy(p, crevice);
-  h += moss * (0.004 + 0.011 * fbm(p * 95.0, 72.0, 3));
   relief = vec4(h, chip, crack, hole);
 }`;
 
-/** Works out the colour and roughness, and the direction that each point faces, from the relief. */
+/** Works out the colour from the relief. The sun always shines from the same side, so its light on the relief is painted in as well. */
 export const COLOUR = `${SHARED}
 uniform sampler2D relief;
-uniform sampler2D letters;
 uniform vec2 texel;
-uniform float row;
 uniform vec3 tone;
-layout(location = 0) out vec4 colour;
-layout(location = 1) out vec4 normal;
+/** The direction of the sun from the barrier. */
+uniform vec3 sun;
+out vec4 colour;
+
+/** How much light a surface gets from the sky and the sun, by the way that it faces. This was measured from the game's own lights. */
+float light(vec3 towards) { return max(0.9, 1.8 + 1.6 * towards.y) + 2.35 * max(0.0, dot(towards, sun)); }
+
+/** How much brighter a point is than if the face that it is on were flat, given which way it faces there. */
+float relit(vec2 p, vec3 face) {
+  // The directions of the tile's 2 sides on this face, and of the face itself.
+  vec3 along = vec3(0, 0, 1), across = vec3(1, 0, 0), upright = vec3(0, 1, 0);
+  if (ending(p)) {
+    along = vec3(0, -sign(p.x), 0);
+    upright = vec3(0, 0, sign(p.x));
+  } else if (below(p) > 0.0) {
+    float a = abs(p.y), side = sign(p.y);
+    vec2 down = normalize(a < KNEE ? KNEE_AT - EDGE_AT : a < ANKLE ? ANKLE_AT - KNEE_AT : vec2(0, -1));
+    across = side * vec3(side * down.x, down.y, 0);
+    upright = vec3(-side * down.y, down.x, 0);
+  }
+  return light(normalize(mat3(along, across, upright) * face)) / light(upright);
+}
+
+/** Whether a point on the tile is on the barrier, or close enough for its colour to be blended with a point that is. */
+bool covered(vec2 p) {
+  const float MARGIN = 0.025;
+  return ending(p) ? abs(p.y) < width(level(p)) + MARGIN && below(p) < TOP + MARGIN : abs(p.y) < FOOT + MARGIN;
+}
 
 /** A run down a face from a place on it, which wanders, widens, and fades. */
 float run(vec2 at, vec2 from, float wide, float reach, float salt) {
@@ -286,20 +307,28 @@ float curtain(vec2 at, float scale, float reach, float salt) {
   return smoothstep(0.4, 0.8, columns) * exp(-max(at.y, 0.0) / far) * smoothstep(-0.004, 0.012, at.y);
 }
 
+/** Encodes a colour the way that pictures have it. */
+vec3 encoded(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+
 void main() {
-  vec2 p = place, uv = p / vec2(2.5, 1.35) + 0.5;
+  vec2 p = place, uv = p / TILE + 0.5;
+  // The corners of the tile are left plain, because detail that is never seen would only make the picture larger.
+  if (!covered(p)) {
+    colour = vec4(encoded(tone), 1.0);
+    return;
+  }
   vec4 here = texture(relief, uv);
   float h = here.x, chip = here.y, crack = here.z, hole = here.w;
   float right = texture(relief, uv + vec2(texel.x, 0)).x, left = texture(relief, uv - vec2(texel.x, 0)).x;
   float up = texture(relief, uv + vec2(0, texel.y)).x, down = texture(relief, uv - vec2(0, texel.y)).x;
-  vec2 step2 = 2.0 * texel * vec2(2.5, 1.35);
+  vec2 step2 = 2.0 * texel * TILE;
   vec3 face = normalize(vec3(-(right - left) / step2.x, -(up - down) / step2.y, 1.0));
   // How far this is below what surrounds it, which is where dirt settles and light does not reach.
   float sunk = clamp((textureLod(relief, uv, 3.5).x - h) / 0.004, -1.0, 1.0);
 
   bool end = ending(p), top = below(p) < 0.0;
   vec2 at = facing(p);
-  float y = level(p), rough = 0.9;
+  float y = level(p);
   float grit = noise(p * 250.0, 5.0), sand = noise(p * 130.0, 4.0);
 
   // --- The concrete itself ---
@@ -324,22 +353,9 @@ void main() {
 
   float paint = painted(p) * (1.0 - chip) * (1.0 - 0.8 * hole);
   c = mix(c, vec3(0.74, 0.735, 0.7) * (0.94 + 0.1 * blot + 0.05 * grit), paint * 0.93);
-  rough = mix(rough, 0.62, paint);
-  if (NUMBER > 0.0 && !end && !top) {
-    // The number is the right way up from outside, whichever side it is on.
-    vec2 stencil = vec2(p.x * -sign(p.y) / 0.62 + 0.5, (at.y - 0.085) / 0.155);
-    if (all(greaterThan(stencil, vec2(0.0))) && all(lessThan(stencil, vec2(1.0)))) {
-      float ink = textureLod(letters, vec2(stencil.x, 1.0 - (row + stencil.y) / 20.0), 1.0).r;
-      float kept = mix(0.2, 0.86, NUMBER);
-      c = mix(c, vec3(0.025, 0.027, 0.03), ink * (1.0 - chip) * smoothstep(kept + 0.08, kept - 0.08, fbm(p * 46.0, 92.0, 3)) * smoothstep(0.0, 0.2, NUMBER) * 0.88);
-    }
-  }
-
-  vec4 small = stones(p, 104.0, 7.0), large = stones(p, 58.0, 8.0);
-  float worn = eroded(p) * (1.0 - mend), bare = smoothstep(small.z * 0.8 + 0.08, small.z * 0.8 + 0.22, worn);
+  vec4 large = stones(p, 58.0, 8.0);
   // Gravel is a mixture of grey, brown, and pale stones.
   #define GRAVEL(r) (r < 0.45 ? vec3(0.3, 0.3, 0.29) : r < 0.68 ? vec3(0.36, 0.285, 0.2) : r < 0.86 ? vec3(0.53, 0.5, 0.44) : vec3(0.15, 0.15, 0.155))
-  c = mix(c, mix(c * vec3(0.72, 0.7, 0.66), GRAVEL(small.w) * (0.85 + 0.4 * grit), smoothstep(0.1, 0.5, small.x)), bare * 0.86);
   // Inside a chip the concrete is cleaner, with larger stones.
   vec3 broken = mix(tone * vec3(0.7, 0.7, 0.71), GRAVEL(large.w) * 1.12, smoothstep(0.25, 0.6, large.x) * step(large.z, 0.7)) * (0.8 + 0.45 * grit);
   c = mix(c, broken, chip);
@@ -356,7 +372,7 @@ void main() {
       // Look for a crack further up, because lime runs down from it.
       float d = float(i) * 0.016;
       vec2 above = end ? vec2(p.x - sign(p.x) * d, p.y) : vec2(p.x, p.y - sign(p.y) * d);
-      seep = max(seep, smoothstep(0.004, 0.0, texture(relief, above / vec2(2.5, 1.35) + 0.5).z) * (1.0 - float(i) / 8.0));
+      seep = max(seep, smoothstep(0.004, 0.0, textureLod(relief, above / TILE + 0.5, 0.0).z) * (1.0 - float(i) / 8.0));
     }
     float crust = seep * smoothstep(0.35, 0.7, noise(vec2(at.x * 60.0, at.y * 7.0), 111.0) + 0.3 * (fbm(p * 12.0, 112.0, 3) - 0.4));
     // Some comes over the top edge as well, in more places the more of it there is.
@@ -391,7 +407,7 @@ void main() {
       // The loops go in at 2 heights, which are different at each end.
       for (int i = 0; i < 4; i++) {
         float height = (p.x > 0.0 ? 0.21 : 0.27) + 0.12 * float(i / 2);
-        rust = max(rust, run(vec2(p.y, below(p)), vec2(i % 2 == 0 ? -0.045 : 0.045, 0.484 - height), 0.015, 0.13, 150.0 + float(i) * 3.0));
+        rust = max(rust, run(vec2(p.y, below(p)), vec2(i % 2 == 0 ? -0.045 : 0.045, TOP - height), 0.015, 0.13, 150.0 + float(i) * 3.0));
       }
     } else {
       for (int i = 0; i < 2; i++) {
@@ -436,7 +452,6 @@ void main() {
       float rub = smoothstep(0.24, 0.66, noise(vec2(p.x * 75.0, p.y * 210.0), 172.0) + 0.24 * (1.0 - abs(along)) - 0.2 * max(0.0, sunk));
       float mark = smoothstep(1.0, 0.55, abs(across)) * smoothstep(1.0, 0.35, abs(along)) * tread * rub * mix(0.45, 1.0, fract(r.x * 11.0));
       c = mix(c, vec3(0.022, 0.022, 0.024), min(0.88, mark));
-      rough = mix(rough, 0.72, mark);
     }
     for (int i = 0; i < 10; i++) {
       vec3 r = rand(vec2(i, 6), 180.0), q = rand(vec2(i, 7), 180.0);
@@ -451,32 +466,9 @@ void main() {
     }
   }
 
-  // --- Whatever grows on it ---
-  if (MOSS > 0.0) {
-    float film = smoothstep(0.36, 0.95, damp(p) * 0.75 + fbm(p * 5.0, 190.0, 5) * 0.6);
-    c = mix(c, c * vec3(0.46, 0.53, 0.3), film * MOSS * 0.7);
-    float moss = mossy(p, max(hole, smoothstep(0.006, 0.0, crack))), tuft = fbm(p * 95.0, 72.0, 3);
-    c = mix(c, mix(vec3(0.03, 0.041, 0.014), vec3(0.15, 0.17, 0.055), tuft * tuft * 1.7) * (0.8 + 0.4 * fbm(p * 11.0, 191.0, 2)), moss * 0.94);
-    rough = mix(rough, 1.0, moss);
-  }
-  if (LICHEN > 0.0) {
-    vec2 q = p * 9.0, cell = floor(q);
-    for (int i = 0; i < 9; i++) {
-      vec2 near = cell + vec2(i % 3 - 1, i / 3 - 1);
-      vec3 r = rand(near, 200.0), s = rand(near, 201.0);
-      if (s.x > LICHEN * 0.5) continue;
-      vec2 away = q - near - 0.25 - 0.5 * r.xy;
-      float size = mix(0.1, 0.44, r.z * r.z), far = length(away) / size + (fbm(q * 5.0, 202.0, 4) - 0.5) * 0.9;
-      // A patch grows outwards, and dies back in the middle.
-      float ring = smoothstep(1.0, 0.82, far) * mix(0.45, 1.0, smoothstep(0.1, 0.75, far)) * smoothstep(0.2, 0.5, noise(p * 150.0, 203.0) + 0.24);
-      c = mix(c, (s.y < 0.5 ? vec3(0.36, 0.41, 0.29) : s.y < 0.8 ? vec3(0.78, 0.78, 0.7) : vec3(0.55, 0.33, 0.05)) * (0.75 + 0.5 * grit), ring * 0.85 * (1.0 - chip));
-    }
-  }
-
   // The road hides the sky from the foot of a barrier.
   c *= mix(0.72, 1.0, smoothstep(0.0, 0.09, y));
   c *= 1.0 + 0.09 * smoothstep(0.012, 0.0, edge(p)) * (1.0 - chip);
 
-  colour = vec4(max(c, vec3(0.004)), clamp(rough, 0.05, 1.0));
-  normal = vec4(face * 0.5 + 0.5, 1.0);
+  colour = vec4(encoded(max(c * clamp(relit(p, face), 0.4, 1.8), vec3(0.004))), 1.0);
 }`;

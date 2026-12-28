@@ -15,7 +15,7 @@ const models = (['cabrio', 'car', 'truck'] as const).flatMap(kind => VEHICLES[ki
 const boxOf = (object: Object3D) => new Box3().setFromObject(object, true);
 
 const blank = new Texture();
-const edge = barriers({ concrete: blank, steel: blank, sheeting: blank });
+const edge = barriers({ steel: blank, sheeting: blank });
 edge.updateMatrixWorld();
 
 describe('the edge of the board', () => {

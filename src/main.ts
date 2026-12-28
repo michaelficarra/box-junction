@@ -7,7 +7,10 @@ import { DEFAULT_FILTERS, pickLevel, type Bucket, type Filters } from './catalog
 import { readLink, replay } from './game/link.ts';
 import { LevelClient } from './levels/client.ts';
 import type { Level, LinkProblem } from './levels/library.ts';
+import concreteSmall from './render/concrete-small.webp';
+import concrete from './render/concrete.webp';
 import { loadVehicles } from './render/models.ts';
+import { loadConcrete } from './render/scenery.ts';
 import { openAbout } from './ui/about.ts';
 import { BoardView } from './ui/board-view.ts';
 import { announce, find } from './ui/dom.ts';
@@ -39,12 +42,18 @@ let game: Game | null = null;
 /** Counts the levels that were asked for, so that only the last one is shown if several are on their way. */
 let requests = 0;
 
-/** Loads the vehicles' models, unless that has already been done. */
-const vehicles = () => loadVehicles(async path => {
-  const response = await fetch(new URL(`${import.meta.env.BASE_URL}${path}`, document.baseURI));
+async function download(path: string): Promise<Response> {
+  const response = await fetch(new URL(path, document.baseURI));
   if (!response.ok) throw new Error(`${path} could not be fetched: ${response.status}`);
-  return new Uint8Array(await response.arrayBuffer());
-});
+  return response;
+}
+
+/** Loads the vehicles' models, unless that has already been done. */
+const vehicles = () => loadVehicles(async path => new Uint8Array(await (await download(`${import.meta.env.BASE_URL}${path}`)).arrayBuffer()));
+/** Whether the screen is too small, or not sharp enough, to show all of the detail in the large picture of the concrete. */
+const small = Math.min(screen.width, screen.height) * Math.min(devicePixelRatio, 2) < 1000;
+/** Loads the picture of the barriers' concrete, unless that has already been done. The game can do without it. */
+const scenery = () => loadConcrete(async () => (await download(small ? concreteSmall : concrete)).blob()).catch((error: unknown) => { console.warn(error); });
 
 /** Keeps the address up to date with the game. */
 function updateAddress(): void {
@@ -66,7 +75,7 @@ async function show(request: Promise<Level | LinkProblem>, { moves = '', separat
   const slow = setTimeout(() => { if (number === requests) say('Loading a level…', true); }, SLOW);
   let problem: string | null = null;
   try {
-    const [level] = await Promise.all([request, vehicles()]);
+    const [level] = await Promise.all([request, vehicles(), scenery()]);
     if (number !== requests) return null;
     if (typeof level === 'string') problem = PROBLEMS[level];
     else {

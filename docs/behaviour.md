@@ -127,6 +127,7 @@ These words have a particular meaning here:
 - **10.4** If the browser cannot draw in 3D, the page explains that, and hides everything that needs a board.
 - **10.5** The board comes back by itself after the browser takes its graphics memory away.
 - **10.6** Without JavaScript, the page says that the game needs it.
+- **10.7** If only the picture of the barriers' concrete is missing, a level opens without it, and can be played.
 
 ## 11. The page
 
