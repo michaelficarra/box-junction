@@ -23,7 +23,10 @@ gold.onBeforeCompile = shader => {
     varying vec3 onBody;
     uniform samplerCube around;
 
-    /** Returns 3 random numbers from -0.5 to 0.5, which are always the same for the same cell. */
+    /**
+     * Returns 3 random numbers from -0.5 to 0.5, which are always the same for the same cell. This is the pcg3d function by Mark
+     * Jarzynski and Marc Olano: https://github.com/markjarzynski/PCG3D
+     */
     vec3 scatter(vec3 cell) {
       uvec3 v = uvec3(ivec3(cell) + 4096) * 1664525u + 1013904223u;
       v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;

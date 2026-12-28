@@ -2,6 +2,7 @@
  * The name and body colour of each vehicle, in the order that a level uses them. The first 7 are accents of the Tomorrow
  * Night colour scheme, ordered so that each one contrasts with those before it, and most of the rest are lighter or deeper
  * shades of them. The yellow comes last, because it is the closest to the cabrio's gold.
+ * The scheme is by Chris Kempson: https://github.com/chriskempson/tomorrow-theme
  */
 export const COLOURS: readonly (readonly [name: string, hex: string])[] = [
   ['Seafoam', '#8abeb7'], ['Coral', '#cc6666'], ['Lilac', '#b294bb'], ['Apricot', '#de935f'], ['Pistachio', '#b5bd68'],

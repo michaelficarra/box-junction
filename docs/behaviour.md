@@ -132,6 +132,7 @@ These words have a particular meaning here:
 
 ## 11. The page
 
-- **11.1** About explains the rules, the keys, and how to tilt the view and turn the board, and credits the sources of the levels and the open-source work in the game, with links.
+- **11.1** About explains the rules, the keys, and how to tilt the view and turn the board, credits the sources of the levels and the open-source work in the game, and links to the game's own code.
 - **11.2** About closes with its Close button, the Escape key, or a click outside it, and then gives back the focus.
 - **11.3** The game asks for nothing from any other site.
+- **11.4** The licences that About links to cover all of the open-source work in the game, and nothing else.

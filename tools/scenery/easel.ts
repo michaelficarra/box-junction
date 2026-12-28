@@ -3,7 +3,10 @@ import { GLSL3, Mesh, OrthographicCamera, PlaneGeometry, RawShaderMaterial, Scen
 /** A pair of numbers: across, and then down. */
 type Pair = readonly [number, number];
 
-/** Random numbers for a shader, which are the same every time. It has to have a number called `seed`. `salt` tells 1 use of them from another. */
+/**
+ * Random numbers for a shader, which are the same every time. It has to have a number called `seed`. `salt` tells 1 use of them from another.
+ * This is the pcg3d function by Mark Jarzynski and Marc Olano: https://github.com/markjarzynski/PCG3D
+ */
 export const RANDOM = `
 vec3 rand(vec2 cell, float salt) {
   uvec3 v = uvec3(ivec3(int(cell.x), int(cell.y), int(salt * 16.0) + int(seed) * 977)) * 1664525u + 1013904223u;

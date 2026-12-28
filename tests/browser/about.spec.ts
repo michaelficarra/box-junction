@@ -12,7 +12,8 @@ test('11.1: About explains the game, and credits its sources', async ({ game }) 
   await expect(dialog).toContainText('press Space to go through the vehicles');
   await expect(dialog).toContainText('To turn the board, drag the barriers or the road outside them. To tilt the view, scroll, drag up or down with Shift held, or move 2 fingers up or down.');
   await expect(dialog.getByRole('link', { name: 'research on sliding puzzles' })).toHaveAttribute('href', 'https://www.michaelfogleman.com/rush/');
-  await expect(dialog.getByRole('link', { name: 'code that goes with it' })).toHaveAttribute('href', 'https://github.com/fogleman/rush');
+  await expect(dialog.getByRole('link', { name: 'code that goes with the research' })).toHaveAttribute('href', 'https://github.com/fogleman/rush');
+  await expect(dialog.getByRole('link', { name: 'on GitHub' })).toHaveAttribute('href', 'https://github.com/michaelficarra/box-junction');
   const licences = await game.page.request.get(new URL((await dialog.getByRole('link', { name: 'open licences' }).getAttribute('href'))!, game.page.url()).href);
   expect(await licences.text()).toContain('SIL Open Font License');
 });

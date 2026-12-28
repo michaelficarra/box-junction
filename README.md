@@ -109,3 +109,5 @@ npm run scenery
 - Most of the vehicles' colours come from Chris Kempson's [Tomorrow Night](https://github.com/chriskempson/tomorrow-theme), or are shades of its colours.
 - The typefaces are [Barlow](https://github.com/jpt/barlow) and Barlow Condensed, by Jeremy Tribby, under the SIL Open Font License.
 - [three.js](https://threejs.org/) does the drawing.
+- The flakes in the cabrio's gold, and the wear on the barriers, are scattered by [PCG3D](https://github.com/markjarzynski/PCG3D), by Mark Jarzynski and Marc Olano.
+- [`public/licences.txt`](public/licences.txt) has the licences of all of this work, and of what three.js includes from others.

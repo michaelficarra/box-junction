@@ -65,7 +65,8 @@ export class Explorer {
     const toBoard = (state: number) => arrange(board.vehicles, board.cones, all.map(i => this.#position(state, i)));
 
     // Ties go to the lowest horizontal mask, and then to the lowest vertical mask, where the last cell is the highest bit.
-    // The published database breaks its ties in the same way, so this finds the same start for every level.
+    // The code behind the published database compares boards in the same way, so this finds the same start for every level:
+    // https://github.com/fogleman/rush
     const mask = (state: number, vehicles: readonly number[], cover: Int32Array) => vehicles.reduce((bits, i) => bits | cover[i * SIZE + this.#position(state, i)], 0);
     const compare = (x: number, y: number) => {
       for (const group of [across, down]) {
