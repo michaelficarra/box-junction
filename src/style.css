@@ -1,3 +1,15 @@
+/* Words stay blank until their typeface arrives, because seeing them change would be worse. index.html asks for all of these early. */
+@font-face { font-family: 'Barlow'; font-weight: 400; font-display: block; src: url('@fontsource/barlow/files/barlow-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 600; font-display: block; src: url('@fontsource/barlow/files/barlow-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 700; font-display: block; src: url('@fontsource/barlow/files/barlow-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 800; font-display: block; src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2') format('woff2'); }
+/* Blank words are as wide as they would be in the next typeface. These are ones that most devices have, scaled to be as wide as
+   Barlow, so that nothing moves when it arrives. The words appear in them if it never does. Firefox only uses them then, and
+   leaves other widths for the blank words, so the labels of the buttons must not wrap. */
+@font-face { font-family: 'Barlow stand-in'; font-weight: 400; size-adjust: 97%; src: local('Arial'), local('Roboto'), local('Liberation Sans'); }
+@font-face { font-family: 'Barlow stand-in'; font-weight: 600 700; size-adjust: 91%; src: local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'), local('Roboto-Bold'), local('Liberation Sans Bold'); }
+@font-face { font-family: 'Barlow Condensed stand-in'; font-weight: 800; size-adjust: 75%; src: local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'), local('Roboto-Bold'), local('Liberation Sans Bold'); }
+
 /* Everything is drawn on the road: white lettering, dark plates for buttons, and road-paint yellow for the main action only. */
 :root {
   color-scheme: dark;
@@ -21,8 +33,8 @@
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 html { overscroll-behavior: none; }
-body { position: relative; margin: 0; background: var(--road); color: var(--ink); font: 16px/1.4 Barlow, "Helvetica Neue", Arial, sans-serif; }
-h1, h3 { margin: 0; font: 800 26px/1.05 "Barlow Condensed", "Arial Narrow", sans-serif; }
+body { position: relative; margin: 0; background: var(--road); color: var(--ink); font: 16px/1.4 Barlow, "Barlow stand-in", sans-serif; }
+h1, h3 { margin: 0; font: 800 26px/1.05 "Barlow Condensed", "Barlow Condensed stand-in", sans-serif; }
 p { margin: 0; max-width: 68ch; text-wrap: pretty; }
 a { color: var(--accent); }
 .hidden { position: absolute; top: 0; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -59,7 +71,7 @@ h1 { font-size: 38px; line-height: .95; }
 
 .status { grid-area: status; position: relative; margin-top: -2px; text-align: right; font-variant-numeric: tabular-nums; }
 #moves { font-weight: 600; }
-#moves b { display: block; font: 800 84px/.85 "Barlow Condensed", "Arial Narrow", sans-serif; }
+#moves b { display: block; font: 800 84px/.85 "Barlow Condensed", "Barlow Condensed stand-in", sans-serif; }
 #best { color: var(--quiet); }
 
 .notice { grid-area: notice; position: relative; align-self: start; display: grid; gap: 8px; justify-items: end; }
@@ -73,7 +85,7 @@ h1 { font-size: 38px; line-height: .95; }
 .play { grid-area: play; }
 .next { grid-area: next; }
 #actions, .next { display: grid; gap: 8px; }
-#actions button, .next button { justify-content: start; }
+#actions button, .next button { justify-content: start; white-space: nowrap; }
 
 /* --- The solution -------------------------------------------------------------------------------------------------- */
 

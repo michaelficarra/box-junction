@@ -136,3 +136,4 @@ These words have a particular meaning here:
 - **11.2** About closes with its Close button, the Escape key, or a click outside it, and then gives back the focus.
 - **11.3** The game asks for nothing from any other site.
 - **11.4** The licences that About links to cover all of the open-source work in the game, and nothing else.
+- **11.5** The page has its own look from the first thing that it shows. Until its typefaces arrive, their words are blank, and nothing moves once they do.

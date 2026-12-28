@@ -1,8 +1,3 @@
-import '@fontsource/barlow/latin-400.css';
-import '@fontsource/barlow/latin-600.css';
-import '@fontsource/barlow/latin-700.css';
-import '@fontsource/barlow-condensed/latin-800.css';
-import './style.css';
 import { DEFAULT_FILTERS, pickLevel, type Bucket, type Filters } from './catalogue/search.ts';
 import { readLink, replay } from './game/link.ts';
 import { LevelClient } from './levels/client.ts';
