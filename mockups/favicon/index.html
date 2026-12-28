@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Box Junction favicon options</title>
+<meta name="claude:search" content="A page of 25 numbered favicon designs for Box Junction, a sliding-vehicle traffic puzzle. Each one is shown large, at 32 pixels, and at 16 pixels, on a light and a dark browser tab, with what it means and how well it reads at that size. A person shortlists the ones they like, compares them as tabs, and copies the numbers. It looks like British road signs. Also: icon review, logo options, tab icon mock-ups.">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Barlow:wght@400;600;700&display=swap">
+<style>
+:root { color-scheme: light dark; --page: light-dark(#ffffff, #23262b); --ink: light-dark(#1b2027, #ffffff); --quiet: light-dark(#4d555e, #c3c8ce); --line: light-dark(#cdd2d7, #4a4f57); --sign: #0f57a8; --paint: #f5c400; }
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; padding-bottom: 150px; background: var(--page); color: var(--ink); font: 17px/1.5 Barlow, 'Helvetica Neue', Arial, sans-serif; overflow-x: clip; }
+h1, h2 { margin: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; line-height: 1.05; text-wrap: balance; }
+h3, p { margin: 0; }
+img { display: block; }
+button { min-height: 44px; padding: 0 18px; border: 2px solid var(--line); border-radius: 8px; background: none; color: inherit; font: 700 16px Barlow, 'Helvetica Neue', Arial, sans-serif; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--paint); outline-offset: 2px; box-shadow: 0 0 0 2px #1b2027; }
+
+/* The heading is a road sign, with every icon pinned in a light and a dark browser below it. */
+header { padding: 14px 0; background: var(--sign); color: #fff; }
+header > div { max-width: 1240px; margin-inline: auto; padding: clamp(18px, 3vw, 36px) clamp(14px, 2vw, 26px); border: 3px solid #fff; border-radius: 14px; }
+h1 { font-size: clamp(38px, 6vw, 60px); }
+header p { margin-top: 10px; }
+.windows { display: grid; gap: 14px; margin-top: 22px; }
+.window { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); padding: 6px; border-radius: 10px; }
+.light { background: #fff; color: #1b2027; }
+.dark { background: #2b2c2f; color: #fff; }
+.window > * { display: grid; justify-items: center; gap: 5px; padding: 10px 0 6px; border-radius: 6px; color: inherit; font-size: 13px; font-weight: 600; line-height: 1; text-decoration: none; }
+.window a:hover { background: rgb(128 128 128 / 25%); }
+
+main { max-width: 1240px; margin-inline: auto; padding: 0 16px; }
+section > h2 { margin-top: 56px; font-size: 36px; }
+section > p { max-width: 68ch; margin-top: 6px; }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 36px 40px; margin-top: 24px; }
+article { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 20px; align-content: start; scroll-margin-top: 20px; }
+.sizes { display: grid; grid-template-columns: 1fr 1fr; align-self: start; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; }
+.sizes div { display: grid; justify-items: center; gap: 14px; padding: 14px 0; }
+.sizes span { display: flex; align-items: center; gap: 12px; }
+h3 { font-size: 21px; line-height: 1.25; }
+article p { margin-top: 6px; }
+article .small { color: var(--quiet); font-size: 16px; }
+article button { margin-top: 12px; }
+article button[aria-pressed=true] { border-color: var(--paint); background: var(--paint); color: #1b2027; }
+
+/* The shortlist stays in sight, as open tabs. */
+aside { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 16px; padding: 10px max((100vw - 1208px) / 2, 16px); background: #1b1e23; color: #fff; }
+.tabs { display: grid; gap: 6px; }
+.tabs[hidden] { display: none; }
+.strip { display: flex; gap: 2px; overflow-x: auto; border-radius: 8px; }
+.strip span { display: flex; flex: none; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 10px; font-size: 14px; white-space: nowrap; }
+.strip span + span { border-left: 1px solid rgb(128 128 128 / 45%); }
+aside button { border-color: var(--paint); background: var(--paint); color: #1b2027; }
+aside button:disabled { border-color: #83898f; background: none; color: #d5d8dc; cursor: default; }
+#said:empty { display: none; }
+#said { grid-column: 1 / -1; font-size: 15px; }
+textarea { grid-column: 1 / -1; width: 100%; padding: 8px; font: 16px Barlow, 'Helvetica Neue', Arial, sans-serif; }
+textarea[hidden] { display: none; }
+@media (max-width: 1268px) { header > div { margin-inline: 14px; } }
+@media (max-width: 520px) {
+  article { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  aside { grid-template-columns: minmax(0, 1fr); }
+  aside button:disabled { display: none; }
+}
+</style>
+</head>
+<body>
+<header><div>
+  <h1>Box Junction favicon options</h1>
+  <p>Here are 25 new designs, at the 16 pixels that a browser tab gives them. The last one in each row is today’s icon.</p>
+  <div class="windows"><nav class="window light" aria-label="Every option on a light tab"></nav><nav class="window dark" aria-label="Every option on a dark tab"></nav></div>
+</div></header>
+<main></main>
+<aside aria-label="Shortlist">
+  <p id="hint">Shortlist the ones you like, and they open here as tabs, side by side.</p>
+  <div class="tabs" hidden><div class="strip light"></div><div class="strip dark"></div></div>
+  <button type="button" id="copy" disabled>Copy shortlist</button>
+  <p id="said" role="status"></p>
+  <textarea id="text" rows="2" readonly hidden aria-label="Your shortlist"></textarea>
+</aside>
+<script>
+{
+  // Each option has the name of its file, its own name, what it means, and how it holds up in a tab.
+  const groups = [
+    ['The name', 'A box junction is a square of crossed yellow lines on the road, where 2 roads meet. The rule is to stay out of it until your way off it is clear.', [
+      ['yellow-box', 'The yellow box', 'The road marking that the game is named after, as it is painted. Its rule is the puzzle too: the cabrio cannot go until its exit is clear.', 'The frame stays sharp. The lines inside it blur together on an ordinary screen.'],
+      ['crossroads', 'The crossroads', 'A box junction where it belongs, in the middle of a crossing. Traffic from every side wants the same square, which is how a jam begins.', 'Busy. The yellow square survives, but the white dashes turn grey.'],
+      ['turned-box', 'The turned box', 'Turn a box junction by 45°, and the cross inside it becomes a crossroads. It stands for the board, which turns as well, and it recalls the yellow diamond that marks a priority road in much of Europe.', 'Clear, and its slanted outline stands out among square icons. The dark edge fades on a dark tab.'],
+      ['box-box', 'A box with a junction on it', 'The name taken literally: a box, with the yellow marking on its lid. It suggests a puzzle box, which only opens once you know how.', 'Clear, but it could pass for a parcel.'],
+      ['letter-b', 'B for Box', 'The letter is parked like a level, with a truck for the upright and 2 more vehicles for the curves. The gold one is the cabrio.', 'Reads as a B, but no longer as vehicles.'],
+      ['crossed-x', 'The X', 'This is 3 things at once: the cross in the box, the X in EXIT, and 2 vehicles in each other’s way. The gold one is on top, because it is the one that gets through.', 'Bold, but an X can look like a close button, and the blue dims on a dark tab.'],
+    ]],
+    ['The cabrio', 'It is the only gold vehicle, and the only one that has to leave.', [
+      ['from-above', 'From above', 'The cabrio as players see it, from straight overhead with the roof down. The slant makes it look as if it is already on its way.', 'Clear. The car fills more of the square here than in any other view from above.'],
+      ['breaking-out', 'Breaking out', 'The moment that a level is solved. The square is the board, in the blue of a direction sign, and the cabrio drives right off its edge.', 'Clear, and the nose that sticks out sets it apart from a plain square.'],
+      ['face', 'A friendly face', 'The car as a character. A puzzle about traffic could feel like a chore, and this makes it a favour for somebody who is glad of the help.', 'The clearest car of them all, although the smile is only a dash.'],
+      ['profile', 'Side on', 'The roof is down, and nothing is in the way. This is the drive that the traffic is keeping you from.', 'The shape of the car holds. The seat and the windscreen nearly vanish.'],
+      ['open-road', 'The open road', 'What is on the other side of the exit: a clear road, under a sun in the cabrio’s gold. It is the reward instead of the problem.', 'Clear, but it says “sunrise” sooner than “puzzle”.'],
+    ]],
+    ['The puzzle', 'Vehicles only slide along their own length, so each one is in another’s way.', [
+      ['jam', 'The jam', 'A small level from above, in the colours of the game’s own vehicles. There is only 1 gap in it, so there is only 1 place to begin.', 'Still a board full of blocks, but the gold one is no longer special.'],
+      ['blocked', 'Blocked', 'The whole problem in 2 vehicles. The cabrio wants to go right, and a truck is parked across its way.', 'Clear and simple, with 2 shapes in 2 colours.'],
+      ['making-way', 'Making way', 'The answer to Blocked. The other vehicles have slid apart, each along its own length, and the cabrio goes between them.', 'The cabrio is clear. The other 2 become stubs at the edges.'],
+      ['gridlock', 'Gridlock', 'Each of the 4 vehicles stops the next one, all the way round, with a piece of gold shut in the middle. A ring has no obvious place to start, and neither does a hard level.', 'The sharpest of them all, because every edge falls on a whole pixel.'],
+      ['both-ways', 'Back and forth', 'The only move in the game. A vehicle goes forwards or backwards along its own length, and never sideways.', 'The arrows are thin, and fade on an ordinary screen.'],
+      ['tilted-board', 'The tilted board', 'The game’s own view when it leans back, with the models standing up from the road and a truck across the cabrio’s way.', 'The weakest at this size, where it blurs into a small heap of colours.'],
+    ]],
+    ['Road signs', 'Each of these starts from a real sign whose meaning suits the game.', [
+      ['one-way-out', 'One way out', 'A round blue sign gives an order, and this one says to go right. The exit is on the right in every level, and nothing else will do.', 'Very clear, but an arrow alone says little about the game.'],
+      ['right-of-way', 'Right of way', 'The sign for a narrow road where 1 direction goes first. The large gold arrow is the cabrio, and the small red one is everything that has to move back for it.', 'Clear, and the arrows still differ in size.'],
+      ['junction-ahead', 'Junction ahead', 'The warning sign for a crossroads, with a yellow box in the middle of it. It warns you, not very seriously, that what comes next needs some thought.', 'Clear enough to be taken for an error.'],
+      ['clearway', 'Clearway', 'On British roads, a blue disc with a red ring and a red cross marks a clearway, where nobody may stop. The game is all about clearing a way. Here, the cross is as yellow as the one in the box.', 'Very clear, although an X can suggest closing something.'],
+      ['chevrons', 'Chevrons', 'The boards on a sharp bend, which show the way when it is hard to see. They get brighter towards the exit, like a cabrio picking up speed.', 'Clear, but it looks like a fast-forward button.'],
+    ]],
+    ['The board', 'These are the things that do not move.', [
+      ['gap', 'The gap', 'A level at its simplest: a wall of concrete barriers all the way round, 1 gap in it, and the cabrio on its way through.', 'Clear. The wall and the car keep their shapes.'],
+      ['cone', 'The cone', 'The most stubborn thing on the board, because no move will ever shift it. Its sides have the 7° slope that you chose.', 'Clear to anybody, but the icon of the VLC media player is a cone too.'],
+      ['cone-above', 'The cone from above', 'The same cone, as the game shows it. It takes a moment to see what it is, and then it is obvious, like the move that you were missing.', 'Clear, but most people will see a target.'],
+    ]],
+  ];
+  const find = selector => document.querySelector(selector);
+  const image = (file, size) => `<img src="icons/${file}.svg" width="${size}" height="${size}" alt="">`;
+  const options = groups.flatMap(([, , list]) => list).map(([file, name], i) => ({ file, name, number: i + 1 }));
+  const numbered = Object.fromEntries(options.map(option => [option.file, option]));
+
+  for (const row of document.querySelectorAll('.window')) {
+    row.innerHTML = options.map(({ file, name, number }) => `<a href="#${file}" title="${name}">${image(file, 16)}${number}</a>`).join('')
+      + `<span title="Today’s icon">${image('today', 16)}now</span>`;
+  }
+  find('main').innerHTML = groups.map(([title, about, list]) => `<section><h2>${title}</h2><p>${about}</p><div class="options">${list.map(([file, name, meaning, small]) => `
+    <article id="${file}">
+      <div class="sizes">${['light', 'dark'].map(shade => `<div class="${shade}">${image(file, 72)}<span>${image(file, 32)}${image(file, 16)}</span></div>`).join('')}</div>
+      <div><h3>${numbered[file].number}. ${name}</h3><p>${meaning}</p><p class="small"><b>In a tab:</b> ${small}</p>
+      <button type="button" data-file="${file}" aria-pressed="false" aria-label="Shortlist ${numbered[file].number}, ${name}">Shortlist</button></div>
+    </article>`).join('')}</div></section>`).join('');
+
+  // The shortlist is only a convenience, so it does without storage where there is none.
+  const KEY = 'favicon-shortlist';
+  let chosen = [];
+  try { chosen = JSON.parse(localStorage.getItem(KEY) ?? '[]').filter(file => file in numbered); } catch { /* It starts empty. */ }
+  const show = () => {
+    for (const button of document.querySelectorAll('[data-file]')) {
+      const on = chosen.includes(button.dataset.file);
+      button.setAttribute('aria-pressed', on);
+      button.textContent = on ? 'Shortlisted' : 'Shortlist';
+    }
+    for (const strip of document.querySelectorAll('.strip')) strip.innerHTML = chosen.map(file => `<span>${image(file, 16)}Box Junction (${numbered[file].number})</span>`).join('');
+    find('#hint').hidden = chosen.length > 0;
+    find('.tabs').hidden = chosen.length === 0;
+    find('#copy').disabled = chosen.length === 0;
+    find('#said').textContent = '';
+    find('#text').hidden = true;
+  };
+  find('main').addEventListener('click', ({ target }) => {
+    const file = target.closest('[data-file]')?.dataset.file;
+    if (!file) return;
+    chosen = chosen.includes(file) ? chosen.filter(other => other !== file) : [...chosen, file];
+    try { localStorage.setItem(KEY, JSON.stringify(chosen)); } catch { /* It lasts until the page closes. */ }
+    show();
+  });
+  find('#copy').addEventListener('click', async () => {
+    const text = `Box Junction favicon shortlist: ${chosen.map(file => `${numbered[file].number} (${numbered[file].name})`).join(', ')}.`;
+    const box = find('#text');
+    box.value = text;
+    try {
+      await navigator.clipboard.writeText(text);
+      box.hidden = true;
+      find('#said').textContent = 'Copied. Paste it into your chat with Claude.';
+    } catch {
+      // Some browsers refuse, and then the text can still be copied by hand.
+      box.hidden = false;
+      box.select();
+      find('#said').textContent = 'Your browser would not copy this, so copy it from here:';
+    }
+  });
+  show();
+}
+</script>
+</body>
+</html>
