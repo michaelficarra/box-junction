@@ -52,3 +52,9 @@ The settings that were chosen, on 27 December 2026, leave out bare gravel, moss,
 The road was grey with specks. This page had 8 finer surfaces for it, from new blacktop to bare chippings, a slider for how much there is of each of 21 types of wear, and sliders for its shade, warmth, and stones. It runs at commit `371c9b25`, in `mockups/asphalt/`.
 
 The settings that were chosen, on 27 December 2026, are for a dark, warm road of aged asphalt, with 12 of the types of wear. The strongest are fine cracks, oil, and damp. They are all in `tools/scenery/asphalt/surface.ts`, and the shuffle is the page's first.
+
+## The cabrio's gold
+
+The gold was a plain yellow metal with soft highlights. This page had 8 golds to start from, with 18 levels for their colour, surface, reflections, and highlights. Each one stood between the cabrio of the time and any of the other cars. It runs at commit `dbccccf7`, in `mockups/gold/`.
+
+The settings that were chosen, on 27 December 2026, are for a deeper gold with sharper reflections, a trace of metal flakes, and a few glints of the sun. The vehicles, the barriers, and the road show up in it too. All of this is in `src/render/gold.ts`.

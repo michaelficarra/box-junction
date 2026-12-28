@@ -508,39 +508,23 @@ function wear(context: CanvasRenderingContext2D, random: () => number, left: num
 
 // --- Reflections ------------------------------------------------------------------------------------------------
 
-/** A glowing box for shiny surfaces to reflect. `turn` is in radians, around the vertical. */
-type Panel = readonly [x: number, y: number, z: number, width: number, height: number, depth: number, brightness: number, turn?: number];
-
-/** Builds surroundings out of panels. `blur` is in radians. */
-function surroundings(renderer: WebGLRenderer, background: string, panels: readonly Panel[], blur: number): Texture {
+/** What paint, glass, and chrome reflect: a bright sky, with panels around the horizon for when the view is tilted. */
+export function sky(renderer: WebGLRenderer): Texture {
   const scene = new Scene();
-  scene.background = new Color(background);
-  for (const [x, y, z, width, height, depth, brightness, turn = 0] of panels) {
-    const mesh = new Mesh(new BoxGeometry(width, height, depth), new MeshBasicMaterial({ color: new Color(brightness, brightness, brightness * 0.95) }));
-    mesh.position.set(x, y, z);
-    mesh.rotation.y = turn;
-    scene.add(mesh);
+  scene.background = new Color('#7f8ea0');
+  // Each is a glowing box, in the order x, y, z, width, height, depth, brightness.
+  for (const [x, y, z, width, height, depth, brightness] of [
+    [0, 9, 0, 1.3, 0.2, 14, 1.5], [-1.9, 9, 0, 0.8, 0.2, 14, 9], [2.3, 9, 0, 0.9, 0.2, 14, 7],
+    [-5.5, 7, -3, 1.6, 0.2, 7, 8], [7, 8, 2, 1.6, 0.2, 8, 5], [0, 7, 7, 8, 0.2, 1.2, 5], [0, 7, -8, 9, 0.2, 1.4, 4],
+    [0, 2.5, 11, 16, 3, 0.2, 2.4], [0, 2.5, -11, 16, 3, 0.2, 2.4], [12, 2.5, 0, 0.2, 3, 16, 2.4], [-12, 2.5, 0, 0.2, 3, 16, 2.4],
+    [0, -4, 0, 20, 0.2, 20, 0.25],
+  ]) {
+    const panel = new Mesh(new BoxGeometry(width, height, depth), new MeshBasicMaterial({ color: new Color(brightness, brightness, brightness * 0.95) }));
+    panel.position.set(x, y, z);
+    scene.add(panel);
   }
   const generator = new PMREMGenerator(renderer);
-  const { texture: map } = generator.fromScene(scene, blur);
+  const { texture: map } = generator.fromScene(scene, 0.01);
   generator.dispose();
   return map;
 }
-
-/** What paint, glass, and chrome reflect: a bright sky, with panels around the horizon for when the view is tilted. */
-export const sky = (renderer: WebGLRenderer) => surroundings(renderer, '#7f8ea0', [
-  [0, 9, 0, 1.3, 0.2, 14, 1.5], [-1.9, 9, 0, 0.8, 0.2, 14, 9], [2.3, 9, 0, 0.9, 0.2, 14, 7],
-  [-5.5, 7, -3, 1.6, 0.2, 7, 8], [7, 8, 2, 1.6, 0.2, 8, 5], [0, 7, 7, 8, 0.2, 1.2, 5], [0, 7, -8, 9, 0.2, 1.4, 4],
-  [0, 2.5, 11, 16, 3, 0.2, 2.4], [0, 2.5, -11, 16, 3, 0.2, 2.4], [12, 2.5, 0, 0.2, 3, 16, 2.4], [-12, 2.5, 0, 0.2, 3, 16, 2.4],
-  [0, -4, 0, 20, 0.2, 20, 0.25],
-], 0.01);
-
-/**
- * What the cabrio's gold reflects: a warm, dim studio, with 1 broad and 1 narrow light slanting overhead. A smooth panel
- * gathers in a wide sweep of its surroundings, so more lights than this would look like wood grain. Reflections depend
- * on where the cabrio is, so the highlights slide across it as it drives.
- */
-export const studio = (renderer: WebGLRenderer) => surroundings(renderer, '#a5997f', [
-  [0, 9.4, 0, 12, 0.2, 14, 0.62], [-2.3, 9, 0, 1.7, 0.2, 18, 2.6, 0.6], [2.6, 9, 0, 0.6, 0.2, 18, 4.5, 0.6],
-  [0, 3.2, 11, 18, 1.8, 0.2, 5], [0, 3.2, -11, 18, 1.8, 0.2, 5], [12, 3, 0, 0.2, 1.6, 16, 4], [-12, 3, 0, 0.2, 1.6, 16, 4],
-], 0.05);

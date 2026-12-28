@@ -105,6 +105,7 @@ These words have a particular meaning here:
 - **8.9** EXIT is painted on the way out, facing the cabrio's driver, with an arrow above it that points out.
 - **8.10** The board stays the same size and in the same place while it turns.
 - **8.11** The shape of a mouse's pointer shows what a drag would do: move a vehicle, turn the board, tilt the view while Shift is held, or nothing.
+- **8.12** The cabrio's gold reflects the vehicles around it, and the reflections change as those vehicles move.
 
 ## 9. Accessibility
 

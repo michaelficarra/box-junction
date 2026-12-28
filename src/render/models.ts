@@ -1,7 +1,8 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, type MeshPhysicalMaterial, type Object3D } from 'three';
 import type { Kind, Vehicle } from '../engine/board.ts';
-import { GOLD, shades } from './colours.ts';
+import { shades } from './colours.ts';
 import { decodeModel, modelPath, PARTS, type Mesh as Shape, type Part } from './format.ts';
+import { gold } from './gold.ts';
 import { coated } from './materials.ts';
 
 /** Every model, by the kind of vehicle that it can stand for: what to call it, and which file it is in. */
@@ -12,9 +13,6 @@ export const VEHICLES: Readonly<Record<Kind, readonly { name: string; file: stri
 };
 
 // --- Materials --------------------------------------------------------------------------------------------------
-
-/** The cabrio's metallic gold. Bare metal has no colour beyond its reflections, so the scenery gives it surroundings to reflect. */
-export const gold = coated({ color: GOLD, metalness: 1, roughness: 0.11, clearcoat: 0.3, clearcoatRoughness: 0.04 });
 
 /** What each part is made of, apart from those that are painted in a vehicle's own colour. */
 const SHARED: Readonly<Partial<Record<Part, MeshPhysicalMaterial>>> = {

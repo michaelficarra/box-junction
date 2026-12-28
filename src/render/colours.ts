@@ -10,7 +10,7 @@ export const COLOURS: readonly (readonly [name: string, hex: string])[] = [
 ];
 
 /** The colour of the cabrio, which no level uses for anything else. */
-export const GOLD = '#ebba30';
+export const GOLD = '#dc9f00';
 
 /** The shades that 1 vehicle is painted in. */
 export interface Paint {

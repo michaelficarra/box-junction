@@ -1,14 +1,15 @@
 import {
   type BufferGeometry, Color, DirectionalLight, Group, HemisphereLight, type Material, Mesh, MeshBasicMaterial, NeutralToneMapping, Path, PCFShadowMap,
-  PlaneGeometry, Scene, ShaderMaterial, Shape, ShapeGeometry, Vector2, WebGLRenderer,
+  PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Shape, ShapeGeometry, Vector2, WebGLRenderer, WebGLRenderTarget,
 } from 'three';
 import { SIZE, type Board } from '../engine/board.ts';
 import { turnCone, type Look } from './appearance.ts';
 import { BoardCamera, type Area } from './camera.ts';
 import { lightFor } from './colours.ts';
 import { buildCone, cover } from './cone.ts';
-import { buildVehicle, gold, putOnBoard } from './models.ts';
-import { asphalt, barriers, markings, ribs, sheeting, sky, studio, SUN } from './scenery.ts';
+import { Shine } from './gold.ts';
+import { buildVehicle, putOnBoard } from './models.ts';
+import { asphalt, barriers, markings, ribs, sheeting, sky, SUN } from './scenery.ts';
 
 /** Where a pointer is in the window. */
 export type Pointer = Pick<PointerEvent, 'clientX' | 'clientY'>;
@@ -41,6 +42,13 @@ export class Stage {
   /** The marks on the road, by the length of the vehicle that they are for. */
   readonly #outlines = new Map([2, 3].map(length => [length, outline(length)]));
   readonly #lights = new Map([2, 3].map(length => [length, landingLight(length)]));
+  readonly #shine: Shine;
+  /** Everything that only the player sees: the marks on the road, and the glints on the cabrio. */
+  readonly #marks = new Group();
+  /** Somewhere to draw the scene when only its shadows matter, and a camera for that, which has nothing in view. */
+  readonly #nowhere = { target: new WebGLRenderTarget(1, 1), camera: new PerspectiveCamera(1, 1, 0.1, 1).translateY(-9) };
+  /** Whether anything has moved since the shadows and reflections were drawn, which stay the same until then. */
+  #moved = true;
   #vehicles: Group[] = [];
   /** The colour of the light that marks where each vehicle would land. */
   #lightColours: string[] = [];
@@ -55,6 +63,9 @@ export class Stage {
     renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    this.#shine = new Shine(renderer);
+    this.#marks.add(...this.#outlines.values(), ...this.#lights.values(), this.#shine.glints);
 
     const diamonds = sheeting();
     cover(diamonds);
@@ -69,13 +80,14 @@ export class Stage {
     Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
     sun.shadow.normalBias = 0.02;
     sun.shadow.radius = 5;
-    this.#scene.add(sun, sun.target, new HemisphereLight('#eaf3ff', '#8d8a80', 0.75), this.#barriers, asphalt(), markings(), this.#models, ...this.#outlines.values(), ...this.#lights.values());
+    this.#scene.add(sun, sun.target, new HemisphereLight('#eaf3ff', '#8d8a80', 0.75), this.#barriers, asphalt(), markings(), this.#models, this.#marks);
   }
 
   /** Prepares everything that is kept in graphics memory, which the browser can take away while the page is in the background. */
   restore(): void {
     this.#scene.environment = sky(this.#renderer);
-    gold.envMap = studio(this.#renderer);
+    this.#shine.restore();
+    this.#moved = true;
   }
 
   /** Puts a level's cones and vehicles on the board. */
@@ -96,6 +108,11 @@ export class Stage {
     });
     this.#models.add(...this.#vehicles);
     this.#lightColours = looks.map(({ colour }) => lightFor(colour));
+    this.#moved = true;
+    // Each finish needs a program for the screen, and another for the reflections. Browsers can prepare them all at once, as
+    // long as they hear about every one before the first is used.
+    this.#shine.prepare(this.#scene, this.#view.camera, [this.#marks]);
+    this.#renderer.compile(this.#scene, this.#view.camera);
   }
 
   draw({ positions, chosen, landing, clear, tilt, turn }: View): void {
@@ -107,6 +124,7 @@ export class Stage {
     if (this.#canvas.width !== across || this.#canvas.height !== down) this.#renderer.setSize(across, down, false);
     this.#view.frame(clear, { width, height }, tilt, turn);
 
+    this.#moved ||= positions.some((position, i) => position !== this.#positions[i]);
     this.#positions = positions;
     const { vehicles } = this.#board;
     const mark = (marks: ReadonlyMap<number, Mesh>, vehicle: number | null, position: number) => {
@@ -121,7 +139,21 @@ export class Stage {
     mark(this.#outlines, chosen, positions[chosen ?? 0]);
     mark(this.#lights, landing?.vehicle ?? null, landing?.position ?? 0);
     if (landing) (this.#lights.get(vehicles[landing.vehicle].length)!.material.uniforms.colour.value as Color).set(this.#lightColours[landing.vehicle]);
+    const cabrio = this.#vehicles[vehicles.findIndex(({ kind }) => kind === 'cabrio')];
+    if (this.#moved) this.#look(cabrio);
+    this.#shine.twinkle(cabrio, this.#view.camera);
     this.#renderer.render(this.#scene, this.#view.camera);
+  }
+
+  /** Brings the shadows up to date, and then the cabrio's reflections, which have those shadows in them. */
+  #look(cabrio: Group): void {
+    // Shadows are only drawn along with the scene.
+    this.#renderer.shadowMap.needsUpdate = true;
+    this.#renderer.setRenderTarget(this.#nowhere.target);
+    this.#renderer.render(this.#scene, this.#nowhere.camera);
+    this.#renderer.setRenderTarget(null);
+    this.#shine.look(this.#scene, cabrio, [this.#marks]);
+    this.#moved = false;
   }
 
   /** Finds the vehicle under a pointer. */

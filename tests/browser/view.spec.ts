@@ -1,3 +1,5 @@
+import { parseBoard } from '../../src/engine/board.ts';
+import { boardId } from '../../src/engine/id.ts';
 import { CAR, expect, OTHER, OUTSIDE, ROAD, test, type GamePage } from './page.ts';
 
 test.beforeEach(({ game }) => game.open());
@@ -116,6 +118,25 @@ test('8.4, 8.8: the road stays with the pointer when someone scrolls in the midd
   await expect(game.moves).toHaveText('0 moves');
   await game.dragAround(OUTSIDE, 1, () => game.scrollUp());
   await looksLike(game, turned).toBe(true);
+});
+
+test('8.12: the gold of the cabrio reflects a car beside it, until that car moves away', async ({ game }) => {
+  // The car is below the cabrio, where its shadow falls away from it.
+  await game.open(boardId(parseBoard('ooooooooooooAAooooBBoooooooooooooooo')));
+  await expect(game.best).toHaveText('Best possible: 1');
+  const [from, to] = [await game.inWindow([0.1, 2.1]), await game.inWindow([1.9, 2.9])];
+  const cabrio = async () => {
+    await game.picture();
+    return game.page.screenshot({ clip: { x: from.x, y: from.y, width: to.x - from.x, height: to.y - from.y } });
+  };
+  const beside = await cabrio();
+  await game.point([1, 3.5]);
+  await game.page.mouse.down();
+  await game.point([5, 3.5]);
+  expect(await game.alike(await cabrio(), beside)).toBe(false);
+  await game.point([1, 3.5]);
+  await game.page.mouse.up();
+  expect(await game.alike(await cabrio(), beside)).toBe(true);
 });
 
 test('8.8: the board stays wherever the drag leaves it, and can go all the way around', async ({ game }) => {
