@@ -46,16 +46,15 @@ export function buildCone(): Group {
     add(finish, surface);
   };
   round('rubber', [[0.41, 0], [0.42, 0.012], [0.415, 0.03], [0.33, 0.05], [0.3, 0.055]]);
-  round('plastic', [[0.315, 0.05], [0.32, 0.065], [0.312, 0.085], [0.302, 0.095], [0.297, 0.18], [0.29, 0.186]]);
+  round('plastic', [[0.315, 0.05], [0.32, 0.065], [0.312, 0.085], [0.302, 0.095], [0.2995, 0.18], [0.2925, 0.186]]);
   // The white bands do most of the narrowing, so that they also show from straight above.
-  const band = (edge: Parameters<typeof round>[1]) => round('band', edge, [18, 1.5]);
-  band([[0.287, 0.184], [0.247, 0.29]]);
-  round('plastic', [[0.246, 0.284], [0.254, 0.288], [0.254, 0.296], [0.246, 0.302], [0.242, 0.38], [0.236, 0.386]]);
-  band([[0.232, 0.384], [0.192, 0.49]]);
-  round('plastic', [[0.191, 0.484], [0.199, 0.488], [0.199, 0.496], [0.191, 0.502], [0.187, 0.565], [0.178, 0.579], [0.162, 0.585], [0, 0.585]]);
+  round('band', [[0.2915, 0.184], [0.2715, 0.29]], [19, 1.5]);
+  round('plastic', [[0.2705, 0.284], [0.28, 0.288], [0.28, 0.296], [0.274, 0.302], [0.272, 0.38], [0.2655, 0.386]]);
+  round('band', [[0.264, 0.384], [0.244, 0.49]], [22, 1.5]);
+  round('plastic', [[0.243, 0.484], [0.2525, 0.488], [0.2525, 0.496], [0.2465, 0.502], [0.2445, 0.565], [0.2355, 0.579], [0.2195, 0.585], [0, 0.585]]);
 
   // The handle is a flat bar from edge to edge. It is the top half of a slab with a long hole, which stands sunk into the drum.
-  const handle = surround({ rear: -0.165, front: 0.165, half: 0.048, radius: 0.03 }, { rear: -0.138, front: 0.138, half: 0.037, radius: 0.02 }, -0.029, 0.058, 0.006);
+  const handle = surround({ rear: -0.2225, front: 0.2225, half: 0.048, radius: 0.03 }, { rear: -0.1955, front: 0.1955, half: 0.037, radius: 0.02 }, -0.029, 0.058, 0.006);
   add('handle', handle.rotateX(Math.PI / 2), 0, 0.585);
   // The lamp stands upright on its battery, just clear of the handle, and its lens bulges on both sides.
   const [along, beside] = [-0.055, 0.074];

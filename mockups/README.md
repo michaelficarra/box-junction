@@ -58,3 +58,9 @@ The settings that were chosen, on 27 December 2026, are for a dark, warm road of
 The gold was a plain yellow metal with soft highlights. This page had 8 golds to start from, with 18 levels for their colour, surface, reflections, and highlights. Each one stood between the cabrio of the time and any of the other cars. It runs at commit `dbccccf7`, in `mockups/gold/`.
 
 The settings that were chosen, on 27 December 2026, are for a deeper gold with sharper reflections, a trace of metal flakes, and a few glints of the sun. The vehicles, the barriers, and the road show up in it too. All of this is in `src/render/gold.ts`.
+
+## Cones
+
+The sides of the cones used to lean 13.7° from upright. This page had a slider for that, with the cone of the time beside the adjustable one, from above and from the furthest tilt at once. It runs at commit `b574f9a5`, in `mockups/cones/`.
+
+The choice, on 27 December 2026, was half of that slope, with the bottom as wide as before and the top wider.
