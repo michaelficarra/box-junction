@@ -77,24 +77,24 @@ test('8.4: the up and down arrow keys tilt the view when no vehicle is chosen', 
   expect(await game.alike(await game.picture(), overhead)).toBe(true);
 });
 
-test('8.8: the road goes around the middle of the board with the pointer, from any side', async ({ game }) => {
-  const straight = await game.picture();
-  await game.board.focus();
-  for (let i = 0; i < 6; i++) await game.board.press('ArrowRight');
-  // The mark around the board that has the keyboard's focus would be in the picture.
-  await game.board.blur();
-  const quarter = await game.picture();
-  await game.board.focus();
-  for (let i = 0; i < 6; i++) await game.board.press('ArrowLeft');
-  // The last of these is on a barrier.
-  for (const place of [OUTSIDE, [3.5, -0.9], [-0.8, 3.5], [2.5, 6.9], [6.3, 5]] as const) {
+// A separate test for each place, because a slow computer can take over a second to draw each step of a drag.
+for (const [side, place] of [['the exit', OUTSIDE], ['the top', [3.5, -0.9]], ['the left', [-0.8, 3.5]], ['the bottom', [2.5, 6.9]], ['a barrier', [6.3, 5]]] as const) {
+  test(`8.8: the road goes around the middle of the board with the pointer, from ${side}`, async ({ game }) => {
+    const straight = await game.picture();
+    await game.board.focus();
+    for (let i = 0; i < 6; i++) await game.board.press('ArrowRight');
+    // The mark around the board that has the keyboard's focus would be in the picture.
+    await game.board.blur();
+    const quarter = await game.picture();
+    await game.board.focus();
+    for (let i = 0; i < 6; i++) await game.board.press('ArrowLeft');
     await game.dragAround(place, 1);
     await looksLike(game, quarter).toBe(true);
     await game.dragAround(place, -1);
     await looksLike(game, straight).toBe(true);
-  }
-  await expect(game.moves).toHaveText('0 moves');
-});
+    await expect(game.moves).toHaveText('0 moves');
+  });
+}
 
 test('8.8: a drag that begins on empty road inside the barriers does not turn the board, even if it goes outside them', async ({ game }) => {
   const straight = await game.picture();
