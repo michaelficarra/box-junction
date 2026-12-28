@@ -50,31 +50,41 @@ module skin(rings) {
 // Car body, lofted nose to tail.
 // row = [x, half width, underside z, shoulder z, centreline top z]
 // bow = how far the corners sweep back from the nose / tail in plan
-function _sec(r,d) = let(w=r[1]+d, b=r[2]-d, s=r[3]+d, t=r[4]+d, h=s-b,
-    half=[[w*.55,b],[w-4,b],[w-.7,b+1.6],[w-.5,b+h*.20],[w-1.0,b+h*.42],[w-.1,b+h*.72],[w-.7,s-2.2],[w-3.4,s-.1+(t-s)*.1],
-          [w*.80,s+(t-s)*.60],[w*.48,t-.15],[0,t+.25]])
+// full = [belt z, half width at the belt, x where the door skin ends in front, and behind]: around those two places the
+// shoulder takes the section of the door skin, then eases back to its own over the next 26 units, so no groove forms
+function _full(x,F) = F==undef ? 0 : max(ramp((F[2]+34-x)/26)*ramp((x-F[2]+13)/9), F[3]==undef ? 0 : ramp((x-F[3]+30)/20)*ramp((F[3]+13-x)/9));
+function _sec(r,d,F) = let(k=_full(r[0],F), w=r[1]+d, b=r[2]-d, s=r[3]+d, t=r[4]+d, h=s-b,
+    half=[[w*.55,b],[w-3.4,b],[w-.35,b+1.4],[w-.2,b+h*.20],[w-.1,b+h*.42],[w,b+h*.75],each k==0 ? [[w-.7,s-2.2],[w-3.4,s-.1+(t-s)*.1],[w*.80,s+(t-s)*.60]] :
+            let(z=min(F[0]+d,t-1), q=min(F[1]+d+.4,w-.1)) [[w-.7,s-2.2]*(1-k)+[w-.1,z-2.2]*k, [w-3.4,s-.1+(t-s)*.1]*(1-k)+[q,z]*k, [w*.80,s+(t-s)*.60]*(1-k)+[w*.865,min(z+1.4,t-.3)]*k],
+          [w*.48,t-.15],[0,t+.25]])
     concat(half, [for (i=[len(half)-2:-1:0]) [-half[i][0], half[i][1]]], [[0,b]]);
-module xloft(R, d=0, bow=[9,6], lean=[0,0]) {
+module xloft(R, d=0, bow=[9,6], lean=[0,0], full=undef) {
   S  = rows3(R);
   x0 = R[0][0]; x1 = R[len(R)-1][0];
   function warp(x,y,z) = let(q=pow(y/44,2), f=ramp((x-45)/55), g=ramp((-x-45)/55),
        X = x - bow[0]*q*f + bow[1]*q*g - lean[0]*f*max(0,z-22)/20 + lean[1]*g*max(0,z-22)/20)
        [X + d*(X/100), y, z];
-  function ring(r,k=1) = let(p=loop2(_sec(r,d),detail+1), zc=(r[2]+r[3])/2) [for (q=p) warp(r[0], q[0]*k, zc+(q[1]-zc)*k)];
+  function ring(r,k=1) = let(p=loop2(_sec(r,d,full),detail+1), zc=(r[2]+r[3])/2) [for (q=p) warp(r[0], q[0]*k, zc+(q[1]-zc)*k)];
   skin(concat([ring(R[0],.06), ring(R[0],.4), ring(R[0],.75)], [for (r=S) ring(r)], [ring(R[len(R)-1],.75), ring(R[len(R)-1],.4), ring(R[len(R)-1],.06)]));
 }
 
 // Greenhouse or truck cab, lofted upwards.
 // row = [z, front x, rear x, half width, front corner r, rear corner r, crown]
-function _plan(r,d,bf0,br0,tp,bulge) = let(f=r[1]+d, a=r[2]-d, w=r[3]+d, v=w*tp, k=min(1,(f-a)/36), p=r[4]*k, q=r[5]*k, bf=bf0*k, br=br0*k,
-    half=[[f-bf*.12,w*.36],[f-bf*.55,w-p-3],[f-bf,w],[f-bf-p,w],[(f+a)/2+10*k,w+bulge],[(f+a)/2-10*k,(w+v)/2+bulge],
+function _plan(r,d,bf0,br0,tp,bulge,tight=false) = let(f=r[1]+d, a=r[2]-d, w=r[3]+d, v=w*(len(r)>7 ? r[7] : tp), k=min(1,(f-a)/36), p=r[4]*k, q=r[5]*k, bf=bf0*k, br=br0*k,
+    m0=(f-bf-p+a+br+q)/2, mid=tight ? m0 : (f+a)/2, h=tight ? min(10*k,(f-bf-p-a-br-q)*.25) : 10*k,       // side points; tight keeps them in order on short roofs
+    half=[[f-bf*.12,w*.36],[f-bf*.55,w-p-3],[f-bf,w],[f-bf-p,w],[mid+h,w+bulge],[mid-h,(w+v)/2+bulge],
           [a+br+q,v],[a+br,v],[a+br*.55,v-q-3],[a+br*.12,v*.36]])
     concat([[f,0]], half, [[a,0]], [for (i=[len(half)-1:-1:0]) [half[i][0], -half[i][1]]]);
-module zloft(R, d=0, bf=7, br=4, taper=1, bulge=.6, s=detail) {
+// optional arch = [belt z, header z, peak x, header x front / rear, drop front / rear, crown, half width]:
+// everything between belt and header is sheared down by _drop(), so the roof line curves and the glass follows it
+function _drop(x, y, A) = let(u = x>A[2] ? (x-A[2])/(A[3]-A[2]) : (A[2]-x)/(A[2]-A[4]))
+  (x>A[2] ? A[5] : A[6])*pow(min(1,u),2) + A[7]*pow(min(1,abs(y)/A[8]),2);
+function _arch(p, A) = A==undef ? p : [p[0], p[1], p[2] - max(0,min(1,(p[2]-A[0])/(A[1]-A[0])))*_drop(p[0],p[1],A)];
+module zloft(R, d=0, bf=7, br=4, taper=1, bulge=.6, s=detail, arch=undef) {
   S = rows3(R, s); n = len(R);
-  function ring(r,k=1) = let(p=loop2(_plan(r,d,bf,br,taper,bulge)), xm=(r[1]+r[2])/2, hl=(r[1]-r[2])/2+.01)
-    [for (q=p) let(x=xm+(q[0]-xm)*k, y=q[1]*k) [x, y, r[0] + (r==R[0] ? -d : d) - r[6]*(pow(y/r[3],2)*.7 + pow((x-xm)/hl,2)*.3)]];
-  skin(concat([for (r=S) ring(r)], [ring(R[n-1],.6), ring(R[n-1],.25)]));
+  function ring(r,k=1) = let(p=loop2(_plan(r,d,bf,br,taper,bulge,arch!=undef)), xm=(r[1]+r[2])/2, hl=(r[1]-r[2])/2+.01)
+    [for (q=p) let(x=xm+(q[0]-xm)*k, y=q[1]*k) _arch([x, y, r[0] + (r==R[0] ? -d : d) - r[6]*(pow(y/r[3],2)*.7 + pow((x-xm)/hl,2)*.3)], arch)];
+  skin(concat([for (r=S) ring(r)], [ring(R[n-1],.6), ring(R[n-1],.25)], arch==undef ? [] : [ring(R[n-1],.05)]));
 }
 
 // ---------- glazing --------------------------------------------------
@@ -104,6 +114,8 @@ module plan(z0,z1) translate([0,0,z0]) linear_extrude(z1-z0) children();     // 
 module rnd(r) offset(r) offset(delta=-r) children();
 module seam(w=.7) difference() { offset(delta=w/2) children(); offset(delta=-w/2) children(); }
 module stroke(P, w=.7) for (i=[0:len(P)-2]) hull() { translate(P[i]) circle(w/2,$fn=8); translate(P[i+1]) circle(w/2,$fn=8); }
+DW = .34;  DD = .3;                                                            // door gaps: hairline width and depth
+module gap(P) stroke(P, DW);
 module mir() { children(); mirror([1,0]) children(); }                       // mirror a 2D shape left-right
 module bar(x,y,w,h,r=-1) translate([x,y]) rnd(r<0 ? min(w,h)*.25 : r) square([w,h],center=true);
 module both() { children(); mirror([0,1,0]) children(); }

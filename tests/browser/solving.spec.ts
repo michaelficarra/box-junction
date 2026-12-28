@@ -3,20 +3,21 @@ import { CAR, EASY, expect, OTHER, test } from './page.ts';
 test.beforeEach(({ game }) => game.open());
 
 test('2.2, 4.1: the cabrio drives all the way out once it reaches the exit', async ({ game }) => {
-  // These are the cells just inside the exit and the road just outside it. The cabrio is far brighter than either.
+  // The first place is just inside the exit. The other is on the road outside, where the cabrio's bonnet comes to a stop. The
+  // cabrio is far brighter than the road in both.
   await game.drag(CAR, [3.5, 5]);
   await game.board.focus();
   await game.board.press('Space');
   for (let i = 0; i < 3; i++) await game.board.press('ArrowRight');
   await game.picture();
-  const before = { inside: await game.brightness([4.6, 2.75]), outside: await game.brightness([7.3, 2.75]) };
+  const before = { inside: await game.brightness([4.6, 2.75]), outside: await game.brightness([7.45, 2.25]) };
   // The message would cover the board, so leave it out.
   await game.page.addStyleTag({ content: '#win { opacity: 0 !important; }' });
   await game.board.press('ArrowRight');
   await expect(game.moves).toHaveText('2 moves');
   await game.picture();
   expect(await game.brightness([4.6, 2.75])).toBeLessThan(before.inside - 20);
-  expect(await game.brightness([7.3, 2.75])).toBeGreaterThan(before.outside + 20);
+  expect(await game.brightness([7.45, 2.25])).toBeGreaterThan(before.outside + 20);
 });
 
 test.describe('the message', () => {

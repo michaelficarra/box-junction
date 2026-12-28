@@ -1,19 +1,23 @@
 // cabrio.scad - open four-seat classic with the hood folded, 2 x 1 tiles
 include <car.scad>
 PALETTE = ["#d9a62e","#b5324a","#4a1826","#a9c4d6","#1a1e23","#dfe3e7","#fff8e2","#d8323c","#ff9322"];
-R = 15.4; AX = [-57, 62]; RIM = "wire"; RR = 11; RIM_COL = "metal"; MIRROR_COL = "paint"; BOW = [11,7]; TAIL_X = -84;
+R = 15.4; AX = [-57, 62]; RIM = "wire"; RR = 11; RIM_COL = "metal"; MIRROR_COL = "paint"; BOW = [7,4.6]; TAIL_X = -84;
 BODY = [ // x, half width, underside, shoulder, top
-  [-98.6,29,15,33,35.4], [-97.6,33.6,12,37.8,40.4], [-94,38.4,10,41,43.6], [-83,42.2,9,43,45.2], [-62,44,8.4,43.4,45.8],
-  [-38,43.8,8,42,45], [-10,43.6,8,40.8,44.4], [18,43.6,8,40.6,44.4], [40,43.8,8,41,44.8], [62,44,8,40.6,43.8],
-  [80,42.6,8.6,37.8,41], [91,39.8,10,35.4,38.4], [96.6,36.6,11.4,33.2,36], [98.6,32,13,30.6,33.2] ];
-GH = [43, 57.4, 62, 39, 21, -60, -50, 38.8, 36.2];  CORN = [3.4,4];
+  [-98.6,33.4,15,33,35.4], [-97.6,37.8,12,37.8,40.4], [-94,42.2,10,41,43.6], [-85,44,9,43,45.2], [-62,44,8.4,43.4,45.8],
+  [-38,44,8,42,45], [-10,44,8,40.8,44.4], [18,44,8,40.6,44.4], [40,44,8,41,44.8], [62,44,8,40.6,43.8],
+  [82,44,8.6,37.8,41], [91,43.2,10,35.4,38.4], [96.6,39.6,11.4,33.2,36], [98.6,33.6,13,30.6,33.2] ];
+GH = [43, 60.6, 64, 39, 24, -60, -50, 37.8, 35.6];  CORN = [3.4,4];  CBOW = [5.4,5];  BW = 38.8;  FULL = undef;  ARCH = [0, .2, 0, 1.2];
+// only the windscreen frame uses this: straight pillars that run on down into the body
+CABIN = let(h=GH[1]-GH[0], e=GH[1]+1.2) concat([for (z=[GH[0]-9, GH[0]-5, GH[0]-2, GH[0]+2, GH[0]+h*.5, GH[1]-1.6, GH[1]-.2, e]) [z, scr(z), bak(z), wid(z), CORN[0], CORN[1], 0]],
+  [[e+1.4, scr(e)-8, bak(e)+8, wid(e)-8, CORN[0], CORN[1], 0]]);
 module shell(d=0) body(d);                                     // no roof: the skin is the body alone
 module glazing() {}
 
-module opening(o=0) offset(delta=o) polygon(loop2([[29,-12],[25,-33.5],[10,-35],[-26,-34.6],[-42,-32],[-46,-12],[-46,12],[-42,32],[-26,34.6],[10,35],[25,33.5],[29,12]],5));
-module body_seams() { stroke([[30.4,60],[30.4,17],[28.6,15],[-12,15],[-14.6,18],[-16,30],[-16,60]]); }
+module opening(o=0) offset(delta=o) polygon(loop2([[36.6,-12],[33.8,-30.4],[31.4,-36],[25,-36],[10,-35.2],[-26,-34.6],[-42,-32],[-46,-12],[-46,12],[-42,32],[-26,34.6],[10,35.2],[25,36],[31.4,36],[33.8,30.4],[36.6,12]],5));
+module body_seams() { gap([[30.4,60],[30.4,17],[28.6,15],[-12,15],[-14.6,18],[-16,30],[-16,60]]); }
+module fuel_door() translate([-64,38]) circle(2.9,$fn=28);
 module bonnet() polygon(loop2([[0,-34],[0,-34],[56,-33.4],[80,-29],[88,-13],[88,13],[80,29],[56,33.4],[0,34],[0,34]],5));
-module boot() both_y() polygon([[-64,0],[-64,28],[-65.4,29.4],[-85,28.6],[-92,26],[-94.6,24.4],[-130,24.4],[-130,0]]);
+module boot() both_y() polygon([[-64,0],[-64,28.6],[-65.4,30],[-76,29.6],[-83,27.4],[-88,25],[-91,24.4],[-130,24.4],[-130,0]]);
 module boot_seam() plan(BOOT_Z,70) seam() boot();
 module rear_seams() stroke([[-24.4,60],[-24.4,32],[-22.6,30],[22.6,30],[24.4,32],[24.4,60]]);
 module headlamp() translate([26.4,29.4]) circle(5.2,$fn=32);
@@ -23,7 +27,8 @@ module grille() translate([0,27.8]) polygon([for (a=[0:9:351]) [16*sign(cos(a))*
 module plate() bar(0,26,20,4.4);
 module lowers() polygon([[-120,-5],[-120,14],[-70,13.4],[72,13.4],[120,14],[120,-5]]);
 
-module minus(c) { if (c=="paint") plan(19.6,46.4) opening(); }
+module screen_frame() on_cabin(.5,1.1) fore(GH[4]-6,90) difference() { screen_f(-1.1, 4); offset(delta=-1.7) screen_f(-1.1, 4); translate([-60,0]) square([120,41]); }
+module minus(c) { if (c=="paint") difference() { plan(19.6,46.4) opening(); screen_frame(); } }      // the cut-out leaves the pillar feet whole
 
 module pad(p,s,r=2.2) box(p,s,r);
 module seat() {
@@ -49,19 +54,23 @@ module bench() difference() {
 module hood_plan(o=0) difference() {
   offset(delta=o) polygon(loop2([[-26,-36.4],[-27,-38],[-46,-38.4],[-57.4,-34.6],[-60.4,-14],[-60.4,14],[-57.4,34.6],[-46,38.4],[-27,38],[-26,36.4]],5));
   offset(delta=-o) opening(-.8); translate([-26.5-o,-60]) square([60,120]); }
-module hood_fold(k) translate([0,0,43.4+k*2.6]) for (a=[-60:30:60]) translate([0,0,1.35+1.35*sin(a)-.36]) linear_extrude(.72) hood_plan(-.9*(1-cos(a))-k*.7);
+// the stack is tallest at the back and slopes down to the doors: each layer is sheared in proportion to its height
+HOOD = [43.2, .5, 10.4];                                         // base z, height at the front end, height at the back
+module hood_layer(u, o) let(k=u*(HOOD[2]-HOOD[1])/34) multmatrix([[1,0,0,0],[0,1,0,0],[-k,0,1,HOOD[0]+u*HOOD[1]-k*26],[0,0,0,1]]) linear_extrude(.86) hood_plan(o);
+module hood() { translate([0,0,41]) linear_extrude(2.6) hood_plan(-1);
+  for (k=[0:2]) for (a=[-60:30:60]) hood_layer((k+(sin(a)+.866)/1.732)/3, -1.1*(1-cos(a))-k*.6); }
 DRV = -17.4;                                                   // driver on the right
 
 module extra(c) {
   frame = [GH[4]-6, 90];
-  if (c=="paint") on_cabin(.5,1.1) fore(frame[0],frame[1]) difference() { screen_f(-1.1); offset(delta=-1.3) screen_f(-1.1); translate([-60,0]) square([120,41]); }   // windscreen surround
+  if (c=="paint") screen_frame();   // windscreen surround
   if (c=="light") { both() translate([-1,17.4,0]) seat(); bench(); }
   if (c=="dark") {
     intersection() { difference() { plan(19.6,60) opening(-.02); plan(20.6,61) opening(-1.5); } body(.4); }               // floor, door cards, coaming
-    intersection() { hull() { box([25,0,41],[7,70,4],1.6); box([29,0,34],[4,70,14],1.6); } plan(20,46) opening(-1); }      // dash
+    intersection() { hull() { box([25,0,41],[7,72,4],1.6); box([34,0,41.6],[12,74,4],1.4); box([31,0,34],[6,72,14],1.6); } plan(20,46) opening(-1); }      // dash
     hull() { box([21.6,DRV,42.4],[5,13,3],1.2); box([26,DRV,42],[5,15,4],1.2); }                                         // binnacle
     box([10,0,22],[34,7,4],1.2); box([18,0,25],[14,6,8],1.2);                                                     // console
-    for (k=[0:2]) hood_fold(k);
+    hood();
     on(-.3,.85) { bonnet_seam(); }
   }
   if (c=="metal") {
@@ -73,11 +82,11 @@ module extra(c) {
     on(.5,.5) side() { stroke([[-36.6,31.6],[42,31.6]],1.1); bar(-9,37.4,7.6,1.5,.6); }
     on(.45,.5) plan(30,70) translate([46,-.7]) square([38,1.4]);
     for (a=[90,210,330]) translate([15.4,DRV,40]) rotate([0,-62,0]) rotate(a) translate([3,0,0]) cube([6,1,.6],center=true);
-    rod([8,0,25],[7,0,32],.5,8);
+    rod([8,0,22],[7,0,32],.5,8);
     for (y=[-3.2,3.2]) translate([19.4,DRV+y,42.2]) rotate([0,-90,0]) cylinder(r=2,h=.8,$fn=16,center=true);
     tailpipes(-93.6,24,10.8,1.9);
   }
-  if (c=="glass") on_cabin(-.2,.35) fore(frame[0],frame[1]) difference() { screen_f(.2); translate([-60,0]) square([120,41]); }
+  if (c=="glass") on_cabin(-.2,.35) fore(frame[0],frame[1]) difference() { offset(delta=-.7) screen_f(-.25); translate([-60,0]) square([120,41]); }
   if (c=="black") {
     translate([15.4,DRV,40]) rotate([0,-62,0]) { rotate_extrude($fn=32) translate([6.2,0]) circle(.75,$fn=8); cylinder(r=1.4,h=1.4,center=true,$fn=16); }
     rod([15.4,DRV,40],[24,DRV,35.6],.9,8);

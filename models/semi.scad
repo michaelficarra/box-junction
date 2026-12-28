@@ -25,8 +25,8 @@ module roof_kit(c) if (c=="paint") difference() {                               
   hull() { both() { translate([83,37,ROOF-4]) sphere(2.4,$fn=12); translate([131,31,ROOF-3.4]) sphere(2,$fn=12); translate([82.4,36,113]) sphere(3,$fn=12); translate([92,33,114]) sphere(3,$fn=12); translate([113,31.6,107]) sphere(3,$fn=12); } }
   side(-31,31) polygon([[68,ROOF-8],[68,ROOF+18],[79,ROOF+12],[79,ROOF-8]]);
 }
-module door() { stroke([[DR,88],[DR,36]]); stroke([[a_line(WZ[0]-6)+1.8,33],[a_line(WZ[0]-6)+1.8,57]]); stroke([[DR,36],[FRONT+R+3.2,33.4],[a_line(WZ[0]-6)+1.8,33]]);
-  seam(.6) bar(88.6,42,13,12,1.4); }                                // sleeper locker
+module door() { cab_door();
+  seam(DW) bar(88.6,42,13,12,1.4); }                                // sleeper locker
 module extra(c) {
   if (c=="paint") {
     both() curtain();

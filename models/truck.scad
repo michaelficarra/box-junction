@@ -27,7 +27,9 @@ module lens() translate([32.6,22.6]) circle(5.3,$fn=32);
 module grille() rnd(1.6) polygon([[-31,38],[-33,53],[33,53],[31,38]]);
 module slats() for (z=[41.4,45.4,49.4]) bar(0,z,62,1.4,.4);
 module lower_grille() bar(0,21.6,42,7.6,1.4);
-module door() { stroke([[DR,88],[DR,36]]); stroke([[a_line(WZ[0]-6)+1.8,33],[a_line(WZ[0]-6)+1.8,57]]); stroke([[DR,36],[FRONT+R+3.2,33.4],[a_line(WZ[0]-6)+1.8,33]]); }
+DOOR_TOP = GH[1]+.9;                                               // just under where the roof starts to round over
+module cab_door() gap([[DR,36],[DR,DOOR_TOP],[a_line(DOOR_TOP)+1.5,DOOR_TOP],[a_line(WZ[0]-6)+1.5,WZ[0]-6],[a_line(WZ[0]-6)+1.5,33],[FRONT+R+3.2,33.4],[DR,36]]);
+module door() cab_door();
 module extra(c) {}  module minus(c) {}
 module cab_well() { side() translate([FRONT,R]) circle(R+2.6,$fn=44); translate([CR-20,-60,0]) cube([FRONT-CR+20,120,R+4]); translate([CR-20,-60,0]) cube([FRONT-R-CR+21,120,32]); }
 module roof_kit(c) {}
@@ -43,7 +45,8 @@ module colour(c) {
         cabin();
         translate([60,-60,-5]) cube([110,120,BUMPER_Z+5]);
         cut_cabin(1.4) glazing();
-        cut(.8) { side() door(); fore(130,160) stroke([[-39,55.4],[39,55.4]]); }
+        cut(DD) side() door();
+        cut(.8) fore(130,160) stroke([[-39,55.4],[39,55.4]]);
         cut(1.6) fore(130,160) grille();
         cut(1.6) fore(130,160) mir() headlamp();
         cab_well();
