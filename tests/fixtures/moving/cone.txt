@@ -1,0 +1,15 @@
+# 13.3, 13.5: a cone fits anywhere but in front of the cabrio
+xooooo
+oooBoo
+oAABoo
+oooooo
+oooooo
+CCoooo
+
+move: x
+oooooo
+oooBoo
+oAAB//
+oooooo
+oooooo
+CCoooo

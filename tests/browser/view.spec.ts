@@ -1,6 +1,6 @@
 import { parseBoard } from '../../src/engine/board.ts';
 import { boardId } from '../../src/engine/id.ts';
-import { CAR, expect, OTHER, OUTSIDE, ROAD, test, type GamePage } from './page.ts';
+import { CABRIO, CAR, expect, OTHER, OUTSIDE, ROAD, test, type GamePage } from './page.ts';
 
 test.beforeEach(({ game }) => game.open());
 
@@ -213,11 +213,11 @@ test("8.9: EXIT faces the cabrio's driver, and the arrow above it points out", a
 
 test.describe('on every size of screen', () => {
   /** Phones, tablets, and computers, with the phones and tablets held both ways. */
-  const SIZES = [[320, 480], [360, 560], [390, 664], [412, 839], [568, 320], [664, 390], [844, 390], [768, 1024], [1024, 768], [1000, 860], [1280, 720], [1920, 1080], [2560, 1080]];
+  const SIZES = [[320, 480], [360, 560], [390, 664], [412, 839], [568, 320], [640, 360], [664, 390], [844, 390], [900, 460], [768, 1024], [1024, 768], [1000, 860], [1280, 720], [1920, 1080], [2560, 1080]];
 
   /** Finds everything that takes up room on the page, and whatever is wrong with where it is. */
   const misplaced = (game: GamePage) => game.page.evaluate(() => {
-    const boxes = [...document.querySelectorAll('h1, button, input, #moves, #best, #difficulty, #step, #message, #unlisted p, .board')].filter(element => element.checkVisibility() && element.clientHeight).map(element => {
+    const boxes = [...document.querySelectorAll('h1, button, input, #moves, #best, #difficulty, #step, #message, #unlisted p, .board, #editing p, #verdict')].filter(element => element.checkVisibility() && element.clientHeight).map(element => {
       const { left, right, top, bottom } = element.getBoundingClientRect();
       return { name: element.id || element.className || element.localName, left, right, top, bottom, spills: element.scrollWidth > element.clientWidth + 1 && element.localName === 'button' };
     });
@@ -246,6 +246,32 @@ test.describe('on every size of screen', () => {
       await game.page.setViewportSize({ width, height });
       expect(await misplaced(game), `at ${width} × ${height}, with the solution open`).toEqual(NOTHING);
     }
+  });
+
+  test('8.5, 8.7: so does the level editor, whatever it says about the level', async ({ game }) => {
+    await game.edit();
+    /** The cross belongs on the board, so it is out of the way for this. */
+    const checkAll = async (when: string) => {
+      await game.board.press('Space');
+      await game.board.press('Escape');
+      for (const [width, height] of SIZES) {
+        await game.page.setViewportSize({ width, height });
+        expect(await misplaced(game), `at ${width} × ${height}, ${when}`).toEqual(NOTHING);
+      }
+      // Without a graphics card, anything on the move takes far too long to draw in a large window.
+      await game.page.setViewportSize({ width: 390, height: 664 });
+    };
+    await checkAll('with a way out');
+    await game.drag(CAR, [3.5, 1]);
+    await game.drag(CABRIO, [5, 2.5]);
+    await expect(game.verdict).toHaveText(/^Already out/);
+    await checkAll('with the cabrio at the exit');
+    await game.drag([5, 2.5], CABRIO);
+    await game.drag([3.5, 1], CAR);
+    await game.tap([3.5, 0.5]);
+    await game.tap([3.5, 3.5]);
+    await expect(game.verdict).toHaveText(/^No way out/);
+    await checkAll('with no way out');
   });
 
   test.describe('without some of the files', () => {

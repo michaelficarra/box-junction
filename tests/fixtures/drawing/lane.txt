@@ -1,0 +1,16 @@
+# 13.4, 13.5: only the cabrio can point along its row, so the cells beside a drag there are hatched
+oooooo
+oooBoo
+AAoBoo
+oooooo
+oooooo
+CCoooo
+
+drag: row 3, column 5 to row 3, column 6
+problem: lane
+oooooo
+oooBoo
+AAoBo/
+oooooo
+oooooo
+CCoooo

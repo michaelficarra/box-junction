@@ -14,10 +14,10 @@ These words have a particular meaning here:
 ## 1. Levels
 
 - **1.1** The game has all 2,577,412 levels of Michael Fogleman's database, with every vehicle and cone in the same place.
-- **1.2** A level starts from the hardest arrangement that its vehicles can reach. However they are moved around, getting the cabrio out never takes more moves than it did from the start.
+- **1.2** Each of those levels starts from the hardest arrangement that its vehicles can reach. However they are moved around, getting the cabrio out never takes more moves than it did from the start.
 - **1.3** The game knows the fewest moves that each level can be solved in.
 - **1.4** Every level has a difficulty from 1, the easiest, to 10. It goes by how many moves someone is likely to make before the cabrio is out, wrong turns included, and not only by the fewest that it takes.
-- **1.5** The page shows the difficulty of the current level. For a level from a link, that can take a moment to work out, and the level can be played in the meantime. If it cannot be worked out at all, the page says that it is unknown.
+- **1.5** The page shows the difficulty of the current level. For a level from a link or from the editor, that can take a moment to work out, and the level can be played in the meantime. If it cannot be worked out at all, the page says that it is unknown.
 
 ## 2. Moving vehicles
 
@@ -87,7 +87,7 @@ These words have a particular meaning here:
 ## 7. Links
 
 - **7.1** Every level has a link of its own, which ends in an ID of 7 letters and digits.
-- **7.2** The address of the page is always the link to the current game. Back and Forward go through the levels that were opened, and find each one as it was left.
+- **7.2** The address of the page is always the link to the current game, or to the level editor while that is open. Back and Forward go through the levels that were opened, and find each one as it was left.
 - **7.3** A link goes on leading to the same level, with the same moves, for good.
 - **7.4** A link needs nothing from the list of levels, so it works even when that cannot be loaded.
 - **7.5** Copy link copies the link to the current game. If the browser does not allow that, the page says where else to find it.
@@ -124,6 +124,7 @@ These words have a particular meaning here:
 - **9.10** The board is outlined while the keyboard controls it, but not while someone uses a mouse or a finger, even with Shift held.
 - **9.11** A screen reader announces the difficulty of each new level, once it is known.
 - **9.12** A screen reader announces how many levels are on a sheet to print, each time that it is filled.
+- **9.13** A screen reader announces each change that someone makes in the level editor, with the name and the place of whatever it was, and then whether the level can be solved. It announces where the keyboard is on the board, and what would happen there, along the way.
 
 ## 10. When something goes wrong
 
@@ -159,3 +160,21 @@ These words have a particular meaning here:
 - **12.11** Print on the sheet prints the maps, and none of the page around them. It is off until every map is there.
 - **12.12** If a level on the sheet cannot be loaded, the sheet says so, and Pick others has another go.
 - **12.13** The sheet closes with its Close button or the Escape key, which leave the game as it was and give back the focus. Going back or forward to another level closes it too.
+
+## 13. Editing levels
+
+- **13.1** Edit level opens the level editor, with the current level on its board as it is at the start. Everything on it looks the same as in the game, and the view can be tilted and turned in the same ways.
+- **13.2** Dragging across 2 empty cells puts a car there, and dragging across 3 puts a truck. Tapping an empty cell puts a cone there. A drag that goes further than that, or into something that is in the way, only draws what there is room for.
+- **13.3** Dragging a vehicle or a cone moves it to any cells that it fits in, without turning it. If it does not fit, it goes back to where it was.
+- **13.4** Nothing can be put where the rules of the game do not allow it. There is always 1 cabrio, in the row that leads to the exit. No other vehicle points along that row, there are at most 2 cones, and none of them is in front of the cabrio. The page says why something was refused.
+- **13.5** While something is being drawn or moved, the empty cells where the rules or a lack of room keep it out are hatched. For something that is being drawn, those are only the cells beside where it began.
+- **13.6** Tapping a vehicle or a cone marks it, and puts a cross on it that removes it. The same goes for whatever was just added or moved. There is no cross on the cabrio.
+- **13.7** A strip under the board says how many moves the level can be solved in, and its difficulty. If there is no way out for the cabrio, or it is at the exit already, the strip says that instead. If that cannot be worked out, the strip says to reload the page.
+- **13.8** Play it opens the level in the game, and Copy link copies its link. Both are off for as long as there is no way to solve it.
+- **13.9** Hardest start puts the vehicles in the hardest arrangement that they can reach. It is off when they are in it already.
+- **13.10** Suggest a part adds the vehicle or cone that makes the level take the most moves. If nothing would make it take more, the page says so. It is off when there is no way to solve the level.
+- **13.11** Clear removes everything apart from the cabrio.
+- **13.12** The address of the page is always a link to the editor with what is on its board, so nothing is lost if the page is reloaded. Going back from a game that was opened from the editor leads to the editor as it was left. Going back also undoes Hardest start, Suggest a part, or Clear.
+- **13.13** Back to the game closes the editor, and so does going back to before it was opened. Either way, the game is as it was left. If the editor was opened from its own link, with no game before it, Back to the game opens a first level, and going back from there leads to the editor again.
+- **13.14** Everything can be done from the keyboard. Space goes to the cabrio, and then the arrow keys go from cell to cell, in the direction that they point on the screen. Space takes hold of what is there, or starts to draw on an empty cell, and Space again lets go. Delete removes what is there. Escape lets go of it without changing anything, or leaves the cells, and then the arrow keys tilt and turn the view as in the game.
+- **13.15** A vehicle keeps its colour for as long as it is on the editor's board, and still has it after someone goes back to that board. Each new one gets a colour that none of the others has, for as long as there are enough colours. The colours can change once the level is played or the page is reloaded, because they then follow from the level's ID.

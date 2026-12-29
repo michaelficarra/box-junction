@@ -1,0 +1,15 @@
+# 13.2: a drag off the edge of the board draws whatever fits within it
+oooooo
+oooBoo
+AAoBoo
+oooooo
+oooooo
+CCoooo
+
+drag: row 5, column 6 to row 8, column 6
+oooooo
+oooBoo
+AAoBoo
+oooooo
+ooooo+
+CCooo+

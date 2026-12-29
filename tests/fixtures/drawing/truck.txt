@@ -1,0 +1,15 @@
+# 13.2: a drag across 3 empty cells draws a truck
+oooooo
+oooBoo
+AAoBoo
+oooooo
+oooooo
+CCoooo
+
+drag: row 1, column 6 to row 3, column 6
+ooooo+
+oooBo+
+AAoBo+
+oooooo
+oooooo
+CCoooo

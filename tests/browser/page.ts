@@ -70,6 +70,8 @@ export class GamePage {
   readonly step: Locator;
   /** What a screen reader was last told. */
   readonly announced: Locator;
+  /** Whether the level in the editor can be solved. */
+  readonly verdict: Locator;
   /** How far the view is tilted, in radians. */
   #tilt = 0;
   /** How far the board is turned, in quarter turns. */
@@ -87,6 +89,7 @@ export class GamePage {
     this.win = page.locator('#win');
     this.step = page.locator('#step');
     this.announced = page.locator('#announce');
+    this.verdict = page.getByRole('group', { name: 'Whether the level can be solved' });
   }
 
   /** Opens a level, and waits until it can be played and its difficulty is known. */
@@ -97,6 +100,13 @@ export class GamePage {
     await expect(this.difficulty).not.toHaveText('Difficulty: …');
     // The first board fades in, which would make a picture of it depend on when it was taken.
     await expect(this.board).toHaveCSS('opacity', '1');
+  }
+
+  /** Opens a level in the editor by way of the game, and waits until it has been checked. */
+  async edit(id = EASY): Promise<void> {
+    await this.open(id);
+    await this.button('Edit level').click();
+    await expect(this.verdict).toHaveText(/^\d+ moves?Difficulty: \d+ of 10$/);
   }
 
   button(name: string): Locator {
@@ -181,6 +191,13 @@ export class GamePage {
   async point(place: Place, steps = 1): Promise<void> {
     const { x, y } = await this.inWindow(place);
     await this.page.mouse.move(x, y, { steps });
+  }
+
+  /** Presses and lets go without moving. */
+  async tap(place: Place): Promise<void> {
+    await this.point(place);
+    await this.page.mouse.down();
+    await this.page.mouse.up();
   }
 
   /** Drags from 1 place to another. */

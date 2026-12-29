@@ -4,7 +4,7 @@ import { EXIT_ROW, parseBoard, SIZE, type Board } from '../src/engine/board.ts';
 import { BoardCamera, MAX_TILT, PIVOT, WAY_OUT, type Area } from '../src/render/camera.ts';
 import { COLOURS } from '../src/render/colours.ts';
 import { buildCone } from '../src/render/cone.ts';
-import { buildVehicle, loadVehicles, putOnBoard, VEHICLES } from '../src/render/models.ts';
+import { buildVehicle, loadVehicles, putOnBoard, VEHICLES, type Spot } from '../src/render/models.ts';
 import { barriers } from '../src/render/scenery.ts';
 import { readPublic } from './fixtures.ts';
 import { Grip } from '../src/ui/grip.ts';
@@ -85,12 +85,16 @@ const windows = [
   { shape: 'a tall', clear: { left: 0, top: 110, width: 390, height: 380 }, canvas: { width: 390, height: 664 } },
 ];
 
+/** Returns the cells that each vehicle takes up. */
+const spotsOn = ({ vehicles, positions }: Board): Spot[] => vehicles.map((vehicle, i) => ({ ...vehicle, position: positions[i] }));
+
 /** Builds a level's vehicles where they belong. Each one is the first of its kind, unless `variant` says otherwise. */
-function build({ vehicles, positions }: Board, variant: (vehicle: number) => number = () => 0): Object3D[] {
-  return vehicles.map((vehicle, i) => {
+function build(board: Board, variant: (vehicle: number) => number = () => 0): Object3D[] {
+  const spots = spotsOn(board);
+  return board.vehicles.map((vehicle, i) => {
     const model = buildVehicle(vehicle.kind, variant(i), i || null);
     if (vehicle.vertical) model.rotation.y = -Math.PI / 2;
-    putOnBoard(model, vehicle, positions[i]);
+    putOnBoard(model, spots[i]);
     model.updateMatrixWorld();
     return model;
   });
@@ -181,7 +185,7 @@ describe.each(tilts.flatMap(tilt => turns.map(turn => ({ tilt, turn }))))('with 
     board.vehicles.forEach(({ vertical, line, length }, i) => {
       const [along, across] = [board.positions[i] + length / 2, line + 0.5];
       const middle = new Vector3(vertical ? across : along, 0.3, vertical ? along : across).project(view.camera);
-      expect(view.vehicleAt(middle, vehicles, board)).toBe(i);
+      expect(view.partAt(middle, vehicles, spotsOn(board))).toBe(i);
     });
   });
 });
@@ -193,7 +197,7 @@ describe.each(tilts)('with the view tilted by %f', tilt => {
   test('2.6: pointing at the road in the cells of a vehicle finds that vehicle, and pointing outside them does not', () => {
     const board = parseBoard('ooooooooooooAAoooooooooooooooooooooo');
     const vehicles = build(board);
-    const at = (x: number, z: number) => view.vehicleAt(new Vector3(x, 0, z).project(view.camera), vehicles, board);
+    const at = (x: number, z: number) => view.partAt(new Vector3(x, 0, z).project(view.camera), vehicles, spotsOn(board));
     expect(at(0.5, 2.98)).toBe(0);
     expect(at(0.5, 3.02)).toBeNull();
     expect(at(2.5, 2.5)).toBeNull();
@@ -223,8 +227,8 @@ describe('with the view tilted all the way', () => {
       }
     }
     // The whole view is 2 units tall, and each cell is about 0.25.
-    expect(view.vehicleAt({ x: across, y: top + 0.006 }, scenery, scene)).toBe(behind);
-    expect(view.vehicleAt({ x: across, y: top - 0.03 }, scenery, scene)).toBe(front);
+    expect(view.partAt({ x: across, y: top + 0.006 }, scenery, spotsOn(scene))).toBe(behind);
+    expect(view.partAt({ x: across, y: top - 0.03 }, scenery, spotsOn(scene))).toBe(front);
   });
 });
 

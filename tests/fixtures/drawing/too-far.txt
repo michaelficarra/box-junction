@@ -1,0 +1,15 @@
+# 13.2: a drag across more than 3 cells still draws a truck, from where it began
+oooooo
+oooBoo
+AAoBoo
+oooooo
+oooooo
+CCoooo
+
+drag: row 4, column 1 to row 4, column 6
+oooooo
+oooBoo
+AAoBoo
++++ooo
+oooooo
+CCoooo

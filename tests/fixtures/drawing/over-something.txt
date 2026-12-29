@@ -1,0 +1,16 @@
+# 13.4: a drag cannot go over something
+oooooo
+oooBoo
+AAoBoo
+oooooo
+oooooo
+CCoooo
+
+drag: row 2, column 3 to row 2, column 5
+problem: taken
+oooooo
+oooBoo
+AAoBoo
+oooooo
+oooooo
+CCoooo

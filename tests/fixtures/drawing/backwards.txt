@@ -1,0 +1,15 @@
+# 13.2: a drag to the left or up draws the same as one to the right or down
+oooooo
+oooBoo
+AAoBoo
+oooooo
+oooooo
+CCoooo
+
+drag: row 5, column 5 to row 5, column 4
+oooooo
+oooBoo
+AAoBoo
+oooooo
+ooo++o
+CCoooo

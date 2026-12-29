@@ -1,0 +1,15 @@
+# 13.2: a drag across 2 empty cells draws a car
+oooooo
+oooBoo
+AAoBoo
+oooooo
+oooooo
+CCoooo
+
+drag: row 4, column 1 to row 4, column 2
+oooooo
+oooBoo
+AAoBoo
+++oooo
+oooooo
+CCoooo

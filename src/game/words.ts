@@ -1,7 +1,8 @@
 import type { Vehicle } from '../engine/board.ts';
 import { HARDEST } from '../engine/difficulty.ts';
+import type { Part, Problem } from './draft.ts';
 
-// What the page and screen readers say about a game.
+// What the page and screen readers say about a game, or about a level that is being edited.
 
 export const movesText = (count: number) => `${count} ${count === 1 ? 'move' : 'moves'}`;
 export const difficultyText = (difficulty: number) => `${difficulty} of ${HARDEST}`;
@@ -24,12 +25,30 @@ export function describeMove(name: string, vehicle: Vehicle, from: number, to: n
   return `${name} moved ${direction(vehicle, to > from, quarters)} ${Math.abs(to - from)}.`;
 }
 
-/** Says where a vehicle is, and how far it can go. Rows and columns are counted from 1. */
+/** Says which cells something takes up. Rows and columns are counted from 1. */
+export function describePlace({ vertical, line, length, position }: Pick<Part, 'vertical' | 'line' | 'length' | 'position'>): string {
+  if (length === 1) return `row ${line + 1}, column ${position + 1}`;
+  const [across, along] = vertical ? ['column', 'rows'] : ['row', 'columns'];
+  return `${across} ${line + 1}, ${along} ${position + 1} to ${position + length}`;
+}
+
+/** Says where a vehicle is, and how far it can go. */
 export function describeChoice(name: string, vehicle: Vehicle, position: number, [low, high]: readonly [number, number], quarters: number): string {
-  const [line, along] = vehicle.vertical ? ['column', 'rows'] : ['row', 'columns'];
   const options = [
     low < position && `${direction(vehicle, false, quarters)} ${position - low}`,
     high > position && `${direction(vehicle, true, quarters)} ${high - position}`,
   ].filter(Boolean);
-  return `${name}, ${line} ${vehicle.line + 1}, ${along} ${position + 1} to ${position + vehicle.length}. ${options.length ? `It can move ${options.join(' or ')}` : 'It cannot move'}.`;
+  return `${name}, ${describePlace({ ...vehicle, position })}. ${options.length ? `It can move ${options.join(' or ')}` : 'It cannot move'}.`;
+}
+
+/** Says why something cannot go where someone tried to put it. */
+export function describeProblem(problem: Problem, kind: Part['kind']): string {
+  switch (problem) {
+    case 'outside': return 'That is off the board.';
+    case 'taken': return 'Something is in the way.';
+    case 'cones': return 'A level has 2 cones at the most.';
+    case 'lane': return kind === 'cone' ? 'A cone there would block the cabrio for good.'
+      : kind === 'cabrio' ? 'The cone would block the cabrio for good.' : 'Only the cabrio can point along that row.';
+    default: return 'The cabrio has to stay in its row.';
+  }
 }

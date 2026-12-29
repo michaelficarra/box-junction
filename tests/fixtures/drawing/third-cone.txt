@@ -1,0 +1,16 @@
+# 13.4: there are at most 2 cones
+xooooo
+oooBox
+AAoBoo
+oooooo
+oooooo
+CCoooo
+
+drag: row 5, column 5 to row 5, column 5
+problem: cones
+xooooo
+oooBox
+AAoBoo
+oooooo
+oooooo
+CCoooo

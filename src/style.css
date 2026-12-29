@@ -72,6 +72,9 @@ header { position: absolute; z-index: 1; top: 16px; left: 16px; width: 158px; di
 h1 { font-size: 38px; line-height: .95; }
 #about-open { padding: 0 6px 0 0; border: 0; background: none; text-shadow: inherit; }
 #about-open:hover { text-decoration: underline; }
+#editing { display: grid; justify-items: start; }
+#editing p { font-weight: 600; }
+#leave { padding: 0; border: 0; background: none; font-weight: 400; text-shadow: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
 .status { grid-area: status; position: relative; margin-top: -2px; text-align: right; font-variant-numeric: tabular-nums; }
 #moves { font-weight: 600; }
@@ -88,8 +91,24 @@ h1 { font-size: 38px; line-height: .95; }
 .play, .next { position: relative; align-self: end; }
 .play { grid-area: play; }
 .next { grid-area: next; }
-#actions, .next { display: grid; gap: 8px; }
-#actions button, .next button { justify-content: start; white-space: nowrap; }
+.actions, .next { display: grid; gap: 8px; }
+.actions button, .next button { justify-content: start; white-space: nowrap; }
+
+/* --- The level editor ----------------------------------------------------------------------------------------------- */
+
+/* This strip is under the board, and says whether the level can be solved. */
+main.editing .board { margin-bottom: 64px; }
+#verdict { grid-area: board; position: relative; place-self: end center; display: flex; align-items: center; gap: 16px; min-height: 52px; padding: 6px 16px; border-radius: 8px; background: var(--plate); font-variant-numeric: tabular-nums; pointer-events: none; }
+#verdict.bad { background: #6d1a1a; }
+#verdict b { flex: none; font: 800 28px/1 "Barlow Condensed", "Barlow Condensed stand-in", "Arial Narrow", Arial, sans-serif; }
+#verdict span { text-wrap: balance; }
+.scale { flex: none; display: flex; gap: 3px; align-items: end; }
+.scale i { width: 11px; height: calc(9px + 1.8px * var(--step)); border-radius: 2px; background: var(--track); opacity: .55; }
+.scale i.on { background: var(--paint); opacity: 1; }
+
+/* The cross is on a corner of whatever is chosen. It is smaller where the cells are, but as easy to hit. */
+#cross { --size: clamp(24px, .8 * var(--cell), 36px); position: absolute; width: var(--size); min-height: var(--size); padding: 0; border: 2px solid #fff; border-radius: 50%; background: #c62828; transform: translate(-50%, -50%); }
+#cross::after { content: ""; position: absolute; inset: -6px; }
 
 /* --- The solution -------------------------------------------------------------------------------------------------- */
 
@@ -231,13 +250,18 @@ dialog::backdrop { background: rgb(0 0 0 / 55%); overflow: hidden; overscroll-be
 @media (max-height: 840px) {
   #find { inset: auto 182px 12px auto; max-height: calc(100dvh - 24px); }
 }
-@media (max-height: 440px) {
+@media (max-height: 440px), (max-height: 490px) and (min-aspect-ratio: 6/5) {
   main { --side: 140px; --edge: 12px; font-size: 15px; }
   header { top: 12px; left: 12px; font-size: 15px; }
   h1 { font-size: 28px; }
   #moves b { font-size: 60px; }
   .play button, .next button { gap: 6px; padding-inline: 8px; font-size: 15px; }
-  #actions, .next { gap: 5px; }
+  .actions, .next { gap: 5px; }
+  .actions button { min-height: 38px; }
+  main.editing .board { margin-bottom: 44px; }
+  #verdict { gap: 10px; min-height: 40px; padding: 4px 12px; }
+  #verdict b { font-size: 22px; }
+  .scale i { width: 8px; height: calc(6px + 1.2px * var(--step)); }
   /* The 2 shortest words share a row, which leaves enough height for the rest. */
   #actions { grid-template-columns: 1fr 1fr; }
   #actions button:nth-child(n + 3) { grid-column: 1 / -1; }
@@ -252,8 +276,14 @@ dialog::backdrop { background: rgb(0 0 0 / 55%); overflow: hidden; overscroll-be
   .bars { height: 24px; }
 }
 /* The smallest phones, on their side, need the room under the number of moves for messages. */
-@media (max-height: 340px) {
+@media (max-height: 370px) {
   #moves b { display: inline; font-size: 32px; }
+  .actions { gap: 4px; }
+}
+/* The bars only show what the words beside them say as well. */
+@media (max-width: 350px), (max-height: 490px) and (max-width: 720px) {
+  .scale { display: none; }
+  #verdict { justify-content: center; font-size: 14px; line-height: 1.15; }
 }
 
 /* Where the window is not much wider than it is tall, columns at the sides would take too much from the board. The name and
@@ -273,15 +303,21 @@ dialog::backdrop { background: rgb(0 0 0 / 55%); overflow: hidden; overscroll-be
 
   .dock { grid-area: dock; position: relative; display: grid; grid-template: 1fr 52px / minmax(0, 620px); gap: 8px; justify-content: center; padding: 12px; border-radius: 22px 22px 0 0; background: rgb(24 27 32 / 88%); }
   .play, .next { grid-area: auto; align-self: stretch; }
-  /* These widths follow those of the words, which then fit on 1 line even on the narrowest phones. */
-  #actions { grid-template-columns: 1fr 1fr 2.3fr 1.7fr 1fr; gap: 2px; height: 100%; }
-  #actions button { flex-direction: column; justify-content: center; gap: 4px; padding: 4px 0; border: 0; border-radius: 13px; background: none; font-size: 14px; }
-  #actions button:hover:not(:disabled) { background: rgb(255 255 255 / 12%); }
+  .actions { grid-auto-flow: column; grid-auto-columns: auto; gap: 2px; height: 100%; }
+  .actions button { flex-direction: column; justify-content: center; gap: 4px; padding: 4px 0; border: 0; border-radius: 13px; background: none; font-size: 14px; }
+  .actions button:hover:not(:disabled) { background: rgb(255 255 255 / 12%); }
   .next { grid-template-columns: 1fr 1fr; }
   .next button { justify-content: center; border: 0; border-radius: 13px; font-size: 16px; }
   .next button:not(.primary) { background: rgb(255 255 255 / 10%); }
   #player { gap: 2px 12px; }
   #player div { flex-wrap: nowrap; }
+
+  /* The name and the way back go above the board, where the game has the number of moves. */
+  main.editing { grid-template-rows: 104px minmax(0, 1fr) auto var(--dock); }
+  main.editing .board { margin: 0; }
+  #verdict { grid-area: notice; place-self: end stretch; justify-content: space-between; gap: 8px; margin: 0 12px; padding: 6px 12px; min-height: 48px; }
+  .scale { gap: 2px; }
+  .scale i { width: 8px; }
 
   #find { inset: auto 12px 168px; width: auto; max-width: 596px; max-height: calc(100dvh - 176px); margin-inline: auto; }
   .bars { height: 32px; }
@@ -290,7 +326,16 @@ dialog::backdrop { background: rgb(0 0 0 / 55%); overflow: hidden; overscroll-be
 @media (max-aspect-ratio: 6/5) and (max-width: 600px), (max-aspect-ratio: 6/5) and (max-height: 840px) {
   #find .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+/* On a phone, there is only room for all of the actions with 1 word on each line. */
+@media (max-aspect-ratio: 6/5) and (max-width: 480px) {
+  #actions { grid-auto-columns: 1fr; }
+  #actions button { justify-content: start; padding-top: 8px; line-height: 1.05; }
+  #actions span { width: min-content; white-space: normal; }
+}
 @media (max-aspect-ratio: 6/5) and (max-height: 560px) {
+  main.editing { --dock: 132px; grid-template-rows: 72px minmax(0, 1fr) auto var(--dock); gap: 4px; }
+  #leave { position: fixed; top: 0; right: 16px; }
+  #verdict { min-height: 40px; padding-block: 2px; }
   #moves b { font-size: 44px; }
   /* Lower charts let all of the filters fit without scrolling. */
   .bars { height: 24px; }

@@ -10,9 +10,12 @@ A sliding-vehicle traffic puzzle that runs entirely in the browser. Clear a way 
 - **Find a level** by setting how difficult it should be, and how many trucks, cars, and cones it should have. Random opens one of the levels that match.
 - **Share a game** with Copy link, or come back to it later. The address holds the whole board and every move so far, so a link never stops working, and it carries on from the same place. To share a level without your moves, use Reset first.
 - **Take some levels with you** with Print. It fills as many pages as you like with small maps of levels that match the filters, each with its ID, so that you can open it in the game later.
+- **Make your own level** with Edit level, which starts from the level that you are playing. Tap an empty cell for a cone, or drag across 2 cells for a car, or 3 for a truck. Drag anything to move it, or tap it and then its cross to remove it. The strip under the board says how hard the level is, or that there is no way to solve it. Once there is a way, Copy link shares it.
 - **See how it is done** with Show solution, which plays a solution with the fewest possible moves. Closing it puts your own game back.
 
 On a keyboard, move the focus to the board. Space goes through the vehicles, Shift and Space goes back through them, and the arrow keys slide the chosen one. Escape lets go of it, after which the up and down arrow keys tilt the view, and the left and right ones turn the board.
+
+In the level editor, Space starts at the cabrio, and the arrow keys go from cell to cell. Space picks up what is there, or starts to draw on an empty cell, and Space again puts it down. Delete removes it, and Escape works as it does in the game.
 
 ## Development
 
@@ -35,7 +38,7 @@ The code is in 4 layers, and each one only depends on those above it:
 | Directory | Role |
 |---|---|
 | `src/engine/` | The rules of the game, the solver, the difficulty of a level, and the numbering behind level IDs |
-| `src/catalogue/`, `src/game/` | The files that hold the levels, how they are searched, and the state of a level in progress |
+| `src/catalogue/`, `src/game/` | The files that hold the levels, how they are searched, and the state of a level that is being played or edited |
 | `src/levels/`, `src/render/` | The worker that finds and solves levels, and the 3D models, camera, and scenery |
 | `src/ui/`, `src/main.ts` | The page |
 

@@ -1,0 +1,15 @@
+# 13.2: a drag stops at whatever is in the way
+oooooo
+oooBoo
+AAoBoo
+oooooo
+oooooo
+CCoooo
+
+drag: row 5, column 4 to row 3, column 4
+oooooo
+oooBoo
+AAoBoo
+ooo+oo
+ooo+oo
+CCoooo

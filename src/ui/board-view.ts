@@ -1,8 +1,19 @@
 import type { Board } from '../engine/board.ts';
-import type { Look } from '../render/appearance.ts';
-import { MAX_TILT, type Area } from '../render/camera.ts';
+import { turnCone, type Look } from '../render/appearance.ts';
+import { cellSize, MAX_TILT, type Area } from '../render/camera.ts';
 import { Stage, type Pointer, type View } from '../render/stage.ts';
-import { reducedMotion } from './dom.ts';
+import { find, reducedMotion } from './dom.ts';
+
+/** Gives the focus to the board, for when whatever had it is about to go. Only someone at the keyboard needs to see that. */
+export function focusBoard(byKey: boolean): void {
+  const board = find('#board');
+  board.focus({ preventScroll: true });
+  board.classList.toggle('pointed', !byKey);
+}
+
+/** What can be marked on the board, apart from the vehicle that was chosen from the keyboard. */
+type Marks = Pick<View, 'chosen' | 'landing' | 'lifted' | 'hatched'>;
+const NO_MARKS: Marks = { chosen: null, landing: null, lifted: null, hatched: new Set() };
 
 /**
  * The board as it appears on the page, including anything that is on the move. It draws only when something changes. The road
@@ -12,13 +23,16 @@ export class BoardView {
   readonly canvas: HTMLCanvasElement;
   readonly #clear: HTMLElement;
   readonly #stage: Stage;
+  #vehicles: Board['vehicles'] = [];
   #positions: readonly number[] = [];
-  #landing: View['landing'] = null;
+  #marks = NO_MARKS;
   #chosen: number | null = null;
   #tilt = 0;
   #turn = 0;
   /** Counts the changes of position, so that a glide can tell when something else has taken over. */
   #changes = 0;
+  /** Called after each drawing, for whatever the page keeps in line with the board. */
+  drawn: (() => void) | null = null;
 
   /** Throws if the browser cannot draw in 3D. */
   constructor(canvas: HTMLCanvasElement, clear: HTMLElement) {
@@ -61,24 +75,29 @@ export class BoardView {
     this.#draw();
   }
 
-  show(board: Board, looks: readonly Look[]): void {
-    this.#stage.show(board, looks);
+  /** Shows a board, given how each vehicle looks. Which way each cone faces follows from the board, unless that is given too. */
+  show(board: Board, looks: readonly Look[], turns = board.cones.map(cell => turnCone(board, cell))): void {
+    this.#stage.show(board, looks, turns);
+    this.#vehicles = board.vehicles;
     this.#chosen = null;
     this.place(board.positions);
   }
 
-  /** Puts the vehicles somewhere at once. */
-  place(positions: readonly number[], landing: View['landing'] = null): void {
+  /** Puts the vehicles somewhere at once. Any marks stay until something else moves a vehicle. */
+  place(positions: readonly number[], marks: Partial<Marks> = {}): void {
     this.#changes++;
     this.#positions = positions;
-    this.#landing = landing;
+    this.#marks = { ...NO_MARKS, ...marks };
     this.#draw();
   }
 
-  /** Puts 1 vehicle somewhere at once, and lights up the cells where it would land. They stay lit until anything else moves a vehicle. */
+  /** Puts 1 vehicle somewhere at once, and lights up the cells where it would land. */
   drag(vehicle: number, position: number, landing: number): void {
-    this.place(this.#positions.with(vehicle, position), { vehicle, position: landing });
+    this.place(this.#positions.with(vehicle, position), { landing: { part: vehicle, spot: { ...this.#vehicles[vehicle], position: landing } } });
   }
+
+  /** Changes the marks, and leaves the vehicles where they are. */
+  mark(marks: Partial<Marks>): void { this.place(this.#positions, marks); }
 
   /** Slides the vehicles to new positions. Resolves to whether they got there, or were interrupted by another change. */
   async glide(to: readonly number[], duration: number): Promise<boolean> {
@@ -104,7 +123,13 @@ export class BoardView {
   }
 
   vehicleAt(pointer: Pointer): number | null { return this.#stage.vehicleAt(pointer); }
+  partAt(pointer: Pointer): number | null { return this.#stage.partAt(pointer); }
   placeAt(pointer: Pointer): { x: number; z: number } | null { return this.#stage.placeAt(pointer); }
+  roadAt(pointer: Pointer): { x: number; z: number } | null { return this.#stage.roadAt(pointer); }
+  /** Finds where a place on the road is on the canvas, in pixels from its top left corner. */
+  onCanvas(x: number, z: number): { x: number; y: number } { return this.#stage.onCanvas(x, z); }
+  /** How many pixels wide a cell is from overhead. */
+  get cell(): number { return cellSize(this.clear); }
   /** Whether a pointer is on the barriers around the board, or outside them. */
   isOutside(pointer: Pointer): boolean { return this.#stage.isOutside(pointer); }
   /**
@@ -117,6 +142,8 @@ export class BoardView {
   }
 
   #draw(): void {
-    this.#stage.draw({ positions: this.#positions, chosen: this.#chosen, landing: this.#landing, clear: this.clear, tilt: this.#tilt, turn: this.#turn });
+    const chosen = this.#chosen === null ? this.#marks.chosen : { ...this.#vehicles[this.#chosen], position: this.#positions[this.#chosen] };
+    this.#stage.draw({ ...this.#marks, positions: this.#positions, chosen, clear: this.clear, tilt: this.#tilt, turn: this.#turn });
+    this.drawn?.();
   }
 }

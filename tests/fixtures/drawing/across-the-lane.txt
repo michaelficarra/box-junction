@@ -1,0 +1,15 @@
+# 13.2, 13.5: a drag can go across the row of the cabrio
+oooooo
+oooBoo
+AAoBoo
+oooooo
+oooooo
+CCoooo
+
+drag: row 2, column 5 to row 3, column 5
+oooooo
+oooB+o
+AAoB+o
+oooooo
+oooooo
+CCoooo

@@ -2,13 +2,13 @@ import {
   type BufferGeometry, Color, DirectionalLight, Group, HemisphereLight, type Material, Mesh, MeshBasicMaterial, NeutralToneMapping, Path, PCFShadowMap,
   PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Shape, ShapeGeometry, Vector2, WebGLRenderer, WebGLRenderTarget,
 } from 'three';
-import { SIZE, type Board } from '../engine/board.ts';
-import { turnCone, type Look } from './appearance.ts';
+import { CELLS, SIZE, type Board } from '../engine/board.ts';
+import type { Look } from './appearance.ts';
 import { BoardCamera, type Area } from './camera.ts';
 import { lightFor } from './colours.ts';
 import { buildCone, cover } from './cone.ts';
 import { Shine } from './gold.ts';
-import { buildVehicle, putOnBoard } from './models.ts';
+import { buildVehicle, putOnBoard, type Spot } from './models.ts';
 import { asphalt, barriers, markings, ribs, sheeting, sky, SUN } from './scenery.ts';
 
 /** Where a pointer is in the window. */
@@ -18,10 +18,14 @@ export type Pointer = Pick<PointerEvent, 'clientX' | 'clientY'>;
 export interface View {
   /** Where each vehicle is. A vehicle that is on the move can be part of the way between 2 cells. */
   positions: readonly number[];
-  /** The vehicle to mark with an outline, if any. */
-  chosen: number | null;
-  /** The cells to light up because a vehicle would land there, if it is being dragged. */
-  landing: { vehicle: number; position: number } | null;
+  /** The cells to mark with an outline, if any. */
+  chosen: Spot | null;
+  /** The cells to light up because something would land there, and what that is: 1 of the vehicles, or after those, of the cones. */
+  landing: { part: number; spot: Spot } | null;
+  /** A vehicle or cone that is held above the road, and the place that its middle is over. */
+  lifted: { part: number; x: number; z: number } | null;
+  /** The cells to hatch, because something cannot go there. */
+  hatched: ReadonlySet<number>;
   /** The part of the canvas that the board has to fit in. */
   clear: Area;
   /** How far the view leans away from straight down, in radians. */
@@ -29,6 +33,14 @@ export interface View {
   /** How far the board is turned anticlockwise, in quarter turns. */
   turn: number;
 }
+
+/** How far above the road something is held, in cells. */
+const LIFT = 0.35;
+/** The colour of the light that marks where a cone would land. */
+const CONE_LIGHT = '#ffac77';
+
+/** Returns the cell that a cone takes up. */
+const coneSpot = (cell: number): Spot => ({ vertical: false, line: Math.floor(cell / SIZE), length: 1, position: cell % SIZE });
 
 /** Draws the board onto a canvas, and finds what is under a pointer. */
 export class Stage {
@@ -39,9 +51,11 @@ export class Stage {
   readonly #barriers: Group;
   /** The cones and vehicles of the current level. */
   readonly #models = new Group();
-  /** The marks on the road, by the length of the vehicle that they are for. */
-  readonly #outlines = new Map([2, 3].map(length => [length, outline(length)]));
-  readonly #lights = new Map([2, 3].map(length => [length, landingLight(length)]));
+  /** The marks on the road, by how many cells they cover. */
+  readonly #outlines = new Map([1, 2, 3].map(length => [length, outline(length)]));
+  readonly #lights = new Map([1, 2, 3].map(length => [length, landingLight(length)]));
+  /** The hatching over each cell. */
+  readonly #hatching = Array.from({ length: CELLS }, (_, cell) => hatching(cell));
   readonly #shine: Shine;
   /** Everything that only the player sees: the marks on the road, and the glints on the cabrio. */
   readonly #marks = new Group();
@@ -50,10 +64,12 @@ export class Stage {
   /** Whether anything has moved since the shadows and reflections were drawn, which stay the same until then. */
   #moved = true;
   #vehicles: Group[] = [];
+  #cones: Group[] = [];
   /** The colour of the light that marks where each vehicle would land. */
   #lightColours: string[] = [];
   #board: Board | null = null;
   #positions: readonly number[] = [];
+  #lifted: View['lifted'] = null;
 
   /** Throws if the browser cannot draw in 3D. */
   constructor(canvas: HTMLCanvasElement) {
@@ -65,7 +81,7 @@ export class Stage {
     renderer.shadowMap.type = PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
     this.#shine = new Shine(renderer);
-    this.#marks.add(...this.#outlines.values(), ...this.#lights.values(), this.#shine.glints);
+    this.#marks.add(...this.#outlines.values(), ...this.#lights.values(), ...this.#hatching, this.#shine.glints);
 
     const diamonds = sheeting();
     cover(diamonds);
@@ -90,23 +106,22 @@ export class Stage {
     this.#moved = true;
   }
 
-  /** Puts a level's cones and vehicles on the board. */
-  show(board: Board, looks: readonly Look[]): void {
+  /** Puts cones and vehicles on the board, given how each vehicle looks, and which way each cone faces. */
+  show(board: Board, looks: readonly Look[], turns: readonly number[]): void {
     this.#board = board;
     this.#models.clear();
-    for (const cell of board.cones) {
+    this.#cones = turns.map(turn => {
       const cone = buildCone();
-      cone.position.set(cell % SIZE + 0.5, 0, Math.floor(cell / SIZE) + 0.5);
-      cone.rotation.y = turnCone(board, cell);
-      this.#models.add(cone);
-    }
+      cone.rotation.y = turn;
+      return cone;
+    });
     this.#vehicles = board.vehicles.map(({ kind, vertical }, i) => {
       const { variant, colour, reversed } = looks[i];
       const model = buildVehicle(kind, variant, colour);
       model.rotation.y = (vertical ? -Math.PI / 2 : 0) + (reversed ? Math.PI : 0);
       return model;
     });
-    this.#models.add(...this.#vehicles);
+    this.#models.add(...this.#cones, ...this.#vehicles);
     this.#lightColours = looks.map(({ colour }) => lightFor(colour));
     this.#moved = true;
     // Each finish needs a program for the screen, and another for the reflections. Browsers can prepare them all at once, as
@@ -115,7 +130,7 @@ export class Stage {
     this.#renderer.compile(this.#scene, this.#view.camera);
   }
 
-  draw({ positions, chosen, landing, clear, tilt, turn }: View): void {
+  draw({ positions, chosen, landing, lifted, hatched, clear, tilt, turn }: View): void {
     const { clientWidth: width, clientHeight: height } = this.#canvas;
     if (!width || !height || !clear.width || !clear.height || !this.#board) return;
     // More than 2 pixels to a point would cost a lot to draw, for a difference that is too small to see.
@@ -124,22 +139,24 @@ export class Stage {
     if (this.#canvas.width !== across || this.#canvas.height !== down) this.#renderer.setSize(across, down, false);
     this.#view.frame(clear, { width, height }, tilt, turn);
 
-    this.#moved ||= positions.some((position, i) => position !== this.#positions[i]);
-    this.#positions = positions;
-    const { vehicles } = this.#board;
-    const mark = (marks: ReadonlyMap<number, Mesh>, vehicle: number | null, position: number) => {
+    this.#moved ||= positions.some((position, i) => position !== this.#positions[i]) || lifted?.part !== this.#lifted?.part || lifted?.x !== this.#lifted?.x || lifted?.z !== this.#lifted?.z;
+    [this.#positions, this.#lifted] = [positions, lifted];
+    const [models, spots] = [this.#parts, this.#spots];
+    models.forEach((model, i) => putOnBoard(model, spots[i]));
+    if (lifted) models[lifted.part].position.set(lifted.x, LIFT, lifted.z);
+    const mark = (marks: ReadonlyMap<number, Mesh>, spot: Spot | null) => {
       for (const [length, mesh] of marks) {
-        mesh.visible = vehicle !== null && vehicles[vehicle].length === length;
+        mesh.visible = spot?.length === length;
         if (!mesh.visible) continue;
-        putOnBoard(mesh, vehicles[vehicle!], position);
-        mesh.rotation.copy(this.#vehicles[vehicle!].rotation);
+        putOnBoard(mesh, spot!);
+        mesh.rotation.y = spot!.vertical ? -Math.PI / 2 : 0;
       }
     };
-    this.#vehicles.forEach((model, i) => putOnBoard(model, vehicles[i], positions[i]));
-    mark(this.#outlines, chosen, positions[chosen ?? 0]);
-    mark(this.#lights, landing?.vehicle ?? null, landing?.position ?? 0);
-    if (landing) (this.#lights.get(vehicles[landing.vehicle].length)!.material.uniforms.colour.value as Color).set(this.#lightColours[landing.vehicle]);
-    const cabrio = this.#vehicles[vehicles.findIndex(({ kind }) => kind === 'cabrio')];
+    mark(this.#outlines, chosen);
+    mark(this.#lights, landing?.spot ?? null);
+    if (landing) (this.#lights.get(landing.spot.length)!.material.uniforms.colour.value as Color).set(this.#lightColours[landing.part] ?? CONE_LIGHT);
+    this.#hatching.forEach((mesh, cell) => { mesh.visible = hatched.has(cell); });
+    const cabrio = this.#vehicles[this.#board.vehicles.findIndex(({ kind }) => kind === 'cabrio')];
     if (this.#moved) this.#look(cabrio);
     this.#shine.twinkle(cabrio, this.#view.camera);
     this.#renderer.render(this.#scene, this.#view.camera);
@@ -156,14 +173,39 @@ export class Stage {
     this.#moved = false;
   }
 
-  /** Finds the vehicle under a pointer. */
-  vehicleAt(pointer: Pointer): number | null {
-    return this.#board && this.#view.vehicleAt(this.#onScreen(pointer), this.#vehicles, { vehicles: this.#board.vehicles, positions: this.#positions });
+  /** The models of the vehicles, and then of the cones. */
+  get #parts(): Group[] { return [...this.#vehicles, ...this.#cones]; }
+  /** The cells that each of them takes up. */
+  get #spots(): Spot[] {
+    const { vehicles, cones } = this.#board!;
+    return [...vehicles.map(({ vertical, line, length }, i) => ({ vertical, line, length, position: this.#positions[i] })), ...cones.map(coneSpot)];
   }
 
-  /** Finds the place on the board under a pointer. */
+  /** Finds the vehicle under a pointer, whatever cones are in front of it. */
+  vehicleAt(pointer: Pointer): number | null {
+    return this.#board && this.#view.partAt(this.#onScreen(pointer), this.#vehicles, this.#spots.slice(0, this.#vehicles.length));
+  }
+
+  /** Finds the vehicle or cone under a pointer. The cones are counted after the vehicles. */
+  partAt(pointer: Pointer): number | null {
+    return this.#board && this.#view.partAt(this.#onScreen(pointer), this.#parts, this.#spots);
+  }
+
+  /** Finds the place on the board under a pointer that has hold of a vehicle. */
   placeAt(pointer: Pointer): { x: number; z: number } | null {
     return this.#view.placeAt(this.#onScreen(pointer));
+  }
+
+  /** Finds the place on the road under a pointer. */
+  roadAt(pointer: Pointer): { x: number; z: number } | null {
+    return this.#view.roadAt(this.#onScreen(pointer));
+  }
+
+  /** Finds where a place on the road is on the canvas, in pixels from its top left corner. */
+  onCanvas(x: number, z: number): { x: number; y: number } {
+    const { clientWidth, clientHeight } = this.#canvas;
+    const { x: across, y: up } = this.#view.onScreen(x, z);
+    return { x: (1 + across) / 2 * clientWidth, y: (1 - up) / 2 * clientHeight };
   }
 
   /** Whether a pointer is on the barriers around the board, or outside them. */
@@ -223,4 +265,22 @@ function landingLight(length: number): Mesh<BufferGeometry, ShaderMaterial> {
         #include <colorspace_fragment>
       }`,
   }));
+}
+
+/** Red stripes over a cell where something cannot go. */
+function hatching(cell: number): Mesh {
+  const mesh = lay(new PlaneGeometry(1, 1), new ShaderMaterial({
+    transparent: true,
+    // The stripes go by the place on the board, so they carry on from 1 cell to the next.
+    vertexShader: 'varying vec2 place; void main() { vec4 world = modelMatrix * vec4(position, 1.0); place = world.xz; gl_Position = projectionMatrix * viewMatrix * world; }',
+    fragmentShader: `
+      varying vec2 place;
+      void main() {
+        float stripe = smoothstep(0.42, 0.5, abs(fract((place.x + place.y) * 4.0) - 0.5) + 0.2);
+        gl_FragColor = vec4(1.0, 0.36, 0.3, 0.16 + 0.5 * stripe);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  putOnBoard(mesh, coneSpot(cell));
+  return mesh;
 }

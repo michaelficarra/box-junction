@@ -1,0 +1,16 @@
+# 13.4: a cone cannot go in front of the cabrio
+oooooo
+oooBoo
+AAoBoo
+oooooo
+oooooo
+CCoooo
+
+drag: row 3, column 5 to row 3, column 5
+problem: lane
+oooooo
+oooBoo
+AAoBo/
+oooooo
+oooooo
+CCoooo

@@ -30,6 +30,22 @@ export function dress(start: Board, seed: number): Look[] {
   });
 }
 
+/** Decides how the vehicles of a level look, given its ID. */
+export function dressLevel(start: Board, id: string): Look[] {
+  // The end of the ID varies the most from level to level.
+  return dress(start, id.charCodeAt(id.length - 1));
+}
+
+/** Decides how a new vehicle looks beside others: in the first colour that none of them has, and as whichever variant of its kind there are fewest of. */
+export function dressNext(kind: 'car' | 'truck', others: readonly { kind: Kind; look: Look }[]): Look {
+  const taken = new Set(others.map(({ look }) => look.colour));
+  let colour = 0;
+  while (taken.has(colour)) colour++;
+  const counts = VEHICLES[kind].map((_, variant) => others.filter(other => other.kind === kind && other.look.variant === variant).length);
+  const variant = counts.indexOf(Math.min(...counts));
+  return { name: `${COLOURS[colour % COLOURS.length][0]} ${VEHICLES[kind][variant].name}`, variant, colour, reversed: colour % 2 === 1 };
+}
+
 /** Decides which way a cone faces, in radians. It looks random, but is always the same for the same start board. */
 export function turnCone(start: Board, cell: number): number {
   // This is the FNV-1a hash of everything that sets the level apart, with a final mix to spread out similar levels.

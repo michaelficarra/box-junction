@@ -1,0 +1,15 @@
+# 13.2: a tap on an empty cell draws a cone
+oooooo
+oooBoo
+AAoBoo
+oooooo
+oooooo
+CCoooo
+
+drag: row 5, column 4 to row 5, column 4
+oooooo
+oooBoo
+AAoBoo
+oooooo
+ooo+oo
+CCoooo

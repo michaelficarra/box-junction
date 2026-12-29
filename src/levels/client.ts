@@ -1,6 +1,8 @@
 import { CATALOGUE_PATH } from '../catalogue/format.ts';
 import type { Bucket } from '../catalogue/search.ts';
-import type { Level, LinkProblem } from './library.ts';
+import type { Board } from '../engine/board.ts';
+import type { Part } from '../game/draft.ts';
+import type { Level, LinkProblem, Verdict } from './library.ts';
 import type { Call, Reply, Request } from './worker.ts';
 
 const NOT_STARTED = 'The level library could not start';
@@ -8,8 +10,9 @@ const NOT_STARTED = 'The level library could not start';
 /** Asks libraries in workers about levels. A promise is rejected if the level or the list of levels cannot be loaded. */
 export class LevelClient {
   readonly #finder = new Assistant();
-  /** Works out a difficulty, if one is still wanted. */
-  #rater: Assistant | null = null;
+  readonly #rater = new Specialist();
+  readonly #judge = new Specialist();
+  readonly #adviser = new Specialist();
   /** Every difficulty that is known so far, by the level's ID. */
   readonly #difficulties = new Map<string, number>();
 
@@ -26,19 +29,34 @@ export class LevelClient {
     return typeof level === 'string' ? level : { ...level, difficulty: this.#difficulties.get(id) ?? null };
   }
 
-  /**
-   * Works out how difficult a level is. This gives up on any other level that it was still busy with, whose promise is then
-   * never settled. A large level can take several seconds and 100 MB or more, so each one gets a worker that ends with it.
-   */
+  /** Works out how difficult a level is. Asking about another one gives up on this, and its promise is then never settled. */
   async rate(id: string): Promise<number> {
-    this.#rater?.end();
-    const rater = this.#rater = new Assistant();
+    const difficulty = await this.#rater.ask<number>({ ask: 'rate', id });
+    this.#difficulties.set(id, difficulty);
+    return difficulty;
+  }
+
+  /** Finds out what there is to say about a board. Asking about another one gives up on this. */
+  judge(board: Board): Promise<Verdict> { return this.#judge.ask({ ask: 'judge', board }); }
+
+  /** Finds the best thing to add to a board, if there is one. Asking about another one gives up on this. */
+  suggest(board: Board): Promise<Part | null> { return this.#adviser.ask({ ask: 'suggest', board }); }
+}
+
+/**
+ * Answers 1 question at a time, and gives up on the last one if there is another. A large level can take several seconds and
+ * 100 MB or more, so each question gets a worker that ends with it.
+ */
+class Specialist {
+  #assistant: Assistant | null = null;
+
+  async ask<Result>(request: Request): Promise<Result> {
+    this.#assistant?.end();
+    const assistant = this.#assistant = new Assistant();
     try {
-      const difficulty = await rater.ask<number>({ ask: 'rate', id });
-      this.#difficulties.set(id, difficulty);
-      return difficulty;
+      return await assistant.ask<Result>(request);
     } finally {
-      rater.end();
+      assistant.end();
     }
   }
 }

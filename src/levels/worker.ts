@@ -1,5 +1,6 @@
 import { CatalogueError } from '../catalogue/format.ts';
 import type { Bucket } from '../catalogue/search.ts';
+import type { Board } from '../engine/board.ts';
 import { Library } from './library.ts';
 
 /** Something to ask the worker for. */
@@ -7,7 +8,9 @@ export type Request =
   | { ask: 'buckets' }
   | { ask: 'pick'; bucket: Bucket; offset: number }
   | { ask: 'open'; id: string }
-  | { ask: 'rate'; id: string };
+  | { ask: 'rate'; id: string }
+  | { ask: 'judge'; board: Board }
+  | { ask: 'suggest'; board: Board };
 
 /** A request as it is sent, with a number that its reply repeats, and with the address of the catalogue. */
 export interface Call {
@@ -39,6 +42,8 @@ function answer(library: Library, request: Request): unknown {
     case 'pick': return library.pick(request.bucket, request.offset);
     case 'open': return library.open(request.id);
     case 'rate': return library.rate(request.id);
+    case 'judge': return library.judge(request.board);
+    case 'suggest': return library.suggest(request.board);
   }
 }
 

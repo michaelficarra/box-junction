@@ -104,8 +104,11 @@ export function buildVehicle(kind: Kind, variant: number, colour: number | null)
   return vehicle;
 }
 
-/** Puts a model, or a mark on the road, where a vehicle is. Its position can be part of the way between 2 cells. */
-export function putOnBoard(thing: Object3D, { vertical, line, length }: Vehicle, position: number): void {
+/** The cells that something takes up: `length` of them from `position`, along a row or a column. It can be part of the way between 2 cells. */
+export type Spot = Pick<Vehicle, 'vertical' | 'line' | 'length'> & { position: number };
+
+/** Puts a model, or a mark on the road, on its cells. */
+export function putOnBoard(thing: Object3D, { vertical, line, length, position }: Spot): void {
   const [along, side] = [position + length / 2, line + 0.5];
   thing.position.set(vertical ? side : along, 0, vertical ? along : side);
 }

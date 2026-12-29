@@ -1,5 +1,6 @@
 import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3, type Object3D, type Ray } from 'three';
-import { EXIT_ROW, SIZE, type Board } from '../engine/board.ts';
+import { EXIT_ROW, SIZE } from '../engine/board.ts';
+import type { Spot } from './models.ts';
 
 /** The furthest that the view can tilt away from straight down, in radians. Any further, and vehicles hide too much of each other. */
 export const MAX_TILT = Math.PI / 4;
@@ -97,11 +98,11 @@ export class BoardCamera {
   }
 
   /**
-   * Finds the vehicle under a place on the screen, given the model of each one. Where only the road is in view, the vehicle
-   * whose cells it is in counts as well, because a finger can easily miss by a little.
+   * Finds which vehicle or cone is under a place on the screen, given the model of each one and the cells that it takes up.
+   * Where only the road is in view, the one whose cells it is in counts as well, because a finger can easily miss by a little.
    */
-  vehicleAt(point: ScreenPoint, models: readonly Object3D[], { vehicles, positions }: Pick<Board, 'vehicles' | 'positions'>): number | null {
-    const ray = this.#ray(point);
+  partAt(point: ScreenPoint, models: readonly Object3D[], spots: readonly Spot[]): number | null {
+    this.#ray(point);
     let found: number | null = null;
     let nearest = Infinity;
     models.forEach((model, i) => {
@@ -110,13 +111,18 @@ export class BoardCamera {
     });
     if (found !== null) return found;
 
-    const road = ray.intersectPlane(ROAD, new Vector3());
+    const road = this.roadAt(point);
     if (!road) return null;
-    const beside = vehicles.findIndex(({ vertical, line, length }, i) => {
+    const beside = spots.findIndex(({ vertical, line, length, position }) => {
       const [along, across] = vertical ? [road.z, road.x] : [road.x, road.z];
-      return Math.floor(across) === line && along >= positions[i] && along < positions[i] + length;
+      return Math.floor(across) === line && along >= position && along < position + length;
     });
     return beside < 0 ? null : beside;
+  }
+
+  /** Finds the place on the road under a place on the screen. */
+  roadAt(point: ScreenPoint): Vector3 | null {
+    return this.#ray(point).intersectPlane(ROAD, new Vector3());
   }
 
   /** Finds the place on the board under a place on the screen, at the height where a pointer touches a vehicle. */
@@ -126,7 +132,7 @@ export class BoardCamera {
 
   /** Whether a place on the screen is outside the board, given the barriers around it, which are outside as well. */
   isOutside(point: ScreenPoint, barriers: Object3D): boolean {
-    const road = this.#ray(point).intersectPlane(ROAD, new Vector3());
+    const road = this.roadAt(point);
     if (!road || Math.min(road.x, road.z) < -STRIP || Math.max(road.x, road.z) > SIZE + STRIP) return true;
     // When the view is tilted, a barrier can be in front of the road inside.
     return this.#caster.intersectObject(barriers).length > 0;
@@ -137,10 +143,15 @@ export class BoardCamera {
    * of the exit. Returns `null` at the pivot itself.
    */
   angleAt(point: ScreenPoint): number | null {
-    const road = this.#ray(point).intersectPlane(ROAD, new Vector3());
+    const road = this.roadAt(point);
     if (!road) return null;
     const [right, up] = [road.x - PIVOT.x, PIVOT.z - road.z];
     return Math.hypot(right, up) < HUB ? null : Math.atan2(up, right) / (Math.PI / 2);
+  }
+
+  /** Finds where a place on the road is on the screen. */
+  onScreen(x: number, z: number): ScreenPoint {
+    return new Vector3(x, 0, z).project(this.camera);
   }
 
   #ray({ x, y }: ScreenPoint): Ray {

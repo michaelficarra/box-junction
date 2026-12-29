@@ -1,0 +1,15 @@
+# 13.3, 13.5: the cabrio only fits in its own row
+oooooo
+oooBoo
+AAoBoo
+oooooo
+oooooo
+CCoooo
+
+move: A
+//////
+///B//
+oooBoo
+//////
+//////
+CC////

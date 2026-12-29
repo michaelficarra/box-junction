@@ -13,6 +13,17 @@ import { Play } from './play.ts';
 
 const SEPARATOR = '-';
 
+/** What the end of a link to the level editor begins with, in place of an ID. The ID of whatever is on its board comes next. */
+const EDITOR = 'edit';
+
+export const writeDraftLink = (id: string) => EDITOR + SEPARATOR + id;
+
+/** Returns the ID from the end of a link to the level editor, without checking it, or `null` if it is another kind of link. */
+export function readDraftLink(link: string): string | null {
+  const start = EDITOR + SEPARATOR;
+  return link.startsWith(start) ? link.slice(start.length) : null;
+}
+
 /** Lists every slide that is possible. Links depend on the order, which goes by vehicle, and then by where the slide ends. */
 function slides(board: Board): Move[] {
   return board.vehicles.flatMap((_, vehicle) => {

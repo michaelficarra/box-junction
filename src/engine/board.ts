@@ -42,7 +42,7 @@ export class BoardError extends Error {
 }
 
 /** The cell that is `offset` cells from the start of a vehicle's line. */
-export function cellAt(vehicle: Vehicle, offset: number): number {
+export function cellAt(vehicle: Pick<Vehicle, 'vertical' | 'line'>, offset: number): number {
   return vehicle.vertical ? offset * SIZE + vehicle.line : vehicle.line * SIZE + offset;
 }
 

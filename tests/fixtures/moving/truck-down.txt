@@ -1,0 +1,15 @@
+# 13.3, 13.5: a truck fits wherever there are 3 empty cells in the direction that it points in
+oBoooo
+oBoooo
+AAoooC
+oooDDC
+xooooC
+oEEooo
+
+move: C
+/Boooo
+/Boooo
+AAoooo
+//oDDo
+x/o//o
+/EE//o

@@ -1,0 +1,15 @@
+# 13.3, 13.5: the cabrio does not fit behind a cone
+oooooo
+oooooo
+ooxAAo
+oooooo
+oooooo
+CCoooo
+
+move: A
+//////
+//////
+//xooo
+//////
+//////
+CC////
