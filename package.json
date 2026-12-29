@@ -2,6 +2,7 @@
   "name": "box-junction",
   "version": "1.0.0",
   "description": "A sliding-vehicle traffic puzzle that runs entirely in the browser",
+  "license": "BSD-3-Clause",
   "private": true,
   "type": "module",
   "engines": {

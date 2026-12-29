@@ -111,3 +111,7 @@ npm run scenery
 - [three.js](https://threejs.org/) does the drawing.
 - The flakes in the cabrio's gold, and the wear on the barriers, are scattered by [PCG3D](https://github.com/markjarzynski/PCG3D), by Mark Jarzynski and Marc Olano.
 - [`public/licences.txt`](public/licences.txt) has the licences of all of this work, and of what three.js includes from others.
+
+## Licence
+
+The game's own code, models, and artwork are under the [3-Clause BSD licence](LICENSE). It does not cover the work of others in the credits above, which stays under its own terms. The database of levels is one of those works. Michael Fogleman's article makes it available for download, and invites people to do something interesting with it, but does not name a licence for it.
