@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './page.ts';
+import { EASY, expect, test } from './page.ts';
 
 /** Holds back every file with an ending, and returns a function that lets them through. */
 async function hold(page: Page, ending: string): Promise<() => void> {
@@ -64,4 +64,45 @@ test('11.5: the page is drawn before the game keeps the browser busy', async ({ 
   for (const name of ['first-contentful-paint', 'busy']) await expect.poll(() => time(name)).toBeGreaterThan(0);
   // A picture takes a moment to reach the screen, and by then the game can already have begun.
   expect(await time('first-contentful-paint') - await time('busy')).toBeLessThan(1000);
+});
+
+test.describe('11.6: the first board', () => {
+  /** Notes how opaque the board is each time that the browser draws the page with a level in it. */
+  const watch = (page: Page) => page.addInitScript(() => {
+    const seen: number[] = Object.assign(window, { seen: [] }).seen;
+    const look = () => {
+      const [board, moves] = ['#board', '#moves'].map(part => document.querySelector(part));
+      if (board && /moves?$/.test(moves!.textContent)) seen.push(Number(getComputedStyle(board).opacity));
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  /** Takes what has been noted so far, once the board has been there in full. */
+  const seen = async (page: Page) => {
+    const take = () => page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+    await expect.poll(async () => (await take()).at(-1)).toBe(1);
+    return take();
+  };
+
+  test('11.6: fades in, and the next one appears at once', async ({ game }) => {
+    await watch(game.page);
+    await game.open();
+    const first = await seen(game.page);
+    expect(first[0]).toBeLessThan(0.5);
+    expect(first).toEqual(first.toSorted((a, b) => a - b));
+
+    await game.button('Random').click();
+    await expect(game.page).not.toHaveURL(new RegExp(`#${EASY}`));
+    expect(new Set((await seen(game.page)).slice(first.length))).toEqual(new Set([1]));
+  });
+
+  test.describe('with less motion', () => {
+    test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+    test('11.6: appears at once', async ({ game }) => {
+      await watch(game.page);
+      await game.open();
+      expect(new Set(await seen(game.page))).toEqual(new Set([1]));
+    });
+  });
 });

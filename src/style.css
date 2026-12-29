@@ -114,6 +114,8 @@ h1 { font-size: 38px; line-height: .95; }
 .sign .row { justify-content: center; margin-top: 4px; }
 .sign :focus-visible { outline-color: var(--legend); }
 @media (prefers-reduced-motion: no-preference) {
+  /* The first level brings the board and all of the road with it. */
+  main:not(.empty) #board { animation: appear .4s ease-out; }
   #win { animation: appear .2s ease-out; }
   .sign { animation: arrive .25s ease-out; }
 }

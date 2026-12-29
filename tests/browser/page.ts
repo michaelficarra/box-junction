@@ -76,6 +76,8 @@ export class GamePage {
   async open(id = EASY): Promise<void> {
     await this.page.goto(`#${id}`);
     await expect(this.moves).toHaveText('0 moves');
+    // The first board fades in, which would make a picture of it depend on when it was taken.
+    await expect(this.board).toHaveCSS('opacity', '1');
   }
 
   button(name: string): Locator {

@@ -84,10 +84,11 @@ async function show(request: Promise<Level | LinkProblem>, { moves = '', separat
     if (typeof level === 'string') problem = PROBLEMS[level];
     else {
       if (separate) history.pushState(null, '', `#${level.id}`);
-      find('main').classList.remove('empty');
       const play = replay(level.start, moves);
       if (!play) problem = IMPOSSIBLE;
       game!.open(level, play ?? undefined);
+      // This starts the first board's fade, so it has to come after the first drawing, which is slow enough to use up most of it.
+      find('main').classList.remove('empty');
       find('#reopen').hidden = true;
     }
   } catch {
