@@ -1,4 +1,4 @@
-import { EASY, expect, test } from './page.ts';
+import { DEFAULT_COUNT, EASY, expect, test } from './page.ts';
 
 const NOT_LOADED = 'That level could not be loaded. Check your connection, and then try again.';
 
@@ -57,9 +57,10 @@ test.describe('without some of the files', () => {
     await game.open();
     await expect(game.page.getByText('The list of levels could not be loaded.')).toBeVisible();
     await expect(game.button('Random')).toBeDisabled();
+    await expect(game.difficulty).toHaveText('Difficulty: 1 of 10');
     await game.page.unroute('**/data/**');
     await game.button('Try again').click();
-    await expect(game.count).toHaveText('2,504,508');
+    await expect(game.count).toHaveText(DEFAULT_COUNT);
     await expect(game.button('Random')).toBeEnabled();
   });
 

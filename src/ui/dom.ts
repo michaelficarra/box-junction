@@ -19,3 +19,9 @@ export function announce(text: string, delay = 60): void {
   clearTimeout(pending);
   pending = window.setTimeout(() => { region.textContent = text; }, delay);
 }
+
+/** Adds to what a screen reader was last told, which it may not have got to yet. */
+export function announceMore(text: string): void {
+  // This waits as long as `announce` does, so it still comes second if both are called at once.
+  setTimeout(() => { find('#announce').append(` ${text}`); }, 60);
+}

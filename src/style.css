@@ -73,7 +73,7 @@ h1 { font-size: 38px; line-height: .95; }
 .status { grid-area: status; position: relative; margin-top: -2px; text-align: right; font-variant-numeric: tabular-nums; }
 #moves { font-weight: 600; }
 #moves b { display: block; font: 800 84px/.85 "Barlow Condensed", "Barlow Condensed stand-in", "Arial Narrow", Arial, sans-serif; }
-#best { color: var(--quiet); }
+#best, #difficulty { color: var(--quiet); }
 
 .notice { grid-area: notice; position: relative; align-self: start; display: grid; gap: 8px; justify-items: end; }
 .notice p:not(:empty) { padding: 8px 12px; border-radius: 6px; background: var(--plate); }
@@ -171,11 +171,13 @@ dialog::backdrop { background: rgb(0 0 0 / 55%); overflow: hidden; overscroll-be
 
 /* --- Other sizes of screen ----------------------------------------------------------------------------------------- */
 
+/* Unless there is plenty of room for the filters, those for trucks and cars share a row. */
+@media (max-height: 800px), (max-aspect-ratio: 6/5) {
+  fieldset:nth-child(3), fieldset:nth-child(4) { grid-column: auto; }
+}
 /* A window that is wide but short, such as a phone on its side, only has room for the filters beside the buttons. */
 @media (max-height: 640px) {
   #find { inset: auto 182px 12px auto; max-height: calc(100dvh - 24px); }
-  /* The 2 filters with the fewest bars, apart from the cones, share a row. */
-  fieldset:nth-child(2), fieldset:nth-child(3) { grid-column: auto; }
 }
 @media (max-height: 440px) {
   main { --side: 140px; --edge: 12px; font-size: 15px; }
@@ -188,13 +190,14 @@ dialog::backdrop { background: rgb(0 0 0 / 55%); overflow: hidden; overscroll-be
   .notice p:not(:empty) { padding: 6px 8px; text-wrap: wrap; }
   #player button { flex-basis: 38px; }
   #player #toggle { flex-basis: 52px; }
-  #find { right: 160px; padding: 12px; }
+  #find { right: 160px; width: 400px; max-width: calc(100vw - 172px); padding: 12px; }
   #find:popover-open, #filters { row-gap: 8px; }
+  fieldset:not(:last-child) { grid-column: auto; }
   .bars { height: 24px; }
 }
 /* The smallest phones, on their side, need the room under the number of moves for messages. */
 @media (max-height: 340px) {
-  #moves b { font-size: 44px; }
+  #moves b { display: inline; font-size: 32px; }
 }
 
 /* Where the window is not much wider than it is tall, columns at the sides would take too much from the board. The name and
@@ -225,7 +228,11 @@ dialog::backdrop { background: rgb(0 0 0 / 55%); overflow: hidden; overscroll-be
   #player div { flex-wrap: nowrap; }
 
   #find { inset: auto 12px 168px; width: auto; max-width: 596px; max-height: calc(100dvh - 176px); margin-inline: auto; }
-  fieldset:nth-child(2), fieldset:nth-child(3) { grid-column: auto; }
+  .bars { height: 32px; }
+}
+/* Lower charts let all of the filters fit on most phones without scrolling. */
+@media (max-aspect-ratio: 6/5) and (max-height: 700px) {
+  .bars { height: 24px; }
 }
 @media (max-aspect-ratio: 6/5) and (max-height: 560px) {
   #moves b { font-size: 44px; }

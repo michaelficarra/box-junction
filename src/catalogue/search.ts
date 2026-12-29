@@ -1,7 +1,10 @@
-/** A group of levels with the same number of moves and of each part. */
+import { HARDEST } from '../engine/difficulty.ts';
+
+/** A group of levels with the same difficulty, and the same number of moves and of each part. */
 export interface Bucket {
   cones: number;
   moves: number;
+  difficulty: number;
   trucks: number;
   /** Cars other than the cabrio. */
   cars: number;
@@ -9,15 +12,15 @@ export interface Bucket {
   count: number;
 }
 
-export type Filter = 'moves' | 'trucks' | 'cars' | 'cones';
+export type Filter = 'difficulty' | 'moves' | 'trucks' | 'cars' | 'cones';
 
 /** The lowest and highest value allowed for each filter, both included. */
 export type Filters = Readonly<Record<Filter, readonly [low: number, high: number]>>;
 
 /** The full range of each filter across the whole catalogue. */
-export const FILTER_LIMITS: Filters = { moves: [1, 60], trucks: [0, 7], cars: [0, 15], cones: [0, 2] };
+export const FILTER_LIMITS: Filters = { difficulty: [1, HARDEST], moves: [1, 60], trucks: [0, 7], cars: [0, 15], cones: [0, 2] };
 /** The ranges that a search starts with, the first time. */
-export const DEFAULT_FILTERS: Filters = { ...FILTER_LIMITS, trucks: [0, 4], cars: [0, 11] };
+export const DEFAULT_FILTERS: Filters = { ...FILTER_LIMITS, difficulty: [4, 8], trucks: [0, 4], cars: [0, 11] };
 
 const FILTERS = Object.keys(FILTER_LIMITS) as Filter[];
 const matches = (bucket: Bucket, filters: Filters, except?: Filter) =>
@@ -29,8 +32,9 @@ export function readFilters(saved: string | null): Filters {
     Array.isArray(range) && range.length === 2 && range.every(Number.isInteger) && min <= range[0] && range[0] <= range[1] && range[1] <= max
   );
   try {
-    const { moves, trucks, cars, cones } = JSON.parse(saved ?? '') as Filters;
-    const filters: Filters = { moves, trucks, cars, cones };
+    // Filters that were saved before there was one for the difficulty go on matching the same levels.
+    const { difficulty = FILTER_LIMITS.difficulty, moves, trucks, cars, cones } = JSON.parse(saved ?? '') as Partial<Filters>;
+    const filters = { difficulty, moves, trucks, cars, cones } as Filters;
     return FILTERS.every(name => usable(filters[name], FILTER_LIMITS[name])) ? filters : DEFAULT_FILTERS;
   } catch {
     return DEFAULT_FILTERS;

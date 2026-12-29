@@ -1,14 +1,14 @@
 import type { Vehicle } from '../engine/board.ts';
 import { writeLink } from '../game/link.ts';
 import { Play, shownPosition, shownPositions } from '../game/play.ts';
-import { describeChoice, describeMove, movesText } from '../game/words.ts';
+import { describeChoice, describeMove, difficultyText, movesText } from '../game/words.ts';
 import type { Level } from '../levels/library.ts';
 import { dress, type Look } from '../render/appearance.ts';
 import { listenToBoard, type Controls } from './board-input.ts';
 import type { BoardView } from './board-view.ts';
-import { announce, find } from './dom.ts';
+import { announce, announceMore, find } from './dom.ts';
 import { Player } from './player.ts';
-import { showBest, showMoves } from './status.ts';
+import { showBest, showDifficulty, showMoves } from './status.ts';
 import { WinMessage } from './win.ts';
 
 /** How long a vehicle takes to settle into its cells, in milliseconds. */
@@ -64,6 +64,13 @@ export class Game implements Controls {
     this.#celebrate();
     const progress = play.solved ? ` Solved in ${movesText(play.moves)}.` : play.moves ? ` ${movesText(play.moves)} so far.` : '';
     announce(`New level. The best possible is ${movesText(level.solution.length)}.${progress}`);
+    if (level.difficulty === null) showDifficulty('…'); else this.rate(level.difficulty);
+  }
+
+  /** Shows how difficult the level is, or that nobody knows. */
+  rate(difficulty: number | null): void {
+    showDifficulty(difficulty ?? 'unknown');
+    if (difficulty !== null) announceMore(`Difficulty ${difficultyText(difficulty)}.`);
   }
 
   // --- Controls for the board -----------------------------------------------------------------------------------

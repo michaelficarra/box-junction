@@ -1,8 +1,10 @@
 import type { Vehicle } from '../engine/board.ts';
+import { HARDEST } from '../engine/difficulty.ts';
 
 // What the page and screen readers say about a game.
 
 export const movesText = (count: number) => `${count} ${count === 1 ? 'move' : 'moves'}`;
+export const difficultyText = (difficulty: number) => `${difficulty} of ${HARDEST}`;
 
 /** Congratulates the player, with special words for a win that took no more moves than it had to. */
 export function describeWin(moves: number, fewest: number): { perfect: boolean; title: string; detail: string } {

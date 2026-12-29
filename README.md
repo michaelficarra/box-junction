@@ -7,7 +7,7 @@ A sliding-vehicle traffic puzzle that runs entirely in the browser. Clear a way 
 - **Slide a vehicle** by dragging it, and let go once the cells where you want it light up. Cars and trucks only move along their own length, and cones never move. A slide of any distance counts as 1 move.
 - **Turn the board** by dragging the barriers, or the road outside them, around the middle of the board.
 - **Tilt the view** by scrolling up. Scrolling down returns to overhead. Dragging up and down does the same with Shift held, or with 2 fingers.
-- **Find a level** by setting how many moves it should need, and how many trucks, cars, and cones it should have. Random opens one of the levels that match.
+- **Find a level** by setting how difficult it should be, how many moves it should need, and how many trucks, cars, and cones it should have. Random opens one of the levels that match.
 - **Share a game** with Copy link, or come back to it later. The address holds the whole board and every move so far, so a link never stops working, and it carries on from the same place. To share a level without your moves, use Reset first.
 - **See how it is done** with Show solution, which plays a solution with the fewest possible moves. Closing it puts your own game back.
 
@@ -54,7 +54,7 @@ The workflow in `.github/workflows/pages.yml` tests every push to `main`, and th
 
 The levels in `public/data/` are packed from Michael Fogleman's database. A level needs only about 2 bytes, because its file implies most of what there is to know about it, and the game works out the rest:
 
-- Levels that share a number of cones and a number of moves share a file, so the game only fetches the one that it needs. An index of a few kB holds the count for every combination of cones, moves, trucks, and cars, which is enough to search with.
+- Levels that share a number of cones and a number of moves share a file, so the game only fetches the one that it needs. An index of about 17 kB holds the count for every combination of cones, moves, difficulty, trucks, and cars, which is enough to search with.
 - A level is stored as a number: the place of its *lowest* arrangement, with every vehicle as far left or up as it can get, among all boards with the same parts. Exploring everything that can be reached from there finds the start, which is the arrangement that needs the most moves.
 
 `src/catalogue/format.ts` describes the files byte by byte.
@@ -67,7 +67,7 @@ npm run pack -- rush.txt.gz
 npm run verify -- rush.txt.gz
 ```
 
-Packing explores every level's cluster, which takes about 35 minutes on half the cores of a laptop. An interrupted run carries on from where it stopped. Verifying works out every level's start again from the packed files, compares it with the database, and takes about as long.
+Packing explores every level's cluster and works out its difficulty, which takes about 2 hours on half the cores of a laptop. An interrupted run carries on from where it stopped. Verifying works out every level's start again from the packed files, compares it with the database, checks its difficulty, and takes about as long.
 
 ## The difficulty
 
@@ -81,7 +81,7 @@ The habits come from 1,924 games that 42 people played for [research into how pe
 
 To see how well it works, the habits were fitted to 4 fifths of the puzzles at a time, and used to predict how much people wandered in the rest. For puzzles that need the same number of moves, the rank correlation is 0.51. The games themselves are too few for a perfect score: half of them only predict the other half with 0.66. Over puzzles of every length, it is 0.92, against 0.89 for the number of moves. Those puzzles need between 6 and 15 moves, and have no cones, so the difficulty is less certain for levels that are unlike them.
 
-To fit the habits again, copy what this prints into `HABITS`:
+To fit the habits again, copy what this prints into `HABITS`, and then pack the levels again, because the catalogue holds their difficulties:
 
 ```sh
 git clone https://github.com/WeiJiMaLab/ROSETTE.git

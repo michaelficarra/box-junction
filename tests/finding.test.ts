@@ -6,11 +6,11 @@ import { Library } from '../src/levels/library.ts';
 import { readPublic } from './fixtures.ts';
 
 const buckets: Bucket[] = [
-  { cones: 0, moves: 1, trucks: 0, cars: 3, count: 5 },
-  { cones: 0, moves: 9, trucks: 2, cars: 7, count: 40 },
-  { cones: 1, moves: 9, trucks: 4, cars: 11, count: 300 },
-  { cones: 1, moves: 30, trucks: 5, cars: 2, count: 2000 },
-  { cones: 2, moves: 60, trucks: 7, cars: 0, count: 1 },
+  { cones: 0, moves: 1, difficulty: 1, trucks: 0, cars: 3, count: 5 },
+  { cones: 0, moves: 9, difficulty: 4, trucks: 2, cars: 7, count: 40 },
+  { cones: 1, moves: 9, difficulty: 3, trucks: 4, cars: 11, count: 300 },
+  { cones: 1, moves: 30, difficulty: 8, trucks: 5, cars: 2, count: 2000 },
+  { cones: 2, moves: 60, difficulty: 10, trucks: 7, cars: 0, count: 1 },
 ];
 const only = (change: Partial<Filters>): Filters => ({ ...FILTER_LIMITS, ...change });
 
@@ -18,6 +18,7 @@ describe('filters', () => {
   test.each<[string, Partial<Filters>, number]>([
     ['no limits', {}, 2346],
     ['a number of moves, with levels at both ends of the range', { moves: [9, 30] }, 2340],
+    ['a difficulty', { difficulty: [4, 8] }, 2040],
     ['a number of trucks', { trucks: [2, 4] }, 340],
     ['a number of cars', { cars: [3, 7] }, 45],
     ['a single number of cones', { cones: [1, 1] }, 2300],
@@ -30,17 +31,23 @@ describe('filters', () => {
 
 describe('filters that were saved', () => {
   test('6.15: are the same when they are read back', () => {
-    const filters: Filters = { moves: [12, 40], trucks: [0, 7], cars: [3, 3], cones: [1, 2] };
+    const filters: Filters = { difficulty: [2, 9], moves: [12, 40], trucks: [0, 7], cars: [3, 3], cones: [1, 2] };
     expect(readFilters(JSON.stringify(filters))).toEqual(filters);
   });
 
-  const good = { moves: [1, 60], trucks: [0, 7], cars: [0, 15], cones: [0, 2] };
+  test('6.15: go on allowing every difficulty if they are from before there was a filter for it', () => {
+    const filters = { moves: [12, 40], trucks: [0, 7], cars: [3, 3], cones: [1, 2] };
+    expect(readFilters(JSON.stringify(filters))).toEqual({ ...filters, difficulty: [1, 10] });
+  });
+
+  const good = { difficulty: [1, 10], moves: [1, 60], trucks: [0, 7], cars: [0, 15], cones: [0, 2] };
   test.each([
     ['nothing', null],
     ['an empty text', ''],
     ['something other than JSON', '{"moves":'],
     ['something other than filters', 'null'],
     ['too few filters', JSON.stringify({ ...good, cones: undefined })],
+    ['a difficulty that is too high', JSON.stringify({ ...good, difficulty: [1, 11] })],
     ['a filter with 1 end', JSON.stringify({ ...good, cars: [4] })],
     ['a filter with ends that cross', JSON.stringify({ ...good, cars: [5, 4] })],
     ['a value that is too low', JSON.stringify({ ...good, moves: [0, 60] })],
@@ -58,6 +65,7 @@ describe('charts', () => {
     const moves = histogram(buckets, FILTER_LIMITS, 'moves');
     expect(moves).toHaveLength(60);
     expect([moves[0], moves[8], moves[59]]).toEqual([5, 340, 1]);
+    expect(histogram(buckets, only({ moves: [9, 60] }), 'difficulty')).toEqual([0, 0, 300, 40, 0, 0, 0, 2000, 0, 1]);
   });
 
   test('6.4: still count the levels that their own filter leaves out', () => {
@@ -66,13 +74,14 @@ describe('charts', () => {
 });
 
 describe('Random', () => {
-  test('6.6: levels from all over the catalogue have the parts that they were picked for, and need as many moves', async () => {
+  test('6.6: levels from all over the catalogue have the difficulty and the parts that they were picked for, and need as many moves', async () => {
     const library = new Library(path => readPublic(`${CATALOGUE_PATH}/${path}`));
     const all = await library.buckets();
     for (let i = 0; i < 6; i++) {
       const { bucket, offset } = pickLevel(all, FILTER_LIMITS, () => (i + 0.5) / 6)!;
-      const { start, solution } = await library.pick(bucket, offset);
-      expect({ ...partsOf(start), moves: solution.length, count: bucket.count }).toEqual(bucket);
+      const { id, start, solution, difficulty } = await library.pick(bucket, offset);
+      expect({ ...partsOf(start), difficulty, moves: solution.length, count: bucket.count }).toEqual(bucket);
+      expect(library.rate(id)).toBe(difficulty);
     }
   });
 

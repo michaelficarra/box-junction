@@ -17,6 +17,7 @@ These words have a particular meaning here:
 - **1.2** A level starts from the hardest arrangement that its vehicles can reach. However they are moved around, getting the cabrio out never takes more moves than it did from the start.
 - **1.3** The game knows the fewest moves that each level can be solved in.
 - **1.4** Every level has a difficulty from 1, the easiest, to 10. It goes by how many moves someone is likely to make before the cabrio is out, wrong turns included, and not only by the fewest that it takes.
+- **1.5** The page shows the difficulty of the current level. For a level from a link, that can take a moment to work out, and the level can be played in the meantime. If it cannot be worked out at all, the page says that it is unknown.
 
 ## 2. Moving vehicles
 
@@ -66,11 +67,11 @@ These words have a particular meaning here:
 
 ## 6. Finding a level
 
-- **6.1** Levels can be filtered by how many moves they need, and by how many trucks, cars, and cones they have. Each filter has a lowest and a highest value, and includes both. The cabrio does not count as a car.
+- **6.1** Levels can be filtered by their difficulty, by how many moves they need, and by how many trucks, cars, and cones they have. Each filter has a lowest and a highest value, and includes both. The cabrio does not count as a car.
 - **6.2** The lowest and the highest value of a filter can meet, but not cross.
 - **6.3** The filters show how many levels match them.
 - **6.4** Each filter has a chart of how many levels there are for each of its values, among those that match the other filters.
-- **6.5** The first time that someone plays, the filters start at up to 4 trucks and 11 cars, with no other limits. Default goes back to that, and Clear filters removes every limit.
+- **6.5** The first time that someone plays, the filters start at a difficulty of 4 to 8, and up to 4 trucks and 11 cars, with no other limits. Default goes back to that, and Clear filters removes every limit.
 - **6.6** Random opens a level that matches the filters.
 - **6.7** Random gives every level that matches the same chance.
 - **6.8** Random never picks the same level twice in a row, unless it is the only one that matches.
@@ -80,7 +81,7 @@ These words have a particular meaning here:
 - **6.12** A level opens untouched, even if a vehicle was being dragged when it arrived.
 - **6.13** The handles of a filter mark the 2 edges of the values that it allows. They never cover each other, so each one can always be told apart and dragged, even when both are on the same value.
 - **6.14** Filters opens the filters over the board. The same button, the Escape key, or a click anywhere else closes them. They leave Random in reach.
-- **6.15** The browser remembers the filters, however they were changed, so they are still the same when the game is next opened. If it has none that make sense, or does not let the game store anything, they start as they do the first time.
+- **6.15** The browser remembers the filters, however they were changed, so they are still the same when the game is next opened. If it has none that make sense, or does not let the game store anything, they start as they do the first time. Filters from before there was one for the difficulty keep their values, and allow every difficulty.
 
 ## 7. Links
 
@@ -120,6 +121,7 @@ These words have a particular meaning here:
 - **9.8** For someone who has asked their device for less motion, vehicles go straight to where they belong instead of sliding there.
 - **9.9** Announcements give directions as they are on the screen, however the board is turned.
 - **9.10** The board is outlined while the keyboard controls it, but not while someone uses a mouse or a finger, even with Shift held.
+- **9.11** A screen reader announces the difficulty of each new level, once it is known.
 
 ## 10. When something goes wrong
 

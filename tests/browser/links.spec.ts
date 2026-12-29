@@ -1,6 +1,7 @@
+import type { Page } from '@playwright/test';
 import { parseBoard } from '../../src/engine/board.ts';
 import { boardId } from '../../src/engine/id.ts';
-import { CABRIO, CAR, EASY, expect, OTHER, test } from './page.ts';
+import { CABRIO, CAR, EASIER, EASY, expect, OTHER, test } from './page.ts';
 
 test('7.2: the address follows the current level, and Back and Forward go through the ones that were opened', async ({ game }) => {
   await game.open();
@@ -111,3 +112,86 @@ for (const [name, id, message] of [
     await expect(game.page).not.toHaveURL(new RegExp(`#${id}$`));
   });
 }
+
+test.describe('the difficulty of a level from a link', () => {
+  // 1 level of each difficulty, as the list of levels has them.
+  const LEVELS = ['0JiSHRo', '5oSeuth', '1Nr5go3', 'BAEdTsk', '3G0TTOq', 'WGBsu3y', 'AqBAhXt', 'KCjZW4A', 'J1KchFa', 'V8V182V'];
+
+  test('1.4, 1.5: is the same as in the list of levels, in every browser', async ({ game }) => {
+    for (const [i, id] of LEVELS.entries()) {
+      await game.page.goto(`#${id}`);
+      await expect(game.difficulty).toHaveText(`Difficulty: ${i + 1} of 10`);
+    }
+  });
+
+  test('1.5: is not worked out again for a level that was open before', async ({ game }) => {
+    await game.open();
+    await expect(game.difficulty).toHaveText('Difficulty: 1 of 10');
+    await game.button('Random').click();
+    await expect(game.difficulty).toHaveText(/^Difficulty: [4-8] of 10$/);
+    const shown = await game.difficulty.innerText();
+    await game.page.goBack();
+    await expect(game.difficulty).toHaveText('Difficulty: 1 of 10');
+    await holdRatings(game.page);
+    await game.page.goForward();
+    await expect(game.difficulty).toHaveText(shown);
+  });
+
+  /** Keeps the page from working out any difficulties until `release` is called on it. */
+  const holdRatings = (page: Page) => page.evaluate(() => {
+    const held: (() => void)[] = [];
+    window.Worker = class extends Worker {
+      override postMessage(call: { request: { ask: string } }) {
+        if (call.request.ask === 'rate') held.push(() => { super.postMessage(call); }); else super.postMessage(call);
+      }
+    };
+    addEventListener('release', () => { for (const go of held.splice(0)) go(); });
+  });
+  const release = (page: Page) => page.evaluate(() => dispatchEvent(new Event('release')));
+
+  test('1.5: can come later, and the level can be played in the meantime', async ({ game }) => {
+    await game.open(EASIER);
+    await holdRatings(game.page);
+    await game.page.goto(`#${EASY}`);
+    await expect(game.best).toHaveText('Best possible: 2');
+    await expect(game.difficulty).toHaveText('Difficulty: …');
+    await game.drag(CAR, [3.5, 5]);
+    await expect(game.moves).toHaveText('1 move');
+    await release(game.page);
+    await expect(game.difficulty).toHaveText('Difficulty: 1 of 10');
+    await expect(game.moves).toHaveText('1 move');
+  });
+
+  test('1.5: is never that of a level that was open before', async ({ game }) => {
+    await game.open();
+    await holdRatings(game.page);
+    for (const id of ['V8V182V', EASIER]) {
+      await game.page.goto(`#${id}`);
+      await expect(game.page).toHaveURL(new RegExp(`#${id}$`));
+      await expect(game.difficulty).toHaveText('Difficulty: …');
+    }
+    await expect(game.best).toHaveText('Best possible: 1');
+    await release(game.page);
+    await expect(game.difficulty).toHaveText('Difficulty: 1 of 10');
+    await game.page.waitForTimeout(300);
+    await expect(game.difficulty).toHaveText('Difficulty: 1 of 10');
+  });
+
+  test.describe('when it cannot be worked out', () => {
+    test.use({ expectedErrors: /The level library failed/ });
+
+    test('1.5: is unknown, and the level can still be played', async ({ game }) => {
+      await game.page.addInitScript(() => {
+        window.Worker = class extends Worker {
+          override postMessage(call: { request: { ask: string } }) {
+            super.postMessage(call.request.ask === 'rate' ? { ...call, request: { ask: 'rate', id: 'not an ID' } } : call);
+          }
+        };
+      });
+      await game.open();
+      await expect(game.difficulty).toHaveText('Difficulty: unknown');
+      await game.solve();
+      await expect(game.win).toBeVisible();
+    });
+  });
+});

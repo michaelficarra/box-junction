@@ -1,5 +1,6 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
+import { CATALOGUE_PATH } from '../../src/catalogue/format.ts';
 import { buildCatalogue } from './build.ts';
 import { exploreAll } from './explore.ts';
 import { CATALOGUE_DIRECTORY, inRepo } from './files.ts';
@@ -8,7 +9,8 @@ import { readSource } from './source.ts';
 // Packs the source database into the files that the game loads: `npm run pack -- rush.txt.gz`.
 const [source = 'rush.txt.gz'] = process.argv.slice(2);
 
-const records = await exploreAll(readSource(source), inRepo('.pack'));
+// What is saved along the way depends on the format too, so each version has its own.
+const records = await exploreAll(readSource(source), inRepo(`.pack/${basename(CATALOGUE_PATH)}`));
 const files = await buildCatalogue(records);
 
 rmSync(CATALOGUE_DIRECTORY, { recursive: true, force: true });

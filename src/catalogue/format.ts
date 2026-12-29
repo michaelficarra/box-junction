@@ -8,7 +8,7 @@ import { FILTER_LIMITS, type Bucket } from './search.ts';
  */
 export const INDEX_PATH = 'index.bin';
 /** Where the catalogue is, within the site. Its version goes up whenever the format changes, so that no page mixes old files with new ones. */
-export const CATALOGUE_PATH = 'data/v1';
+export const CATALOGUE_PATH = 'data/v2';
 export const groupPath = (cones: number, moves: number) => `${cones}-${String(moves).padStart(2, '0')}.bin`;
 
 /** Thrown when a file is damaged, incomplete, or not part of the catalogue at all. */
@@ -92,16 +92,16 @@ export function decodeGroup(bytes: Uint8Array, counts: readonly number[]): Float
 /** Visits every bucket that there could be, in the order that the index and the groups store them. */
 function* everyBucket(): Generator<Omit<Bucket, 'count'>> {
   const span = ([low, high]: readonly [number, number]) => Array.from({ length: high - low + 1 }, (_, i) => low + i);
-  const [allMoves, allTrucks, allCars] = [span(FILTER_LIMITS.moves), span(FILTER_LIMITS.trucks), span(FILTER_LIMITS.cars)];
-  for (const cones of span(FILTER_LIMITS.cones)) {
-    for (const moves of allMoves) for (const trucks of allTrucks) for (const cars of allCars) yield { cones, moves, trucks, cars };
+  const [allDifficulties, allTrucks, allCars] = [span(FILTER_LIMITS.difficulty), span(FILTER_LIMITS.trucks), span(FILTER_LIMITS.cars)];
+  for (const cones of span(FILTER_LIMITS.cones)) for (const moves of span(FILTER_LIMITS.moves)) {
+    for (const difficulty of allDifficulties) for (const trucks of allTrucks) for (const cars of allCars) yield { cones, moves, difficulty, trucks, cars };
   }
 }
-const bucketKey = ({ cones, moves, trucks, cars }: Omit<Bucket, 'count'>) => [cones, moves, trucks, cars].join();
+const bucketKey = ({ cones, moves, difficulty, trucks, cars }: Omit<Bucket, 'count'>) => [cones, moves, difficulty, trucks, cars].join();
 
 /**
- * Writes how many levels each bucket has. Buckets are in order of cones, then moves, trucks, and cars. Those without
- * any levels are included as zeros, which compress to almost nothing.
+ * Writes how many levels each bucket has. Buckets are in order of cones, then moves, difficulty, trucks, and cars. Those
+ * without any levels are included as zeros, which compress to almost nothing.
  *
  * ```text
  * 1 count, as a little-endian base-128 number. Every byte but the last has its highest bit set.

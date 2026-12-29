@@ -1,4 +1,4 @@
-import { DEFAULT_FILTERS, pickLevel, type Bucket, type Filters } from './catalogue/search.ts';
+import { DEFAULT_FILTERS, FILTER_LIMITS, pickLevel, type Bucket, type Filters } from './catalogue/search.ts';
 import { readLink, replay } from './game/link.ts';
 import { LevelClient } from './levels/client.ts';
 import type { Level, LinkProblem } from './levels/library.ts';
@@ -19,7 +19,7 @@ import { Game } from './ui/game.ts';
 import { SearchPanel } from './ui/search.ts';
 
 /** What the game opens with when there is no link: a random level that is easy enough to be a first one. */
-const FIRST_LEVEL: Filters = { ...DEFAULT_FILTERS, moves: [6, 12] };
+const FIRST_LEVEL: Filters = { ...DEFAULT_FILTERS, difficulty: FILTER_LIMITS.difficulty, moves: [6, 12] };
 /** How long a level can take before the page says that it is loading, in milliseconds. */
 const SLOW = 400;
 
@@ -87,6 +87,7 @@ async function show(request: Promise<Level | LinkProblem>, { moves = '', separat
       const play = replay(level.start, moves);
       if (!play) problem = IMPOSSIBLE;
       game!.open(level, play ?? undefined);
+      if (level.difficulty === null) void rate(level);
       // This starts the first board's fade, so it has to come after the first drawing, which is slow enough to use up most of it.
       find('main').classList.remove('empty');
       find('#reopen').hidden = true;
@@ -101,6 +102,12 @@ async function show(request: Promise<Level | LinkProblem>, { moves = '', separat
   if (!game!.level) find('#moves').textContent = '';
   say(problem ?? '');
   return problem;
+}
+
+/** Works out how difficult a level is once it is open, so that nothing has to wait for that. */
+async function rate(level: Level): Promise<void> {
+  const difficulty = await levels.rate(level.id).catch(() => null);
+  if (game!.level === level) game!.rate(difficulty);
 }
 
 /** Shows the game that the address leads to. */

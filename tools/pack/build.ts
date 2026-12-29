@@ -31,11 +31,16 @@ function fillBuckets(records: Float64Array): FullBucket[] {
   for (const [key, members] of byParts) {
     const [cones, trucks, cars] = key.split(' ').map(Number);
     const numbering = new Numbering({ cones, trucks, cars });
-    for (const [moves, sharing] of Map.groupBy(members, i => splitRecord(records[i]).moves)) {
+    const byMoves = Map.groupBy(members, i => {
+      const { moves, difficulty } = splitRecord(records[i]);
+      return `${moves} ${difficulty}`;
+    });
+    for (const [key, sharing] of byMoves) {
+      const [moves, difficulty] = key.split(' ').map(Number);
       const numbers = sharing.map(i => numbering.number(everything.board(splitRecord(records[i]).number))).sort((a, b) => a - b);
       if (numbers.some((number, i) => number === numbers[i - 1])) throw new Error('The source repeats a level');
-      buckets.push({ cones, moves, trucks, cars, count: numbers.length, numbers });
+      buckets.push({ cones, moves, difficulty, trucks, cars, count: numbers.length, numbers });
     }
   }
-  return buckets.sort((a, b) => a.cones - b.cones || a.moves - b.moves || a.trucks - b.trucks || a.cars - b.cars);
+  return buckets.sort((a, b) => a.cones - b.cones || a.moves - b.moves || a.difficulty - b.difficulty || a.trucks - b.trucks || a.cars - b.cars);
 }

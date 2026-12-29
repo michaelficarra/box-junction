@@ -1,6 +1,7 @@
 import type { Catalogue } from '../../src/catalogue/catalogue.ts';
 import type { Bucket } from '../../src/catalogue/search.ts';
 import { formatBoard, type Board } from '../../src/engine/board.ts';
+import { difficulty } from '../../src/engine/difficulty.ts';
 import { Explorer } from '../../src/engine/solver.ts';
 import { parseRow } from './source.ts';
 
@@ -22,13 +23,17 @@ export function rowLevel(row: string): string {
 
 let explorer: Explorer | undefined;
 
-/** Works out the start and the number of moves of packed levels, from nothing but their packed form. */
+/** Works out the start and the number of moves of packed levels, from nothing but their packed form. Throws if one has the wrong difficulty. */
 export async function unpackLevels(catalogue: Catalogue, { bucket, from, to }: Span): Promise<string[]> {
   explorer ??= new Explorer();
   const levels: string[] = [];
   for (let offset = from; offset < to; offset++) {
     const { moves, start } = explorer.explore(await catalogue.lowestBoard(bucket, offset));
-    levels.push(levelText(moves, start));
+    const text = levelText(moves, start);
+    // This begins from the start alone, as the game does for a level that it only has a link to.
+    const rating = difficulty(explorer.explore(start!).network);
+    if (rating !== bucket.difficulty) throw new Error(`The catalogue gives "${text}" a difficulty of ${bucket.difficulty}, instead of ${rating}`);
+    levels.push(text);
   }
   return levels;
 }

@@ -1,17 +1,20 @@
-import { CABRIO, CAR, EASIER, EASY, expect, ROAD, test } from './page.ts';
+import { CABRIO, CAR, DEFAULT_COUNT, EASIER, EASY, expect, ROAD, test } from './page.ts';
 
 test.beforeEach(({ game }) => game.open());
 
 test.describe('a screen reader announces', () => {
-  test('9.2: each new level', async ({ game }) => {
-    await expect(game.announced).toHaveText('New level. The best possible is 2 moves.');
+  test('9.2, 9.11: each new level', async ({ game }) => {
+    await expect(game.announced).toHaveText('New level. The best possible is 2 moves. Difficulty 1 of 10.');
     await game.page.evaluate(id => { location.hash = id; }, EASIER);
-    await expect(game.announced).toHaveText('New level. The best possible is 1 move.');
+    await expect(game.announced).toHaveText('New level. The best possible is 1 move. Difficulty 1 of 10.');
     // A link can already have some moves in it, or all of them.
     await game.page.evaluate(id => { location.hash = `${id}-4`; }, EASY);
-    await expect(game.announced).toHaveText('New level. The best possible is 2 moves. 1 move so far.');
+    await expect(game.announced).toHaveText('New level. The best possible is 2 moves. 1 move so far. Difficulty 1 of 10.');
     await game.page.evaluate(id => { location.hash = `${id}-43`; }, EASY);
-    await expect(game.announced).toHaveText('New level. The best possible is 2 moves. Solved in 2 moves.');
+    await expect(game.announced).toHaveText('New level. The best possible is 2 moves. Solved in 2 moves. Difficulty 1 of 10.');
+    // The list of levels already has the difficulty of a random one.
+    await game.win.getByRole('button', { name: 'Random' }).click();
+    await expect(game.announced).toHaveText(/^New level\. The best possible is \d+ moves\. Difficulty [4-8] of 10\.$/);
   });
 
   test('9.3, 9.5: each move, whether that solves the level, and moves that are taken back', async ({ game }) => {
@@ -29,7 +32,7 @@ test.describe('a screen reader announces', () => {
   });
 
   test('9.6: how many levels match, whenever the filters change', async ({ game }) => {
-    await expect(game.count).toHaveText('2,504,508');
+    await expect(game.count).toHaveText(DEFAULT_COUNT);
     await game.openFilters();
     await game.button('Clear filters').click();
     await expect(game.announced).toHaveText('2,577,412 levels match');

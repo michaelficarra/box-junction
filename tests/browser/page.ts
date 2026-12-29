@@ -37,6 +37,9 @@ export const EASIER = boardId(parseBoard('oooBoooooBooAAooooooooooooooooCCoooo')
 /** A level that takes 60 moves, which is long enough to do things while its solution plays. */
 export const LONG = boardId(parseBoard('IBBxooIooLDDJAALooJoKEEMFFKooMGGHHHM'));
 
+/** How many levels match the filters that someone starts with. */
+export const DEFAULT_COUNT = '1,680,108';
+
 /** The page, with shorthand for playing on it. */
 export class GamePage {
   readonly page: Page;
@@ -45,6 +48,7 @@ export class GamePage {
   readonly clear: Locator;
   readonly moves: Locator;
   readonly best: Locator;
+  readonly difficulty: Locator;
   readonly message: Locator;
   /** How many levels match the filters. */
   readonly count: Locator;
@@ -65,6 +69,7 @@ export class GamePage {
     this.clear = page.locator('.board');
     this.moves = page.locator('#moves');
     this.best = page.locator('#best');
+    this.difficulty = page.locator('#difficulty');
     this.message = page.locator('#message');
     this.count = page.locator('#count');
     this.win = page.locator('#win');

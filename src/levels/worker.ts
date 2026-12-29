@@ -6,7 +6,8 @@ import { Library } from './library.ts';
 export type Request =
   | { ask: 'buckets' }
   | { ask: 'pick'; bucket: Bucket; offset: number }
-  | { ask: 'open'; id: string };
+  | { ask: 'open'; id: string }
+  | { ask: 'rate'; id: string };
 
 /** A request as it is sent, with a number that its reply repeats, and with the address of the catalogue. */
 export interface Call {
@@ -37,6 +38,7 @@ function answer(library: Library, request: Request): unknown {
     case 'buckets': return library.buckets();
     case 'pick': return library.pick(request.bucket, request.offset);
     case 'open': return library.open(request.id);
+    case 'rate': return library.rate(request.id);
   }
 }
 

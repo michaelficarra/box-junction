@@ -1,7 +1,10 @@
 import { countMatches, DEFAULT_FILTERS, FILTER_LIMITS, histogram, readFilters, type Bucket, type Filter, type Filters } from '../catalogue/search.ts';
 import { announce, find } from './dom.ts';
 
-const LABELS: readonly (readonly [name: Filter, label: string])[] = [['moves', 'Required moves'], ['trucks', 'Trucks'], ['cars', 'Cars'], ['cones', 'Cones']];
+/** The filters in order, with a word for each end of the ones that do not count anything. */
+const LABELS: readonly (readonly [name: Filter, label: string, low?: string, high?: string])[] = [
+  ['difficulty', 'Difficulty', 'Lowest', 'Highest'], ['moves', 'Required moves'], ['trucks', 'Trucks'], ['cars', 'Cars'], ['cones', 'Cones'],
+];
 
 /** Where the browser keeps the filters. Every site on the same domain shares its storage, so the name says which game this is. */
 const STORE = 'box-junction-filters';
@@ -33,8 +36,8 @@ export class SearchPanel {
 
   /** `random` is called with the current filters, and only when at least 1 level matches them. */
   constructor(random: (buckets: readonly Bucket[], filters: Filters) => void) {
-    for (const [name, label] of LABELS) {
-      this.#controls.set(name, new FilterControl(name, label, range => {
+    for (const [name, label, low = 'Fewest', high = 'Most'] of LABELS) {
+      this.#controls.set(name, new FilterControl(name, label, [low, high], range => {
         // A slider reports every value that it passes, so wait until it has settled.
         this.#set({ ...this.#filters, [name]: range }, 700);
       }));
@@ -77,14 +80,14 @@ class FilterControl {
   readonly #high: HTMLInputElement;
   readonly #limits: readonly [number, number];
 
-  constructor(name: Filter, label: string, changed: (range: [number, number]) => void) {
+  constructor(name: Filter, label: string, [lowest, highest]: readonly [string, string], changed: (range: [number, number]) => void) {
     const [min, max] = this.#limits = FILTER_LIMITS[name];
     const slider = (end: string, value: number) => `<input type="range" aria-label="${end} ${label.toLowerCase()}" min="${min}" max="${max}" value="${value}">`;
     const field = document.createElement('fieldset');
     field.innerHTML = `
       <legend>${label}<span></span></legend>
       <div class="bars" aria-hidden="true">${'<i></i>'.repeat(max - min + 1)}</div>
-      <div class="dual" style="--values: ${max - min + 1}">${slider('Fewest', min)}${slider('Most', max)}</div>`;
+      <div class="dual" style="--values: ${max - min + 1}">${slider(lowest, min)}${slider(highest, max)}</div>`;
     find('#filters').append(field);
     this.#range = find('legend span', field);
     this.#bars = [...field.querySelectorAll<HTMLElement>('.bars i')];

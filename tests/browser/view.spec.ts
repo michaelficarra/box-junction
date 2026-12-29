@@ -217,7 +217,7 @@ test.describe('on every size of screen', () => {
 
   /** Finds everything that takes up room on the page, and whatever is wrong with where it is. */
   const misplaced = (game: GamePage) => game.page.evaluate(() => {
-    const boxes = [...document.querySelectorAll('h1, button, input, #moves, #best, #step, #message, #unlisted p, .board')].filter(element => element.checkVisibility() && element.clientHeight).map(element => {
+    const boxes = [...document.querySelectorAll('h1, button, input, #moves, #best, #difficulty, #step, #message, #unlisted p, .board')].filter(element => element.checkVisibility() && element.clientHeight).map(element => {
       const { left, right, top, bottom } = element.getBoundingClientRect();
       return { name: element.id || element.className || element.localName, left, right, top, bottom, spills: element.scrollWidth > element.clientWidth + 1 && element.localName === 'button' };
     });

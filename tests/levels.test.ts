@@ -3,6 +3,7 @@ import type { ReadFile } from '../src/catalogue/catalogue.ts';
 import { CATALOGUE_PATH, decodeGroup, groupPath, unseal } from '../src/catalogue/format.ts';
 import type { Bucket } from '../src/catalogue/search.ts';
 import { formatBoard, GOAL, moveVehicle, parseBoard, slideRange, type Board } from '../src/engine/board.ts';
+import { difficulty } from '../src/engine/difficulty.ts';
 import { boardId } from '../src/engine/id.ts';
 import { Numbering, partsOf } from '../src/engine/numbering.ts';
 import { Explorer, solve } from '../src/engine/solver.ts';
@@ -16,10 +17,11 @@ const buckets = await library.buckets();
 
 /** Finds where the catalogue keeps a level: in which bucket, and at which place there. */
 async function locate(start: Board, moves: number): Promise<[bucket: Bucket, offset: number]> {
-  const { lowest } = new Explorer().explore(start);
+  const { lowest, network } = new Explorer().explore(start);
+  const rating = difficulty(network);
   const { cones, trucks, cars } = partsOf(start);
   const group = buckets.filter(bucket => bucket.cones === cones && bucket.moves === moves);
-  const place = group.findIndex(bucket => bucket.trucks === trucks && bucket.cars === cars);
+  const place = group.findIndex(bucket => bucket.difficulty === rating && bucket.trucks === trucks && bucket.cars === cars);
   const numbers = decodeGroup(await unseal(await read(groupPath(cones, moves))), group.map(bucket => bucket.count))[place];
   return [group[place], numbers.indexOf(new Numbering({ cones, trucks, cars }).number(lowest))];
 }
@@ -33,13 +35,15 @@ describe('the levels in the game', () => {
     expect([0, 1, 2].map(count)).toEqual([476_118, 1_109_498, 991_796]);
   });
 
-  test.each(rows)('1.1, 1.3, 7.1: $text from the database starts in the same place, needs $moves moves, and has a link', async ({ moves, text }) => {
+  test.each(rows)('1.1, 1.3, 1.4, 7.1: $text from the database starts in the same place, needs $moves moves, and has a difficulty and a link', async ({ moves, text }) => {
     const board = parseBoard(text);
     const level = await library.pick(...await locate(board, moves));
     expect(formatBoard(level.start)).toBe(formatBoard(board));
     expect(level.solution).toHaveLength(moves);
     expect(level.id).toMatch(/^[0-9A-Za-z]{7}$/);
-    expect(library.open(level.id)).toEqual(level);
+    // A link leads to the same level, but its difficulty has to be worked out again.
+    expect(library.open(level.id)).toEqual({ ...level, difficulty: null });
+    expect(library.rate(level.id)).toBe(level.difficulty);
   });
 
   // These are the levels whose vehicles can reach the fewest arrangements, which makes them quick to solve over and over.

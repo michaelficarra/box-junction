@@ -1,8 +1,8 @@
-import { CAR, EASIER, expect, test } from './page.ts';
+import { CAR, DEFAULT_COUNT, EASIER, expect, test } from './page.ts';
 
 test.beforeEach(async ({ game }) => {
   await game.open();
-  await expect(game.count).toHaveText('2,504,508');
+  await expect(game.count).toHaveText(DEFAULT_COUNT);
 });
 
 test.describe('filters', () => {
@@ -23,13 +23,17 @@ test.describe('filters', () => {
 
   test('1.1, 6.3, 6.5: start with a few limits, which can be removed and put back', async ({ game }) => {
     await game.openFilters();
+    await expect(game.slider('Lowest difficulty')).toHaveValue('4');
+    await expect(game.slider('Highest difficulty')).toHaveValue('8');
     await expect(game.slider('Most trucks')).toHaveValue('4');
     await expect(game.slider('Most cars')).toHaveValue('11');
     await game.button('Clear filters').click();
     await expect(game.count).toHaveText('2,577,412');
+    await expect(game.slider('Lowest difficulty')).toHaveValue('1');
+    await expect(game.slider('Highest difficulty')).toHaveValue('10');
     await expect(game.slider('Most trucks')).toHaveValue('7');
     await game.button('Default').click();
-    await expect(game.count).toHaveText('2,504,508');
+    await expect(game.count).toHaveText(DEFAULT_COUNT);
     await expect(game.slider('Most trucks')).toHaveValue('4');
   });
 
@@ -53,7 +57,7 @@ test.describe('filters', () => {
   test('6.15: still work when the browser does not let the game store anything', async ({ game }) => {
     await game.page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get: () => { throw new DOMException('Not allowed', 'SecurityError'); } }));
     await game.page.reload();
-    await expect(game.count).toHaveText('2,504,508');
+    await expect(game.count).toHaveText(DEFAULT_COUNT);
     await game.openFilters();
     await game.button('Clear filters').click();
     await expect(game.count).toHaveText('2,577,412');
@@ -108,7 +112,16 @@ test.describe('filters', () => {
 });
 
 test.describe('Random', () => {
+  test('1.5, 6.1, 6.6: opens a level of a difficulty that the filters allow', async ({ game }) => {
+    await game.filter('Highest difficulty', 9);
+    await game.filter('Lowest difficulty', 9);
+    await game.button('Random').click();
+    await expect(game.difficulty).toHaveText('Difficulty: 9 of 10');
+  });
+
   test('6.6: opens a level that matches the filters', async ({ game }) => {
+    await game.openFilters();
+    await game.button('Clear filters').click();
     await game.filter('Fewest required moves', 50);
     await game.filter('Most required moves', 51);
     const before = game.page.url();
@@ -118,6 +131,8 @@ test.describe('Random', () => {
   });
 
   test('6.8: never picks the same level twice in a row', async ({ game }) => {
+    await game.openFilters();
+    await game.button('Clear filters').click();
     // Only 2 levels match these.
     for (const [name, value] of [['cones', 0], ['required moves', 5], ['trucks', 5], ['cars', 2]] as const) {
       await game.filter(`Most ${name}`, value);
