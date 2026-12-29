@@ -223,8 +223,12 @@ dialog::backdrop { background: rgb(0 0 0 / 55%); overflow: hidden; overscroll-be
 
 /* --- Other sizes of screen ----------------------------------------------------------------------------------------- */
 
-/* A window that is wide but short, such as a phone on its side, only has room for the filters beside the buttons. */
-@media (max-height: 640px) {
+/* With enough height, each filter gets a row to itself. */
+@media (min-height: 580px) {
+  #find .filters { grid-template-columns: minmax(0, 1fr); }
+}
+/* A window that is wide but not as tall, such as on a laptop, only has room for the filters beside the buttons. */
+@media (max-height: 840px) {
   #find { inset: auto 182px 12px auto; max-height: calc(100dvh - 24px); }
 }
 @media (max-height: 440px) {
@@ -281,6 +285,10 @@ dialog::backdrop { background: rgb(0 0 0 / 55%); overflow: hidden; overscroll-be
 
   #find { inset: auto 12px 168px; width: auto; max-width: 596px; max-height: calc(100dvh - 176px); margin-inline: auto; }
   .bars { height: 32px; }
+}
+/* Phones only have room for the filters in 2 columns, with the number of moves above them. */
+@media (max-aspect-ratio: 6/5) and (max-width: 600px), (max-aspect-ratio: 6/5) and (max-height: 840px) {
+  #find .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 @media (max-aspect-ratio: 6/5) and (max-height: 560px) {
   #moves b { font-size: 44px; }

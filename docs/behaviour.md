@@ -82,6 +82,7 @@ These words have a particular meaning here:
 - **6.13** The handles of a filter mark the 2 edges of the values that it allows. They never cover each other, so each one can always be told apart and dragged, even when both are on the same value.
 - **6.14** Filters opens the filters over the board. The same button, the Escape key, or a click anywhere else closes them. They leave Random in reach and, except on the smallest phones, the number of moves and the difficulty in view.
 - **6.15** The browser remembers the filters, however they were changed, so they are still the same when the game is next opened. If it has none that make sense, or does not let the game store anything, they start as they do the first time. Filters from before there was one for the difficulty keep their values, and allow every difficulty.
+- **6.16** On a large screen, each filter is as wide as the panel that they are in. On a phone, they are in 2 columns, so that all of them fit without scrolling.
 
 ## 7. Links
 

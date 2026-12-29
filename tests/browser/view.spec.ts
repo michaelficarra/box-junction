@@ -293,6 +293,24 @@ test.describe('on every size of screen', () => {
     }
   });
 
+  test('6.16: each filter is as wide as the panel on a large screen, and they are in 2 columns on a phone', async ({ game }) => {
+    await game.openFilters();
+    for (const [width, height] of SIZES) {
+      await game.page.setViewportSize({ width, height });
+      const { room, widths, scrolls } = await game.page.locator('#find').evaluate(panel => {
+        const { paddingLeft, paddingRight } = getComputedStyle(panel);
+        return {
+          room: panel.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight),
+          widths: [...panel.querySelectorAll('fieldset')].map(filter => filter.getBoundingClientRect().width),
+          scrolls: panel.scrollHeight > panel.clientHeight,
+        };
+      });
+      const large = Math.min(width, height) >= 700;
+      expect(widths.map(filter => Math.round(room / filter)), `at ${width} × ${height}`).toEqual(widths.map(() => large ? 1 : 2));
+      expect(scrolls, `at ${width} × ${height}`).toBe(false);
+    }
+  });
+
   test('8.7: the message for a solved level fits on the board', async ({ game }) => {
     await game.page.setViewportSize({ width: 320, height: 560 });
     await game.drag(OTHER, [3, 5.5]);
