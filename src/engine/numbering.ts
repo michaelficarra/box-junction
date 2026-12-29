@@ -55,12 +55,20 @@ const CARS = 21;
 const CELL = 26;
 const PARTS = (1 << CELL) - (1 << CONES);
 
+/** How many ways there are to fill the rest of a pushed board from each state. A state holds the parts that are left, so this serves them all. */
+const pushedCounts = new Map<State, number>();
+/**
+ * How many cells apart the states are whose counts are kept. Those in between are quick to work out again, and keeping
+ * them all would take 3 times the memory.
+ */
+const KEPT_EVERY = 3;
+
 /**
  * Gives every board a number, from 0 up to `total`, with no gaps.
  *
  * A board is read 1 cell at a time. Each cell that is not already covered offers a choice of what begins there, and
  * the number is how many boards take an earlier choice at the first cell that differs. Those counts depend only on the
- * state, so each is worked out once and kept.
+ * state, so many of them are kept.
  *
  * Without `parts`, the boards are all those that the rules allow. With `parts`, they are only those that have exactly
  * those parts, and that have every vehicle pushed in: against a wall, a cone, or another vehicle on its left or top
@@ -70,13 +78,14 @@ export class Numbering {
   readonly total: number;
   readonly #first: State;
   readonly #pushed: boolean;
-  readonly #counts = new Map<State, number>();
+  readonly #counts: Map<State, number>;
   /** The choices at each cell, as written by `#choose`. Only 1 state is being read at each cell at any time, so each cell has 1 set. */
   readonly #pieces = new Uint8Array(CELLS * PIECES.length);
   readonly #nexts = new Int32Array(CELLS * PIECES.length);
 
   constructor(parts?: Parts) {
     this.#pushed = parts !== undefined;
+    this.#counts = parts ? pushedCounts : new Map<State, number>();
     const { cones, trucks, cars } = parts ?? { cones: MAX_CONES, trucks: 0, cars: 0 };
     this.#first = cones << CONES | trucks << TRUCKS | cars << CARS;
     this.total = this.#count(this.#first);
@@ -134,13 +143,14 @@ export class Numbering {
     if (cell >= (EXIT_ROW + 1) * SIZE && !(state & CABRIO)) return 0;
     // Stopping as soon as the remaining parts cannot fit avoids visiting a large share of the states.
     if (this.#pushed && (state >> CONES & 3) + (state >> TRUCKS & 7) * 3 + (state >> CARS & 15) * 2 > CELLS - cell) return 0;
-    let count = this.#counts.get(state);
+    const kept = cell % KEPT_EVERY === 0;
+    let count = kept ? this.#counts.get(state) : undefined;
     if (count === undefined) {
       count = 0;
       const first = cell * PIECES.length;
       const end = first + this.#choose(state);
       for (let choice = first; choice < end; choice++) count += this.#count(this.#nexts[choice]);
-      this.#counts.set(state, count);
+      if (kept) this.#counts.set(state, count);
     }
     return count;
   }
