@@ -34,7 +34,7 @@
           <div class="row">
             <button type="button" id="win-undo">Undo</button>
             <button type="button" id="win-reset">Reset</button>
-            <button type="button" id="win-random" class="primary" disabled>Random</button>
+            <button type="button" id="win-random" class="primary" disabled autocomplete="off">Random</button>
           </div>
         </div>
       </div>
@@ -56,11 +56,13 @@
 
     <div class="dock">
       <div class="play">
+        <!-- Without autocomplete="off", Firefox turns a button back on when the page is reloaded, if it was on before. -->
         <div id="actions">
-          <button type="button" id="undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 4.4 4 9l4.6 4.6"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span></button>
-          <button type="button" id="reset" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/></svg><span>Reset</span></button>
-          <button type="button" id="solve" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Show solution</span></button>
-          <button type="button" id="copy" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.6l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg><span>Copy link</span></button>
+          <button type="button" id="undo" disabled autocomplete="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 4.4 4 9l4.6 4.6"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span></button>
+          <button type="button" id="reset" disabled autocomplete="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/></svg><span>Reset</span></button>
+          <button type="button" id="solve" disabled autocomplete="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Show solution</span></button>
+          <button type="button" id="copy" disabled autocomplete="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.6l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg><span>Copy link</span></button>
+          <button type="button" id="sheet-open" disabled autocomplete="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3.5h10V8M7 17H4.5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h15a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H17"/><path d="M7 13.5h10v7H7z"/></svg><span>Print</span></button>
         </div>
         <div id="player" hidden>
           <input id="scrubber" type="range" min="0" value="0" aria-label="Position in the solution">
@@ -76,14 +78,14 @@
       </div>
       <div class="next">
         <button type="button" id="filter" popovertarget="find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>Filters</span></button>
-        <button type="button" id="random" class="primary" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c5 0 6 10 11 10H21"/><path d="M3 17h3.5c1.8 0 3-1.3 4-3M13.5 9.8c1-1.6 2.2-2.8 4-2.8H21"/><path d="m18.5 4.5 2.5 2.5-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg><span>Random</span></button>
+        <button type="button" id="random" class="primary" disabled autocomplete="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c5 0 6 10 11 10H21"/><path d="M3 17h3.5c1.8 0 3-1.3 4-3M13.5 9.8c1-1.6 2.2-2.8 4-2.8H21"/><path d="m18.5 4.5 2.5 2.5-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg><span>Random</span></button>
       </div>
     </div>
 
     <section id="find" popover role="dialog" aria-labelledby="find-title">
       <h2 id="find-title" class="hidden">Filters</h2>
-      <div id="filters"></div>
-      <p id="matches"><b id="count">…</b> levels match</p>
+      <div id="filters" class="filters"></div>
+      <p id="matches" class="matches"><b id="count">…</b> levels match</p>
       <div class="row">
         <button type="button" id="default">Default</button>
         <button type="button" id="clear">Clear filters</button>
@@ -100,6 +102,34 @@
     <p>The models and artwork are original. The game also uses work under <a href="licences.txt">open licences</a>, and its own code is <a href="https://github.com/michaelficarra/box-junction">on GitHub</a>.</p>
     <form method="dialog"><button class="primary" autofocus>Close</button></form>
   </dialog>
+
+  <dialog id="sheet" aria-labelledby="sheet-title">
+    <div class="panel">
+      <div class="title">
+        <h1 id="sheet-title">Print a sheet</h1>
+        <form method="dialog"><button>Close</button></form>
+      </div>
+      <div role="group" aria-labelledby="pages-label">
+        <span id="pages-label">Pages</span>
+        <div class="stepper">
+          <button type="button" id="fewer" aria-label="Fewer pages" disabled autocomplete="off">−</button>
+          <b id="pages">1</b>
+          <button type="button" id="more" aria-label="More pages">+</button>
+        </div>
+      </div>
+      <label>Paper<select id="paper"><option>A4</option><option>Letter</option><option>A5</option><option>A3</option></select></label>
+      <div id="sheet-filters" class="filters"></div>
+      <p class="matches"><b id="sheet-count"></b> levels match</p>
+      <div class="row">
+        <button type="button" id="others">Pick others</button>
+        <button type="button" id="print" class="primary" disabled autocomplete="off">Print</button>
+      </div>
+      <p id="sheet-status" role="status"></p>
+    </div>
+    <div class="desk" tabindex="0" role="group" aria-label="Sheet"><ul class="maps"></ul></div>
+  </dialog>
+  <!-- This is only for paper. The sheet puts a copy of its maps here when they are printed. -->
+  <div id="printed"></div>
 
   <div id="announce" class="hidden" aria-live="polite"></div>
   <noscript>Box Junction needs JavaScript.</noscript>

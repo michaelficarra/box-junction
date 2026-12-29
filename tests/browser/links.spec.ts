@@ -1,7 +1,6 @@
-import type { Page } from '@playwright/test';
 import { parseBoard } from '../../src/engine/board.ts';
 import { boardId } from '../../src/engine/id.ts';
-import { CABRIO, CAR, EASIER, EASY, expect, OTHER, test } from './page.ts';
+import { CABRIO, CAR, EASIER, EASY, expect, holdRatings, OTHER, release, test } from './page.ts';
 
 test('7.2: the address follows the current level, and Back and Forward go through the ones that were opened', async ({ game }) => {
   await game.open();
@@ -137,18 +136,6 @@ test.describe('the difficulty of a level from a link', () => {
     await expect(game.difficulty).toHaveText(shown);
   });
 
-  /** Keeps the page from working out any difficulties until `release` is called on it. */
-  const holdRatings = (page: Page) => page.evaluate(() => {
-    const held: (() => void)[] = [];
-    window.Worker = class extends Worker {
-      override postMessage(call: { request: { ask: string } }) {
-        if (call.request.ask === 'rate') held.push(() => { super.postMessage(call); }); else super.postMessage(call);
-      }
-    };
-    addEventListener('release', () => { for (const go of held.splice(0)) go(); });
-  });
-  const release = (page: Page) => page.evaluate(() => dispatchEvent(new Event('release')));
-
   test('1.5, 9.11: can come later, and the level can be played in the meantime', async ({ game }) => {
     await game.open(EASIER);
     await holdRatings(game.page);
@@ -192,6 +179,11 @@ test.describe('the difficulty of a level from a link', () => {
       });
       await game.open();
       await expect(game.difficulty).toHaveText('Difficulty: unknown');
+      await game.button('Print').click();
+      const sheet = game.page.getByRole('dialog');
+      await expect(sheet.getByRole('button', { name: 'Print' })).toBeEnabled();
+      await expect(sheet.getByRole('listitem').filter({ hasText: EASY })).toHaveText(/Difficulty unknown$/);
+      await sheet.getByRole('button', { name: 'Close' }).click();
       await game.solve();
       await expect(game.win).toBeVisible();
     });

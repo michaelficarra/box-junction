@@ -23,8 +23,9 @@ export const FILTER_LIMITS: Filters = { difficulty: [1, HARDEST], trucks: [0, 7]
 export const DEFAULT_FILTERS: Filters = { ...FILTER_LIMITS, difficulty: [4, 8], trucks: [0, 4], cars: [0, 11] };
 
 const FILTERS = Object.keys(FILTER_LIMITS) as Filter[];
-const matches = (bucket: Bucket, filters: Filters, except?: Filter) =>
-  FILTERS.every(name => name === except || (bucket[name] >= filters[name][0] && bucket[name] <= filters[name][1]));
+/** Whether a level is within the filters, given what it has of each thing that they limit. 1 of the filters can be left out. */
+export const matches = (level: Readonly<Record<Filter, number>>, filters: Filters, except?: Filter) =>
+  FILTERS.every(name => name === except || (level[name] >= filters[name][0] && level[name] <= filters[name][1]));
 
 /** Reads filters that were saved as JSON. Anything that does not make sense counts as if nothing had been saved. */
 export function readFilters(saved: string | null): Filters {
@@ -53,13 +54,34 @@ export function histogram(buckets: readonly Bucket[], filters: Filters, name: Fi
   return bars;
 }
 
-/** Picks 1 of the matching levels, all with the same chance, as a group and a place within it. `random` returns a number from 0 up to 1. */
-export function pickLevel(buckets: readonly Bucket[], filters: Filters, random: () => number): { bucket: Bucket; offset: number } | null {
-  let offset = Math.floor(random() * countMatches(buckets, filters));
-  for (const bucket of buckets) {
-    if (!matches(bucket, filters)) continue;
-    if (offset < bucket.count) return { bucket, offset };
-    offset -= bucket.count;
+/** Where a level is in the catalogue: a group, and how far into it the level is. */
+export interface Place {
+  bucket: Bucket;
+  offset: number;
+}
+
+/**
+ * Goes through the matching levels in a random order, until there are none left. Each one is equally likely to be next.
+ * `random` returns a number from 0 up to 1.
+ */
+export function* shuffleLevels(buckets: readonly Bucket[], filters: Filters, random: () => number): Generator<Place, undefined> {
+  const matching = buckets.filter(bucket => matches(bucket, filters));
+  // This shuffles the numbers of all the levels, but only notes the ones that have moved, because few levels are ever asked for.
+  const moved = new Map<number, number>();
+  for (let left = countMatches(matching, filters); left > 0; left--) {
+    const at = Math.floor(random() * left);
+    let offset = moved.get(at) ?? at;
+    moved.set(at, moved.get(left - 1) ?? left - 1);
+    const bucket = matching.find(({ count }) => {
+      if (offset < count) return true;
+      offset -= count;
+      return false;
+    })!;
+    yield { bucket, offset };
   }
-  return null;
+}
+
+/** Picks 1 of the matching levels, all with the same chance, or returns `null` if there are none. */
+export function pickLevel(buckets: readonly Bucket[], filters: Filters, random: () => number): Place | null {
+  return shuffleLevels(buckets, filters, random).next().value ?? null;
 }

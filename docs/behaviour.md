@@ -122,12 +122,13 @@ These words have a particular meaning here:
 - **9.9** Announcements give directions as they are on the screen, however the board is turned.
 - **9.10** The board is outlined while the keyboard controls it, but not while someone uses a mouse or a finger, even with Shift held.
 - **9.11** A screen reader announces the difficulty of each new level, once it is known.
+- **9.12** A screen reader announces how many levels are on a sheet to print, each time that it is filled.
 
 ## 10. When something goes wrong
 
 - **10.1** If a level's files are missing or damaged, the page says that the level could not be loaded, and leaves the current level in place.
 - **10.2** If the first level could not be loaded, Try again has another go at the same one.
-- **10.3** If the list of levels could not be loaded, the page says so, and Try again has another go. Random is off until then.
+- **10.3** If the list of levels could not be loaded, the page says so, and Try again has another go. Random and Print are off until then.
 - **10.4** If the browser cannot draw in 3D, the page explains that, and hides everything that needs a board.
 - **10.5** The board comes back by itself after the browser takes its graphics memory away.
 - **10.6** Without JavaScript, the page says that the game needs it.
@@ -141,3 +142,19 @@ These words have a particular meaning here:
 - **11.4** The licences that About links to cover all of the open-source work in the game, and nothing else.
 - **11.5** The page has its own look from the first thing that it shows. Until its typefaces arrive, their words are blank, and nothing moves once they do.
 - **11.6** The first board fades in, unless someone has asked their device for less motion. Every board after that appears at once.
+
+## 12. Printing levels
+
+- **12.1** Print opens a sheet of levels that match the filters. Each one has a box to tick, its ID, a small map of where its vehicles and cones start, the fewest moves that it can be solved in, and its difficulty.
+- **12.2** The maps are in black and white. They still tell the cabrio, the cars, the trucks, and the cones apart, and show the way out.
+- **12.3** The easiest levels come first.
+- **12.4** Every level that matches has the same chance of being on the sheet, and none is there twice.
+- **12.5** Someone can choose how many pages to fill, from 1 to 10, and the size of their paper. The sheet has as many levels as fit on those pages, or all of those that match if there are fewer.
+- **12.6** The paper starts as Letter in the parts of the world that use it, and as A4 everywhere else. The browser remembers any other choice.
+- **12.7** Each row has as many maps as there is room for, in the window and on whichever paper the sheet is printed on. No map is split between 2 pages.
+- **12.8** The sheet starts with the filters that the game has. Changing them there picks other levels, and leaves the game's own filters as they were.
+- **12.9** The level on the board starts out on the sheet too, even if the filters leave it out. It stays until they are changed to something that leaves it out, or someone picks others.
+- **12.10** Pick others replaces every level on the sheet.
+- **12.11** Print on the sheet prints the maps, and none of the page around them. It is off until every map is there.
+- **12.12** If a level on the sheet cannot be loaded, the sheet says so, and Pick others has another go.
+- **12.13** The sheet closes with its Close button or the Escape key, which leave the game as it was and give back the focus. Going back or forward to another level closes it too.

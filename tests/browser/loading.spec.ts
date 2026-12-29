@@ -28,7 +28,7 @@ test('11.5: the page looks right before its script and its typefaces arrive, and
   const before = await measure(page);
 
   // A browser hides the words for as long as it waits for a typeface like this.
-  const typefaces = () => page.evaluate(() => [...document.fonts].filter(({ family }) => !family.includes('stand-in')).map(({ display, status }) => `${display}, ${status}`));
+  const typefaces = () => page.evaluate(() => [...document.fonts].filter(({ family }) => /^\W?Barlow( Condensed)?\W?$/.test(family)).map(({ display, status }) => `${display}, ${status}`));
   expect(new Set(await typefaces())).toEqual(new Set(['block, loading']));
   releaseTypefaces();
   await expect.poll(async () => new Set(await typefaces())).toEqual(new Set(['block, loaded']));

@@ -40,6 +40,18 @@ export const LONG = boardId(parseBoard('IBBxooIooLDDJAALooJoKEEMFFKooMGGHHHM'));
 /** How many levels match the filters that someone starts with. */
 export const DEFAULT_COUNT = '1,680,108';
 
+/** Keeps the page from working out any difficulties until `release` is called on it. */
+export const holdRatings = (page: Page) => page.evaluate(() => {
+  const held: (() => void)[] = [];
+  window.Worker = class extends Worker {
+    override postMessage(call: { request: { ask: string } }) {
+      if (call.request.ask === 'rate') held.push(() => { super.postMessage(call); }); else super.postMessage(call);
+    }
+  };
+  addEventListener('release', () => { for (const go of held.splice(0)) go(); });
+});
+export const release = (page: Page) => page.evaluate(() => dispatchEvent(new Event('release')));
+
 /** The page, with shorthand for playing on it. */
 export class GamePage {
   readonly page: Page;

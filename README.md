@@ -9,6 +9,7 @@ A sliding-vehicle traffic puzzle that runs entirely in the browser. Clear a way 
 - **Tilt the view** by scrolling up. Scrolling down returns to overhead. Dragging up and down does the same with Shift held, or with 2 fingers.
 - **Find a level** by setting how difficult it should be, and how many trucks, cars, and cones it should have. Random opens one of the levels that match.
 - **Share a game** with Copy link, or come back to it later. The address holds the whole board and every move so far, so a link never stops working, and it carries on from the same place. To share a level without your moves, use Reset first.
+- **Take some levels with you** with Print. It fills as many pages as you like with small maps of levels that match the filters, each with its ID, so that you can open it in the game later.
 - **See how it is done** with Show solution, which plays a solution with the fewest possible moves. Closing it puts your own game back.
 
 On a keyboard, move the focus to the board. Space goes through the vehicles, Shift and Space goes back through them, and the arrow keys slide the chosen one. Escape lets go of it, after which the up and down arrow keys tilt the view, and the left and right ones turn the board.
@@ -127,7 +128,7 @@ npm run scenery
 - The habits behind the difficulty were measured from the games in [ROSETTE](https://github.com/WeiJiMaLab/ROSETTE), by Jeroen Olieslagers and Wei Ji Ma, which has an MIT licence. The idea of a simulated player comes from [What Determines Difficulty of Transport Puzzles?](https://www.fi.muni.cz/~xpelanek/publications/flairs-transport.pdf) by Petr Jarušek and Radek Pelánek.
 - Every model and all of the artwork in this game is original.
 - Most of the vehicles' colours come from Chris Kempson's [Tomorrow Night](https://github.com/chriskempson/tomorrow-theme), or are shades of its colours.
-- The typefaces are [Barlow](https://github.com/jpt/barlow) and Barlow Condensed, by Jeremy Tribby, under the SIL Open Font License.
+- The typefaces are [Barlow](https://github.com/jpt/barlow) and Barlow Condensed, by Jeremy Tribby, and [IBM Plex Mono](https://github.com/IBM/plex), by Mike Abbink and Bold Monday. All of them are under the SIL Open Font License.
 - [three.js](https://threejs.org/) does the drawing.
 - The flakes in the cabrio's gold, and the wear on the barriers, are scattered by [PCG3D](https://github.com/markjarzynski/PCG3D), by Mark Jarzynski and Marc Olano.
 - [`public/licences.txt`](public/licences.txt) has the licences of all of this work, and of what three.js includes from others.

@@ -1,4 +1,4 @@
-import { DEFAULT_FILTERS, pickLevel, type Bucket, type Filters } from './catalogue/search.ts';
+import { DEFAULT_FILTERS, pickLevel, type Bucket, type Filters, type Place } from './catalogue/search.ts';
 import { readLink, replay } from './game/link.ts';
 import { LevelClient } from './levels/client.ts';
 import type { Level, LinkProblem } from './levels/library.ts';
@@ -17,6 +17,7 @@ import { BoardView } from './ui/board-view.ts';
 import { announce, find } from './ui/dom.ts';
 import { Game } from './ui/game.ts';
 import { SearchPanel } from './ui/search.ts';
+import { Sheet } from './ui/sheet.ts';
 
 /** What the game opens with when there is no link: a random level that is easy enough to be a first one. */
 const FIRST_LEVEL: Filters = { ...DEFAULT_FILTERS, difficulty: [1, 3] };
@@ -42,6 +43,8 @@ const levels = new LevelClient();
 let game: Game | null = null;
 /** Counts the levels that were asked for, so that only the last one is shown if several are on their way. */
 let requests = 0;
+/** The difficulty of the current level, which is `null` if it cannot be worked out. */
+let rating: Promise<number | null> = Promise.resolve(null);
 
 async function download(path: string): Promise<Response> {
   const response = await fetch(new URL(path, document.baseURI));
@@ -87,7 +90,7 @@ async function show(request: Promise<Level | LinkProblem>, { moves = '', separat
       const play = replay(level.start, moves);
       if (!play) problem = IMPOSSIBLE;
       game!.open(level, play ?? undefined);
-      if (level.difficulty === null) void rate(level);
+      rating = level.difficulty === null ? rate(level) : Promise.resolve(level.difficulty);
       // This starts the first board's fade, so it has to come after the first drawing, which is slow enough to use up most of it.
       find('main').classList.remove('empty');
       find('#reopen').hidden = true;
@@ -105,9 +108,10 @@ async function show(request: Promise<Level | LinkProblem>, { moves = '', separat
 }
 
 /** Works out how difficult a level is once it is open, so that nothing has to wait for that. */
-async function rate(level: Level): Promise<void> {
+async function rate(level: Level): Promise<number | null> {
   const difficulty = await levels.rate(level.id).catch(() => null);
   if (game!.level === level) game!.rate(difficulty);
+  return difficulty;
 }
 
 /** Shows the game that the address leads to. */
@@ -116,7 +120,7 @@ function follow(): Promise<string | null> {
   return show(levels.open(id), { moves });
 }
 
-let last: ReturnType<typeof pickLevel> = null;
+let last: Place | null = null;
 
 /** Picks a random level, and a different one from the last time unless there is only 1. */
 function pick(buckets: readonly Bucket[], filters: Filters): Promise<Level> {
@@ -141,6 +145,7 @@ async function openFirst(buckets: Promise<readonly Bucket[]>): Promise<void> {
 }
 
 const search = new SearchPanel((buckets, filters) => void show(pick(buckets, filters), { separate: true }));
+const sheet = new Sheet(({ bucket, offset }) => levels.pick(bucket, offset));
 
 /** Loads the list of levels into the filters. */
 async function loadBuckets(): Promise<readonly Bucket[]> {
@@ -149,6 +154,7 @@ async function loadBuckets(): Promise<readonly Bucket[]> {
   try {
     const buckets = await levels.buckets();
     search.show(buckets);
+    sheet.offer(buckets);
     return buckets;
   } catch (error) {
     find('#unlisted').hidden = false;
@@ -186,8 +192,11 @@ async function start(): Promise<void> {
   });
   find('#reopen').addEventListener('click', () => void openFirst(buckets));
   find('#copy').addEventListener('click', () => void copyLink());
+  find('#sheet-open').addEventListener('click', () => void sheet.open(search.filters, game!.level, rating));
   addEventListener('hashchange', () => {
-    if (address() && !(game!.level && address() === game!.link)) void follow();
+    if (!address() || (game!.level && address() === game!.link)) return;
+    sheet.close();
+    void follow();
   });
   await openFirst(buckets);
 }
