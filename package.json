@@ -20,6 +20,7 @@
     "test:browser": "playwright test",
     "pack": "node tools/pack/main.ts",
     "verify": "node tools/pack/verify.ts",
+    "fit": "node tools/difficulty/fit.ts",
     "models": "node tools/models/main.ts",
     "scenery": "node tools/scenery/main.ts"
   },

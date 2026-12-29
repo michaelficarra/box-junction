@@ -16,6 +16,7 @@ These words have a particular meaning here:
 - **1.1** The game has all 2,577,412 levels of Michael Fogleman's database, with every vehicle and cone in the same place.
 - **1.2** A level starts from the hardest arrangement that its vehicles can reach. However they are moved around, getting the cabrio out never takes more moves than it did from the start.
 - **1.3** The game knows the fewest moves that each level can be solved in.
+- **1.4** Every level has a difficulty from 1, the easiest, to 10. It goes by how many moves someone is likely to make before the cabrio is out, wrong turns included, and not only by the fewest that it takes.
 
 ## 2. Moving vehicles
 

@@ -33,7 +33,7 @@ The code is in 4 layers, and each one only depends on those above it:
 
 | Directory | Role |
 |---|---|
-| `src/engine/` | The rules of the game, the solver, and the numbering behind level IDs |
+| `src/engine/` | The rules of the game, the solver, the difficulty of a level, and the numbering behind level IDs |
 | `src/catalogue/`, `src/game/` | The files that hold the levels, how they are searched, and the state of a level in progress |
 | `src/levels/`, `src/render/` | The worker that finds and solves levels, and the 3D models, camera, and scenery |
 | `src/ui/`, `src/main.ts` | The page |
@@ -68,6 +68,25 @@ npm run verify -- rush.txt.gz
 ```
 
 Packing explores every level's cluster, which takes about 35 minutes on half the cores of a laptop. An interrupted run carries on from where it stopped. Verifying works out every level's start again from the packed files, compares it with the database, and takes about as long.
+
+## The difficulty
+
+A level can need many moves that are easy to see, or a few that are hard to find. So its difficulty does not come from the fewest moves that it needs, but from how many moves a simulated player makes on average before the cabrio is out. They wander at random, but with the habits of real people:
+
+- They lean towards moves that bring the way out closer, and see those more clearly as they get near it.
+- They much prefer to slide a vehicle as far as it goes, even where it has to stop partway.
+- They would rather move a vehicle that is in the way, or that is in the way of one that is.
+
+The habits come from 1,924 games that 42 people played for [research into how people plan](https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1014945). Its authors published the games, without anything that says who the people are. The average then follows from a set of equations, which `src/engine/difficulty.ts` explains. The 10 difficulties are steps of that average, and each step is about 1.5 times the last.
+
+To see how well it works, the habits were fitted to 4 fifths of the puzzles at a time, and used to predict how much people wandered in the rest. For puzzles that need the same number of moves, the rank correlation is 0.51. The games themselves are too few for a perfect score: half of them only predict the other half with 0.66. Over puzzles of every length, it is 0.92, against 0.89 for the number of moves. Those puzzles need between 6 and 15 moves, and have no cones, so the difficulty is less certain for levels that are unlike them.
+
+To fit the habits again, copy what this prints into `HABITS`:
+
+```sh
+git clone https://github.com/WeiJiMaLab/ROSETTE.git
+npm run fit -- ROSETTE
+```
 
 ## The vehicles
 
@@ -105,6 +124,7 @@ npm run scenery
 ## Credits
 
 - The levels, and the research behind them, are by [Michael Fogleman](https://www.michaelfogleman.com/rush/). The rule that picks each level's start follows the [code that goes with the research](https://github.com/fogleman/rush), which has an MIT licence.
+- The habits behind the difficulty were measured from the games in [ROSETTE](https://github.com/WeiJiMaLab/ROSETTE), by Jeroen Olieslagers and Wei Ji Ma, which has an MIT licence. The idea of a simulated player comes from [What Determines Difficulty of Transport Puzzles?](https://www.fi.muni.cz/~xpelanek/publications/flairs-transport.pdf) by Petr Jarušek and Radek Pelánek.
 - Every model and all of the artwork in this game is original.
 - Most of the vehicles' colours come from Chris Kempson's [Tomorrow Night](https://github.com/chriskempson/tomorrow-theme), or are shades of its colours.
 - The typefaces are [Barlow](https://github.com/jpt/barlow) and Barlow Condensed, by Jeremy Tribby, under the SIL Open Font License.

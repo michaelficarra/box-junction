@@ -16,7 +16,36 @@ export interface Cluster {
   start: Board | null;
   /** The arrangement with every vehicle furthest left and up. It identifies the cluster, and is what the catalogue stores. */
   lowest: Board;
+  /** How the arrangements are connected. It shares the explorer's memory, so it is only good until the next board. */
+  network: Network;
 }
+
+/**
+ * The arrangements of a cluster, numbered from 0, which is the one that it was explored from. Those that differ only in
+ * where 1 vehicle is, along a stretch of road that it has to itself, are a track. The vehicle can slide between any 2 of
+ * them in 1 move, so the tracks hold every move that there is.
+ */
+export interface Network {
+  board: Board;
+  /** How many moves each arrangement needs, or `UNSOLVABLE`. */
+  distances: Uint8Array;
+  /** The arrangements that can be solved, with those that need the fewest moves first. */
+  order: Int32Array;
+  /** The arrangements on each track in turn, in order of the vehicle's position. Each of these is a stop. */
+  stops: Int32Array;
+  /** The first stop of each track, followed by the number of stops. */
+  tracks: Int32Array;
+  /** The vehicle that moves along each track. */
+  movers: Uint8Array;
+  /** The tracks that each arrangement is on, 1 arrangement after another. Each can be on 1 for each of its vehicles. */
+  crossings: Int32Array;
+  /** The first crossing of each arrangement, followed by the number of crossings. */
+  crossingsFrom: Int32Array;
+  /** Returns the position of a vehicle in an arrangement. */
+  position: (state: number, vehicle: number) => number;
+}
+
+export const UNSOLVABLE = 255;
 
 /** Vehicles whose positions fit in 1 word of a state. The board has room for 18 vehicles, so 2 words are enough. */
 const PER_WORD = 10;
@@ -58,7 +87,8 @@ export class Explorer {
   explore(board: Board): Cluster {
     this.#prepare(board);
     this.#discover();
-    const { distances, order } = this.#measure();
+    const network = this.#connect(board);
+    const { distances, order } = network;
     const all = Array.from({ length: board.vehicles.length }, (_, i) => i);
     const across = all.filter(i => !board.vehicles[i].vertical);
     const down = all.filter(i => board.vehicles[i].vertical);
@@ -79,13 +109,12 @@ export class Explorer {
     };
     let lowest = 0;
     for (let state = 1; state < this.#count; state++) if (compare(state, lowest) < 0) lowest = state;
-    const result = { size: this.#count, lowest: toBoard(lowest) };
-    if (order === 0) return { ...result, moves: null, start: null };
+    const result = { size: this.#count, lowest: toBoard(lowest), network };
+    if (order.length === 0) return { ...result, moves: null, start: null };
 
-    const queue = this.#queue;
-    const moves = distances[queue[order - 1]];
-    let hardest = queue[order - 1];
-    for (let i = order - 2; i >= 0 && distances[queue[i]] === moves; i--) if (compare(queue[i], hardest) < 0) hardest = queue[i];
+    let hardest = order.at(-1)!;
+    const moves = distances[hardest];
+    for (let i = order.length - 2; i >= 0 && distances[order[i]] === moves; i--) if (compare(order[i], hardest) < 0) hardest = order[i];
     return { ...result, moves, start: toBoard(hardest) };
   }
 
@@ -171,18 +200,24 @@ export class Explorer {
     return true;
   }
 
+  /** Returns both halves of the cells that are taken in a state. */
+  #occupied(a: number, b: number): [low: number, high: number] {
+    let low = this.#conesLow;
+    let high = this.#conesHigh;
+    for (let i = 0; i < this.#lengths.length; i++) {
+      const at = i * SIZE + (i < PER_WORD ? (a >> (i * 3)) & 7 : (b >> ((i - PER_WORD) * 3)) & 7);
+      low |= this.#coverLow[at];
+      high |= this.#coverHigh[at];
+    }
+    return [low, high];
+  }
+
   /** Calls `visit` with every state that is 1 slide away. With `step`, slides stop after 1 cell. */
   #slides(state: number, visit: (a: number, b: number) => void, step = false) {
     const a = this.#a[state];
     const b = this.#b[state];
     const vehicles = this.#lengths.length;
-    let low = this.#conesLow;
-    let high = this.#conesHigh;
-    for (let i = 0; i < vehicles; i++) {
-      const at = i * SIZE + (i < PER_WORD ? (a >> (i * 3)) & 7 : (b >> ((i - PER_WORD) * 3)) & 7);
-      low |= this.#coverLow[at];
-      high |= this.#coverHigh[at];
-    }
+    const [low, high] = this.#occupied(a, b);
     const cellLow = this.#cellLow;
     const cellHigh = this.#cellHigh;
     for (let i = 0; i < vehicles; i++) {
@@ -210,28 +245,82 @@ export class Explorer {
     for (let state = 0; state < this.#count; state++) this.#slides(state, add, true);
   }
 
-  #queue = new Int32Array(0);
-
-  /** Measures how many moves every state is from the nearest one with the cabrio at the exit, by working outwards from those. */
-  #measure(): { distances: Uint8Array; order: number } {
-    const distances = new Uint8Array(this.#count).fill(255);
-    if (this.#queue.length < this.#count) this.#queue = new Int32Array(this.#count);
-    const queue = this.#queue;
-    let order = 0;
+  /** Finds every track, and then how many moves each arrangement is from the nearest one with the cabrio at the exit. */
+  #connect(board: Board): Network {
+    const vehicles = this.#lengths.length;
+    let stops = new Int32Array(this.#count * 4);
+    let tracks = new Int32Array(this.#count);
+    let movers = new Uint8Array(this.#count);
+    let stopCount = 0;
+    let trackCount = 0;
+    const crossingsFrom = new Int32Array(this.#count + 1);
     for (let state = 0; state < this.#count; state++) {
-      if ((this.#a[state] & 7) === GOAL) { distances[state] = 0; queue[order++] = state; }
+      const a = this.#a[state];
+      const b = this.#b[state];
+      const [low, high] = this.#occupied(a, b);
+      if (stopCount + vehicles * SIZE > stops.length) stops = grow(stops);
+      if (trackCount + vehicles >= tracks.length) { tracks = grow(tracks); movers = grow(movers); }
+      for (let i = 0; i < vehicles; i++) {
+        const from = this.#position(state, i);
+        const line = i * SIZE;
+        const free = (offset: number) => !(low & this.#cellLow[line + offset] || high & this.#cellHigh[line + offset]);
+        // Each track is found from the arrangement at its near end.
+        if (from > 0 && free(from - 1)) continue;
+        const length = this.#lengths[i];
+        let to = from;
+        while (to + length < SIZE && free(to + length)) to++;
+        if (to === from) continue;
+        tracks[trackCount] = stopCount;
+        movers[trackCount++] = i;
+        stops[stopCount++] = state;
+        crossingsFrom[state + 1]++;
+        for (let p = from + 1; p <= to; p++) {
+          const change = p - from;
+          const stop = this.#table[i < PER_WORD ? this.#slot(a + (change << i * 3), b) : this.#slot(a, b + (change << (i - PER_WORD) * 3))] - 1;
+          stops[stopCount++] = stop;
+          crossingsFrom[stop + 1]++;
+        }
+      }
     }
-    let next = 0;
-    const visit = (a: number, b: number) => {
-      const state = this.#table[this.#slot(a, b)] - 1;
-      if (distances[state] === 255) { distances[state] = next; queue[order++] = state; }
-    };
-    for (let i = 0; i < order; i++) {
-      next = distances[queue[i]] + 1;
-      this.#slides(queue[i], visit);
+    stops = stops.subarray(0, stopCount);
+    tracks[trackCount] = stopCount;
+    tracks = tracks.subarray(0, trackCount + 1);
+    movers = movers.subarray(0, trackCount);
+
+    for (let state = 0; state < this.#count; state++) crossingsFrom[state + 1] += crossingsFrom[state];
+    const crossings = new Int32Array(stopCount);
+    const next = crossingsFrom.slice(0, this.#count);
+    for (let track = 0; track < trackCount; track++) {
+      for (let stop = tracks[track]; stop < tracks[track + 1]; stop++) crossings[next[stops[stop]]++] = track;
     }
-    return { distances, order };
+
+    // Work outwards from the exit. The first arrangement to be reached on a track settles the rest of it.
+    const distances = new Uint8Array(this.#count).fill(UNSOLVABLE);
+    const order = new Int32Array(this.#count);
+    const settled = new Uint8Array(trackCount);
+    let found = 0;
+    for (let state = 0; state < this.#count; state++) if ((this.#a[state] & 7) === GOAL) { distances[state] = 0; order[found++] = state; }
+    for (let i = 0; i < found; i++) {
+      const state = order[i];
+      for (let crossing = crossingsFrom[state]; crossing < crossingsFrom[state + 1]; crossing++) {
+        const track = crossings[crossing];
+        if (settled[track]) continue;
+        settled[track] = 1;
+        for (let stop = tracks[track]; stop < tracks[track + 1]; stop++) {
+          if (distances[stops[stop]] === UNSOLVABLE) { distances[stops[stop]] = distances[state] + 1; order[found++] = stops[stop]; }
+        }
+      }
+    }
+    const position = (state: number, vehicle: number) => this.#position(state, vehicle);
+    return { board, distances, order: order.subarray(0, found), stops, tracks, movers, crossings, crossingsFrom, position };
   }
+}
+
+/** Returns a copy of an array with twice the room, and then some, in case it was tiny. */
+function grow<Numbers extends Int32Array | Uint8Array>(numbers: Numbers): Numbers {
+  const grown = new (numbers.constructor as new (length: number) => Numbers)(numbers.length * 2 + CELLS * SIZE);
+  grown.set(numbers);
+  return grown;
 }
 
 /** Returns a shortest list of moves that takes the cabrio to the exit, or `null` if there is none. */
