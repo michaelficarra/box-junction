@@ -149,7 +149,7 @@ test.describe('the difficulty of a level from a link', () => {
   });
   const release = (page: Page) => page.evaluate(() => dispatchEvent(new Event('release')));
 
-  test('1.5: can come later, and the level can be played in the meantime', async ({ game }) => {
+  test('1.5, 9.11: can come later, and the level can be played in the meantime', async ({ game }) => {
     await game.open(EASIER);
     await holdRatings(game.page);
     await game.page.goto(`#${EASY}`);
@@ -157,8 +157,10 @@ test.describe('the difficulty of a level from a link', () => {
     await expect(game.difficulty).toHaveText('Difficulty: …');
     await game.drag(CAR, [3.5, 5]);
     await expect(game.moves).toHaveText('1 move');
+    await expect(game.announced).toHaveText(/moved down 3\.$/);
     await release(game.page);
     await expect(game.difficulty).toHaveText('Difficulty: 1 of 10');
+    await expect(game.announced).toHaveText(/moved down 3\. Difficulty 1 of 10\.$/);
     await expect(game.moves).toHaveText('1 move');
   });
 
