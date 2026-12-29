@@ -3,7 +3,7 @@ import { announce, find } from './dom.ts';
 
 /** The filters in order, with a word for each end of the ones that do not count anything. */
 const LABELS: readonly (readonly [name: Filter, label: string, low?: string, high?: string])[] = [
-  ['difficulty', 'Difficulty', 'Lowest', 'Highest'], ['moves', 'Required moves'], ['trucks', 'Trucks'], ['cars', 'Cars'], ['cones', 'Cones'],
+  ['difficulty', 'Difficulty', 'Lowest', 'Highest'], ['trucks', 'Trucks'], ['cars', 'Cars'], ['cones', 'Cones'],
 ];
 
 /** Where the browser keeps the filters. Every site on the same domain shares its storage, so the name says which game this is. */

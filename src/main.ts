@@ -1,4 +1,4 @@
-import { DEFAULT_FILTERS, FILTER_LIMITS, pickLevel, type Bucket, type Filters } from './catalogue/search.ts';
+import { DEFAULT_FILTERS, pickLevel, type Bucket, type Filters } from './catalogue/search.ts';
 import { readLink, replay } from './game/link.ts';
 import { LevelClient } from './levels/client.ts';
 import type { Level, LinkProblem } from './levels/library.ts';
@@ -19,7 +19,7 @@ import { Game } from './ui/game.ts';
 import { SearchPanel } from './ui/search.ts';
 
 /** What the game opens with when there is no link: a random level that is easy enough to be a first one. */
-const FIRST_LEVEL: Filters = { ...DEFAULT_FILTERS, difficulty: FILTER_LIMITS.difficulty, moves: [6, 12] };
+const FIRST_LEVEL: Filters = { ...DEFAULT_FILTERS, difficulty: [1, 3] };
 /** How long a level can take before the page says that it is loading, in milliseconds. */
 const SLOW = 400;
 

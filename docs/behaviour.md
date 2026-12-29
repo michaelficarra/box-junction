@@ -67,7 +67,7 @@ These words have a particular meaning here:
 
 ## 6. Finding a level
 
-- **6.1** Levels can be filtered by their difficulty, by how many moves they need, and by how many trucks, cars, and cones they have. Each filter has a lowest and a highest value, and includes both. The cabrio does not count as a car.
+- **6.1** Levels can be filtered by their difficulty, and by how many trucks, cars, and cones they have. Each filter has a lowest and a highest value, and includes both. The cabrio does not count as a car.
 - **6.2** The lowest and the highest value of a filter can meet, but not cross.
 - **6.3** The filters show how many levels match them.
 - **6.4** Each filter has a chart of how many levels there are for each of its values, among those that match the other filters.
@@ -80,7 +80,7 @@ These words have a particular meaning here:
 - **6.11** The page says so when a level is taking a while to load.
 - **6.12** A level opens untouched, even if a vehicle was being dragged when it arrived.
 - **6.13** The handles of a filter mark the 2 edges of the values that it allows. They never cover each other, so each one can always be told apart and dragged, even when both are on the same value.
-- **6.14** Filters opens the filters over the board. The same button, the Escape key, or a click anywhere else closes them. They leave Random in reach.
+- **6.14** Filters opens the filters over the board. The same button, the Escape key, or a click anywhere else closes them. They leave Random in reach and, except on the smallest phones, the number of moves and the difficulty in view.
 - **6.15** The browser remembers the filters, however they were changed, so they are still the same when the game is next opened. If it has none that make sense, or does not let the game store anything, they start as they do the first time. Filters from before there was one for the difficulty keep their values, and allow every difficulty.
 
 ## 7. Links
@@ -90,7 +90,7 @@ These words have a particular meaning here:
 - **7.3** A link goes on leading to the same level, with the same moves, for good.
 - **7.4** A link needs nothing from the list of levels, so it works even when that cannot be loaded.
 - **7.5** Copy link copies the link to the current game. If the browser does not allow that, the page says where else to find it.
-- **7.6** Without a link, the game opens a random level that needs 6 to 12 moves.
+- **7.6** Without a link, the game opens a random level with a difficulty of 1 to 3.
 - **7.7** If a link does not lead to a level, or its board cannot be solved, the page says which, and opens a random level instead.
 - **7.8** Once there are moves, the link also holds each of them, as 1 more letter or digit after a hyphen. It brings back the whole game: where the vehicles are, how many moves there have been, everything that Undo can take back, and the message if the level is solved.
 - **7.9** If the moves in a link are not possible in its level, the page says so, and the level opens from its start.

@@ -1,3 +1,5 @@
+import { readBoardId } from '../../src/engine/id.ts';
+import { partsOf } from '../../src/engine/numbering.ts';
 import { CAR, DEFAULT_COUNT, EASIER, expect, test } from './page.ts';
 
 test.beforeEach(async ({ game }) => {
@@ -38,10 +40,10 @@ test.describe('filters', () => {
   });
 
   test('6.15: are the same after the page is opened again, however they were changed', async ({ game }) => {
-    for (const [change, moves, trucks] of [
-      [() => game.filter('Fewest required moves', 20), '20', '4'],
+    for (const [change, difficulty, trucks] of [
+      [() => game.filter('Lowest difficulty', 6), '6', '4'],
       [() => game.button('Clear filters').click(), '1', '7'],
-      [() => game.button('Default').click(), '1', '4'],
+      [() => game.button('Default').click(), '4', '4'],
     ] as const) {
       await game.openFilters();
       await change();
@@ -49,7 +51,7 @@ test.describe('filters', () => {
       await game.page.reload();
       await expect(game.count).toHaveText(count!);
       await game.openFilters();
-      await expect(game.slider('Fewest required moves')).toHaveValue(moves);
+      await expect(game.slider('Lowest difficulty')).toHaveValue(difficulty);
       await expect(game.slider('Most trucks')).toHaveValue(trucks);
     }
   });
@@ -74,7 +76,7 @@ test.describe('filters', () => {
   });
 
   // These have the fewest values and the most, so their bars are the widest and the narrowest.
-  for (const [name, most] of [['cones', 2], ['required moves', 60]] as const) {
+  for (const [name, most] of [['cones', 2], ['cars', 15]] as const) {
     test(`6.13: have handles on either side of the only number of ${name} that is left`, async ({ game }) => {
       await game.openFilters();
       const [low, high] = [game.slider(`Fewest ${name}`), game.slider(`Most ${name}`)];
@@ -122,22 +124,25 @@ test.describe('Random', () => {
   test('6.6: opens a level that matches the filters', async ({ game }) => {
     await game.openFilters();
     await game.button('Clear filters').click();
-    await game.filter('Fewest required moves', 50);
-    await game.filter('Most required moves', 51);
+    await game.filter('Fewest trucks', 6);
+    await game.filter('Most cones', 0);
     const before = game.page.url();
     await game.button('Random').click();
     await expect(game.page).not.toHaveURL(before);
-    await expect(game.best).toHaveText(/^Best possible: 5[01]$/);
+    const { trucks, cones } = partsOf(readBoardId(new URL(game.page.url()).hash.slice(1))!);
+    expect(trucks).toBeGreaterThanOrEqual(6);
+    expect(cones).toBe(0);
   });
 
   test('6.8: never picks the same level twice in a row', async ({ game }) => {
     await game.openFilters();
     await game.button('Clear filters').click();
     // Only 2 levels match these.
-    for (const [name, value] of [['cones', 0], ['required moves', 5], ['trucks', 5], ['cars', 2]] as const) {
+    for (const [name, value] of [['cones', 0], ['trucks', 5], ['cars', 2]] as const) {
       await game.filter(`Most ${name}`, value);
       await game.filter(`Fewest ${name}`, value);
     }
+    await game.filter('Highest difficulty', 1);
     await expect(game.count).toHaveText('2');
     for (let i = 0; i < 6; i++) {
       const before = game.page.url();
@@ -158,20 +163,22 @@ test.describe('Random', () => {
 
 test('6.10, 6.11: the page says when a level is slow to load, and only the last level that was asked for opens', async ({ game }) => {
   const held = Promise.withResolvers<null>();
-  await game.page.route('**/*-10.bin', async route => { await held.promise; await route.continue(); });
-  /** Asks for a level that needs a number of moves, without waiting for the last one. */
-  const ask = async (moves: number) => {
-    for (const end of ['Most', 'Fewest', 'Most']) await game.filter(`${end} required moves`, moves);
+  // The levels without cones are in files of their own.
+  await game.page.route('**/0-*.bin', async route => { await held.promise; await route.continue(); });
+  /** Asks for a level with a number of cones and a difficulty, without waiting for the last one. */
+  const ask = async (cones: number, difficulty: number) => {
+    for (const end of ['Most', 'Fewest', 'Most']) await game.filter(`${end} cones`, cones);
+    for (const end of ['Highest', 'Lowest', 'Highest']) await game.filter(`${end} difficulty`, difficulty);
     await game.button('Random').click();
   };
-  await ask(10);
+  await ask(0, 9);
   await expect(game.message).toHaveText('Loading a level…');
-  await ask(12);
-  await expect(game.best).toHaveText('Best possible: 12');
+  await ask(2, 2);
+  await expect(game.difficulty).toHaveText('Difficulty: 2 of 10');
   await expect(game.message).toBeEmpty();
   held.resolve(null);
   await game.page.waitForTimeout(300);
-  await expect(game.best).toHaveText('Best possible: 12');
+  await expect(game.difficulty).toHaveText('Difficulty: 2 of 10');
 });
 
 test('6.12: a level that opens in the middle of a drag is untouched', async ({ game }) => {

@@ -276,7 +276,7 @@ test.describe('on every size of screen', () => {
     });
   });
 
-  test('6.14, 8.7: the filters fit in the window, and leave Random in reach', async ({ game }) => {
+  test('6.14, 8.7: the filters fit in the window, and leave Random in reach and the numbers in view', async ({ game }) => {
     await game.openFilters();
     for (const [width, height] of SIZES) {
       await game.page.setViewportSize({ width, height });
@@ -284,6 +284,12 @@ test.describe('on every size of screen', () => {
       const [right, bottom] = [filters!.x + filters!.width, filters!.y + filters!.height];
       expect(Math.min(filters!.x, filters!.y, width - right, height - bottom), `at ${width} × ${height}`).toBeGreaterThanOrEqual(0);
       expect(right <= random!.x || bottom <= random!.y, `beside or above Random at ${width} × ${height}`).toBe(true);
+      // The smallest phones have no room for them.
+      if (height > width && height < 600) continue;
+      for (const part of [game.moves, game.best, game.difficulty]) {
+        const number = (await part.boundingBox())!;
+        expect(right <= number.x || filters!.y >= number.y + number.height, `beside or below the numbers at ${width} × ${height}`).toBe(true);
+      }
     }
   });
 

@@ -59,13 +59,13 @@ test.describe('the message', () => {
 
   test('4.6: opens another level that matches the filters with Random', async ({ game }) => {
     await expect(game.button('Random')).toBeEnabled();
-    await game.filter('Fewest required moves', 30);
+    await game.filter('Lowest difficulty', 8);
     await game.page.keyboard.press('Escape');
     await game.solve();
     await game.win.getByRole('button', { name: 'Random' }).click();
     await expect(game.win).toBeHidden();
     await expect(game.moves).toHaveText('0 moves');
-    await expect(game.best).toHaveText(/^Best possible: 3\d$/);
+    await expect(game.difficulty).toHaveText('Difficulty: 8 of 10');
     await expect(game.page).not.toHaveURL(new RegExp(`#${EASY}`));
   });
 

@@ -93,10 +93,10 @@ test.describe('Copy link', () => {
   });
 });
 
-test('7.6: without a link, the game opens a level that needs 6 to 12 moves', async ({ game }) => {
+test('7.6: without a link, the game opens a level with a difficulty of 1 to 3', async ({ game }) => {
   await game.page.goto('');
   await expect(game.moves).toHaveText('0 moves');
-  await expect(game.best).toHaveText(/^Best possible: ([6-9]|1[0-2])$/);
+  await expect(game.difficulty).toHaveText(/^Difficulty: [1-3] of 10$/);
 });
 
 // 2 cones keep the car across the lane.

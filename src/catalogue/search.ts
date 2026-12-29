@@ -12,13 +12,13 @@ export interface Bucket {
   count: number;
 }
 
-export type Filter = 'difficulty' | 'moves' | 'trucks' | 'cars' | 'cones';
+export type Filter = 'difficulty' | 'trucks' | 'cars' | 'cones';
 
 /** The lowest and highest value allowed for each filter, both included. */
 export type Filters = Readonly<Record<Filter, readonly [low: number, high: number]>>;
 
 /** The full range of each filter across the whole catalogue. */
-export const FILTER_LIMITS: Filters = { difficulty: [1, HARDEST], moves: [1, 60], trucks: [0, 7], cars: [0, 15], cones: [0, 2] };
+export const FILTER_LIMITS: Filters = { difficulty: [1, HARDEST], trucks: [0, 7], cars: [0, 15], cones: [0, 2] };
 /** The ranges that a search starts with, the first time. */
 export const DEFAULT_FILTERS: Filters = { ...FILTER_LIMITS, difficulty: [4, 8], trucks: [0, 4], cars: [0, 11] };
 
@@ -33,8 +33,8 @@ export function readFilters(saved: string | null): Filters {
   );
   try {
     // Filters that were saved before there was one for the difficulty go on matching the same levels.
-    const { difficulty = FILTER_LIMITS.difficulty, moves, trucks, cars, cones } = JSON.parse(saved ?? '') as Partial<Filters>;
-    const filters = { difficulty, moves, trucks, cars, cones } as Filters;
+    const { difficulty = FILTER_LIMITS.difficulty, trucks, cars, cones } = JSON.parse(saved ?? '') as Partial<Filters>;
+    const filters = { difficulty, trucks, cars, cones } as Filters;
     return FILTERS.every(name => usable(filters[name], FILTER_LIMITS[name])) ? filters : DEFAULT_FILTERS;
   } catch {
     return DEFAULT_FILTERS;

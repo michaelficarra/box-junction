@@ -9,6 +9,8 @@ import { FILTER_LIMITS, type Bucket } from './search.ts';
 export const INDEX_PATH = 'index.bin';
 /** Where the catalogue is, within the site. Its version goes up whenever the format changes, so that no page mixes old files with new ones. */
 export const CATALOGUE_PATH = 'data/v2';
+/** The fewest and the most moves that any level needs, both included. */
+const MOVES = [1, 60] as const;
 export const groupPath = (cones: number, moves: number) => `${cones}-${String(moves).padStart(2, '0')}.bin`;
 
 /** Thrown when a file is damaged, incomplete, or not part of the catalogue at all. */
@@ -93,7 +95,7 @@ export function decodeGroup(bytes: Uint8Array, counts: readonly number[]): Float
 function* everyBucket(): Generator<Omit<Bucket, 'count'>> {
   const span = ([low, high]: readonly [number, number]) => Array.from({ length: high - low + 1 }, (_, i) => low + i);
   const [allDifficulties, allTrucks, allCars] = [span(FILTER_LIMITS.difficulty), span(FILTER_LIMITS.trucks), span(FILTER_LIMITS.cars)];
-  for (const cones of span(FILTER_LIMITS.cones)) for (const moves of span(FILTER_LIMITS.moves)) {
+  for (const cones of span(FILTER_LIMITS.cones)) for (const moves of span(MOVES)) {
     for (const difficulty of allDifficulties) for (const trucks of allTrucks) for (const cars of allCars) yield { cones, moves, difficulty, trucks, cars };
   }
 }
